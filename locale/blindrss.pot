@@ -2974,7 +2974,7 @@ msgstr ""
 #: gui/dialogs.py:7878
 #: gui/dialogs.py:5256
 #: gui/player.py:2076
-#: gui/player.py:6195
+#: gui/player.py:6230
 msgid "Play"
 msgstr ""
 
@@ -5628,8 +5628,8 @@ msgstr ""
 
 #: gui/dialogs.py:7980
 #: gui/mainframe.py:1962
-#: gui/player.py:4434
-#: gui/player.py:7160
+#: gui/player.py:4451
+#: gui/player.py:7195
 msgid "Playing"
 msgstr ""
 
@@ -5647,8 +5647,8 @@ msgstr ""
 
 #: gui/dialogs.py:7982
 #: gui/mainframe.py:1962
-#: gui/player.py:7216
-#: gui/player.py:7233
+#: gui/player.py:7251
+#: gui/player.py:7268
 msgid "Paused"
 msgstr ""
 
@@ -5657,13 +5657,13 @@ msgid "Paused: {title}"
 msgstr ""
 
 #: gui/dialogs.py:7986
-#: gui/player.py:4499
-#: gui/player.py:5074
+#: gui/player.py:4516
+#: gui/player.py:5109
 msgid "Buffering..."
 msgstr ""
 
 #: gui/dialogs.py:7988
-#: gui/player.py:4643
+#: gui/player.py:4660
 msgid "Connecting..."
 msgstr ""
 
@@ -7727,7 +7727,7 @@ msgstr ""
 msgid "No Track Loaded"
 msgstr ""
 
-#: gui/player.py:4780
+#: gui/player.py:4815
 msgid "download failed"
 msgstr ""
 
@@ -7738,7 +7738,7 @@ msgstr ""
 #: gui/player.py:1710
 #: gui/player.py:1650
 #: gui/player.py:3695
-#: gui/player.py:4349
+#: gui/player.py:4366
 msgid "Failed to load media"
 msgstr ""
 
@@ -7779,7 +7779,7 @@ msgid "Forward 60 seconds"
 msgstr ""
 
 #: gui/player.py:2106
-#: gui/player.py:5700
+#: gui/player.py:5735
 #: gui/player.py:2105
 msgid "Jump to Time"
 msgstr ""
@@ -7813,31 +7813,31 @@ msgid "&Cast to Device..."
 msgstr ""
 
 #: gui/player.py:3732
-#: gui/player.py:4284
-#: gui/player.py:4358
-#: gui/player.py:4360
+#: gui/player.py:4301
+#: gui/player.py:4375
+#: gui/player.py:4377
 msgid "Playing Audio..."
 msgstr ""
 
-#: gui/player.py:5700
+#: gui/player.py:5735
 msgid "Enter time as hours:minutes:seconds, minutes:seconds or seconds:"
 msgstr ""
 
-#: gui/player.py:5708
+#: gui/player.py:5743
 msgid "Invalid time. Use e.g. 1:23:45, 1:23 or 90."
 msgstr ""
 
-#: gui/player.py:6074
+#: gui/player.py:6109
 msgid "Elapsed Time"
 msgstr ""
 
-#: gui/player.py:6077
+#: gui/player.py:6112
 msgid "Total Time"
 msgstr ""
 
-#: gui/player.py:7272
-#: gui/player.py:7384
-#: gui/player.py:5080
+#: gui/player.py:7307
+#: gui/player.py:7419
+#: gui/player.py:5115
 msgid "Stopped"
 msgstr ""
 
@@ -7923,23 +7923,23 @@ msgid_plural "Skipped {category}, {seconds} seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/player.py:4351
+#: gui/player.py:4368
 msgid "VLC is not initialized. Playback is unavailable."
 msgstr ""
 
-#: gui/player.py:4635
-#: gui/player.py:4637
-#: gui/player.py:4622
-#: gui/player.py:4653
+#: gui/player.py:4652
+#: gui/player.py:4654
+#: gui/player.py:4639
+#: gui/player.py:4670
 msgid "Loading media..."
 msgstr ""
 
-#: gui/player.py:4715
+#: gui/player.py:4732
 #: gui/player.py:934
 msgid "Downloading for playback..."
 msgstr ""
 
-#: gui/player.py:6100
+#: gui/player.py:6135
 msgid "Elapsed {elapsed}, Remaining {remaining}, Total {total}"
 msgstr ""
 
@@ -7979,23 +7979,23 @@ msgstr ""
 msgid "Cannot play this item"
 msgstr ""
 
-#: gui/player.py:6071
+#: gui/player.py:6106
 msgid "{name}: {value}"
 msgstr ""
 
-#: gui/player.py:6098
+#: gui/player.py:6133
 msgid "Elapsed {elapsed}"
 msgstr ""
 
-#: gui/player.py:6210
+#: gui/player.py:6245
 msgid "Volume Level"
 msgstr ""
 
-#: gui/player.py:6964
+#: gui/player.py:6999
 msgid "End of track"
 msgstr ""
 
-#: gui/player.py:6964
+#: gui/player.py:6999
 msgid "Beginning of track"
 msgstr ""
 
@@ -8006,31 +8006,31 @@ msgid "{title} (Local)"
 msgstr ""
 
 #: gui/player.py:3748
-#: gui/player.py:4226
-#: gui/player.py:4245
-#: gui/player.py:4185
+#: gui/player.py:3780
+#: gui/player.py:4243
+#: gui/player.py:4262
 msgid "Media Stream"
 msgstr ""
 
-#: gui/player.py:4852
-#: gui/player.py:4106
+#: gui/player.py:4887
+#: gui/player.py:4123
 msgid "Trying pytubefix..."
 msgstr ""
 
-#: gui/player.py:4877
-#: gui/player.py:4129
+#: gui/player.py:4912
+#: gui/player.py:4146
 msgid "Preparing YouTube browser session..."
 msgstr ""
 
-#: gui/player.py:4966
+#: gui/player.py:5001
 msgid "Could not play this YouTube item. yt-dlp could not fetch it: {error}"
 msgstr ""
 
-#: gui/player.py:6195
+#: gui/player.py:6230
 msgid "Pause"
 msgstr ""
 
-#: gui/player.py:6993
+#: gui/player.py:7028
 msgid "Could not seek there. Position {position}"
 msgstr ""
 
@@ -8054,11 +8054,11 @@ msgstr ""
 msgid "{title} (Casting to {device})"
 msgstr ""
 
-#: gui/player.py:4262
+#: gui/player.py:4279
 msgid "Rokfin post is listed but not streamable right now: Rokfin returned an invalid playback ID for this post."
 msgstr ""
 
-#: gui/player.py:6212
+#: gui/player.py:6247
 msgid "Volume: {percent}%"
 msgstr ""
 
@@ -8066,15 +8066,15 @@ msgstr ""
 msgid "[Current]"
 msgstr ""
 
-#: gui/player.py:4260
+#: gui/player.py:4277
 msgid "yt-dlp resolve failed: {error}"
 msgstr ""
 
-#: gui/player.py:4267
+#: gui/player.py:4284
 msgid "Rokfin post is not anonymously streamable right now. Rokfin requires a login/cookies to play this post."
 msgstr ""
 
-#: gui/player.py:4272
+#: gui/player.py:4289
 msgid "yt-dlp resolve failed: this media may require a login, but browser cookies could not be loaded on this Windows session (DPAPI). Try running BlindRSS as your normal Windows user and restart the app."
 msgstr ""
 

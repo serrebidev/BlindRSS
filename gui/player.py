@@ -3737,7 +3737,7 @@ class PlayerFrame(wx.Frame):
             # send an endless YouTube RD/start_radio wrapper to a single-item
             # extractor.
             extract_url = discovery.normalize_ytdlp_single_item_url(url)
-            rumble_handled = False
+            resolved_without_ytdlp = False
             try:
                 from core import rumble as rumble_mod
 
@@ -3746,7 +3746,7 @@ class PlayerFrame(wx.Frame):
                     final_url = resolved.media_url
                     ytdlp_headers = resolved.headers or {}
                     resolved_title = resolved.title or title or _("Media Stream")
-                    rumble_handled = True
+                    resolved_without_ytdlp = True
             except Exception as e:
                 try:
                     _log(f"Rumble resolve failed: {e}")
@@ -3756,7 +3756,7 @@ class PlayerFrame(wx.Frame):
             # Opt-in: skip streaming entirely and play YouTube via a local download.
             # The most reliable path on machines where the bundled VLC cannot stream
             # googlevideo URLs — playback then works exactly wherever downloads work.
-            if not rumble_handled:
+            if not resolved_without_ytdlp:
                 try:
                     if bool(self.config_manager.get("youtube_play_via_download", False)):
                         if self.maybe_play_ytdlp_via_download(int(load_seq), reason="setting"):
@@ -3764,7 +3764,24 @@ class PlayerFrame(wx.Frame):
                 except Exception:
                     pass
 
-            if not rumble_handled:
+            # YouTube: InnerTube app clients hand out plain audio URLs in ~0.1 s
+            # (foo_ytpyp's method). yt-dlp below is only the fallback.
+            if not resolved_without_ytdlp and _is_youtube_page_url(url):
+                try:
+                    from core.youtube_innertube import resolve_audio
+
+                    yt_info = resolve_audio(extract_url)
+                except Exception:
+                    yt_info = None
+                if yt_info:
+                    _log("YouTube resolved via InnerTube")
+                    final_url = yt_info["url"]
+                    ytdlp_headers = yt_info.get("http_headers") or {}
+                    resolved_title = yt_info.get("title") or title or _("Media Stream")
+                    self._set_known_duration_ms(yt_info.get("duration"))
+                    resolved_without_ytdlp = True
+
+            if not resolved_without_ytdlp:
                 try:
                     import yt_dlp
                     from core.dependency_check import _get_startup_info
@@ -4725,6 +4742,24 @@ class PlayerFrame(wx.Frame):
     def _ytdlp_download_and_play_worker(self, load_seq: int, page_url: str) -> None:
         extract_url = discovery.normalize_ytdlp_single_item_url(page_url)
         cache_dir = self._ytdlp_play_cache_dir()
+        if _is_youtube_page_url(extract_url):
+            try:
+                from core import youtube_innertube
+
+                # The streamed URL may be what VLC just rejected: resolve afresh.
+                youtube_innertube.invalidate(extract_url)
+                produced = youtube_innertube.download_audio(
+                    extract_url,
+                    cache_dir,
+                    should_continue=lambda: int(load_seq) == int(getattr(self, "_active_load_seq", 0) or 0),
+                )
+            except Exception:
+                produced = None
+            if produced:
+                _log("YouTube download-to-play fetched via InnerTube")
+                self._prune_ytplay_cache()
+                wx.CallAfter(self._play_local_after_download, int(load_seq), produced)
+                return
         out_template = os.path.join(cache_dir, "%(id)s.%(ext)s")
         cli = discovery._resolve_ytdlp_cli_path()
         base_cmd = [

@@ -4,7 +4,7 @@
 
 """Small, bounded pytubefix fallback for YouTube media extraction.
 
-yt-dlp remains BlindRSS's primary YouTube extractor.  This module is imported
+InnerTube (core.youtube_innertube) and then yt-dlp come first.  This module is imported
 only after every ordinary yt-dlp route has failed and before the much heavier
 hidden Chromium bootstrap.
 

@@ -39,6 +39,18 @@ def _no_real_browser_launch(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def _no_live_youtube_innertube(monkeypatch):
+    """YouTube playback resolves through InnerTube first; keep the suite offline."""
+    from core import youtube_innertube
+
+    def _offline(*_a, **_k):
+        raise RuntimeError("InnerTube network disabled in tests")
+
+    monkeypatch.setattr(youtube_innertube, "_request", _offline)
+    youtube_innertube._cache.clear()
+
+
+@pytest.fixture(autouse=True)
 def _no_automatic_podcast_archive_network(monkeypatch):
     """Unit tests never enqueue live Archive.org background work."""
     try:
