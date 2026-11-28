@@ -413,3 +413,53 @@ def test_update_helper_stops_a_browser_running_outside_the_install(tmp_path):
         if browser.poll() is None:
             browser.kill()
             browser.wait(timeout=10)
+
+
+def test_update_helper_applies_with_a_path_longer_than_cmd_can_search(tmp_path):
+    """cmd stops resolving bare commands once PATH passes ~8191 characters.
+
+    The helper then printed "The input line is too long.", could not find
+    powershell/robocopy, and exited 0 with nothing updated.
+    """
+    if sys.platform != "win32":
+        return
+    system32 = Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32"
+    install = tmp_path / "BlindRSS"
+    temp_root = tmp_path / "BlindRSS_update_work"
+    staging = temp_root / "extract" / "BlindRSS"
+    install.mkdir()
+    staging.mkdir(parents=True)
+    helper_copy = tmp_path / "BlindRSS_update_helper_longpath.bat"
+    shutil.copy2(HELPER, helper_copy)
+    shutil.copy2(system32 / "where.exe", install / "BlindRSS.exe")
+    shutil.copy2(system32 / "where.exe", staging / "BlindRSS.exe")
+    (staging / "updated.txt").write_text("new build", encoding="utf-8")
+
+    env = dict(os.environ)
+    env["PATH"] = env.get("PATH", "") + ";" + ";".join([r"C:\NoSuchDir\blindrss"] * 500)
+    assert len(env["PATH"]) > 9000
+    completed = subprocess.run(
+        [
+            str(system32 / "cmd.exe"), "/d", "/q", "/c", str(helper_copy),
+            "0", str(install), str(staging), "BlindRSS.exe", str(temp_root), "0",
+        ],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    assert completed.returncode == 0, completed.stdout + completed.stderr
+    assert "not recognized" not in completed.stdout + completed.stderr
+    assert (install / "updated.txt").read_text(encoding="utf-8") == "new build"
+
+
+def test_update_helper_relaunches_the_app_with_the_original_path():
+    text = _helper_text()
+    pin = text.index(r'set "PATH=%SystemRoot%\System32;')
+    assert text.index('set "BLINDRSS_ORIG_PATH=!PATH!"') < pin
+    assert text.count(r'start "" /b "%INSTALL_DIR%\%EXE_NAME%"') == 1
+    launch = text.index(":launch_app\n")
+    assert text.index('set "PATH=!BLINDRSS_ORIG_PATH!"', launch) < text.index('start "" /b "%INSTALL_DIR%', launch)

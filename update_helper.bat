@@ -5,6 +5,15 @@
 
 setlocal enabledelayedexpansion
 
+rem cmd stops finding bare commands (powershell, robocopy, where, sort) once
+rem PATH passes about 8191 characters: they become "not recognized" and the
+rem update silently does nothing. Long PATHs are common (dev tools, WinGet).
+rem Pin PATH to the Windows directories for the helper's own commands and give
+rem the relaunched app the original PATH back (:launch_app). A re-run copy of
+rem this helper inherits BLINDRSS_ORIG_PATH, so the original is kept once.
+if not defined BLINDRSS_ORIG_PATH set "BLINDRSS_ORIG_PATH=!PATH!"
+set "PATH=%SystemRoot%\System32;%SystemRoot%;%SystemRoot%\System32\Wbem;%SystemRoot%\System32\WindowsPowerShell\v1.0"
+
 rem Always log updater output so failures aren't silent when running hidden.
 for /f %%T in ('powershell -NoProfile -InputFormat None -Command "(Get-Date).ToString(\"yyyyMMddHHmmss\")"') do set "RUNSTAMP=%%T"
 set "LOG_FILE=%TEMP%\BlindRSS_update_!RUNSTAMP!_!RANDOM!.log"
@@ -181,7 +190,7 @@ echo [BlindRSS Update] Restoring user data...
 call :restore_user_data "%BACKUP_DIR%" "%INSTALL_DIR%"
 
 echo [BlindRSS Update] Launching app...
-start "" /b "%INSTALL_DIR%\%EXE_NAME%"
+call :launch_app
 call :cleanup_success "%BACKUP_DIR%" "%STAGING_DIR%" "%TEMP_ROOT%"
 exit /b 0
 
@@ -214,7 +223,7 @@ if not exist "%INSTALL_DIR%\.windows-installed" (
 )
 
 echo [BlindRSS Update] Launching app...
-start "" /b "%INSTALL_DIR%\%EXE_NAME%"
+call :launch_app
 if not "%TEMP_ROOT%"=="" (
     call :cleanup_temp_root_now "%TEMP_ROOT%"
     if errorlevel 1 call :schedule_temp_cleanup "%TEMP_ROOT%"
@@ -225,7 +234,7 @@ exit /b 0
 if not "%SHOW_LOG%"=="" if /I not "%SHOW_LOG%"=="0" (
     call :start_log_window "%LOG_FILE%" "%SENTINEL%"
 )
-if exist "%INSTALL_DIR%\%EXE_NAME%" start "" /b "%INSTALL_DIR%\%EXE_NAME%"
+if exist "%INSTALL_DIR%\%EXE_NAME%" call :launch_app
 powershell -NoProfile -InputFormat None -Command "param([string]$log) try { Add-Type -AssemblyName PresentationFramework | Out-Null; $msg = 'BlindRSS installer update failed.' + \"`n`n\" + 'Log file:' + \"`n\" + $log; [System.Windows.MessageBox]::Show($msg, 'BlindRSS Update', 'OK', 'Error') | Out-Null } catch { }" "%LOG_FILE%" >nul 2>nul
 exit /b 1
 
@@ -252,7 +261,7 @@ if not "%BACKUP_DIR%"=="" if exist "%BACKUP_DIR%" (
     )
 )
 if exist "%INSTALL_DIR%\%EXE_NAME%" (
-    start "" /b "%INSTALL_DIR%\%EXE_NAME%"
+    call :launch_app
 ) else (
     echo [X] Restored application executable is missing: "%INSTALL_DIR%\%EXE_NAME%"
 )
@@ -482,6 +491,14 @@ rmdir /s /q "%TARGET%" >nul 2>nul
 echo [BlindRSS Update] Cleaned %LABEL% "%TARGET%"
 
 :safe_done
+endlocal
+exit /b 0
+
+:launch_app
+setlocal enabledelayedexpansion
+set "PATH=!BLINDRSS_ORIG_PATH!"
+set "BLINDRSS_ORIG_PATH="
+start "" /b "%INSTALL_DIR%\%EXE_NAME%"
 endlocal
 exit /b 0
 
