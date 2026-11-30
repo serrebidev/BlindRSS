@@ -2807,15 +2807,33 @@ _SKY_RELATED_SECTION_RE = re.compile(
     r"(?im)^\s*more\s+from\s+sky\s+news(?:\s+entertainment)?\s*[:\u2013\u2014-]?\s*$"
 )
 
+# Sky's inline mid-article widget is one <p><strong> holding the label, a
+# <br>, and the teaser links — extraction flattens it into a single line:
+# the label, a colon, then the headlines run together (Brandon's report,
+# 2026-11-29; fixed in BlindRSS-Rust v0.1.127, ported here under the
+# cross-version parity rule, 2026-11-30). A line that STARTS with the
+# label and carries headline text after the colon is the flattened
+# widget, never article prose.
+_SKY_RELATED_FLAT_RE = re.compile(
+    r"(?i)^\s*more\s+from\s+sky\s+news(?:\s+entertainment)?\s*[:\u2013\u2014-]\s*\S"
+)
+
 
 def _strip_sky_related_sections(text: str) -> str:
-    """Drop Sky's trailing related-story widgets, not similarly named prose.
+    """Drop Sky's related-story widgets, not similarly named prose.
 
-    The widgets are emitted as a standalone heading followed by teaser titles;
-    no article body follows them.  Match the heading as a complete line and
-    discard only that trailing footer, so a sentence that mentions Sky News is
-    never affected.
+    The trailing widgets are emitted as a standalone heading followed by
+    teaser titles; no article body follows them.  Match the heading as a
+    complete line and discard only that trailing footer, so a sentence
+    that mentions Sky News is never affected.  The inline mid-article
+    widget instead flattens to one line (label + headlines); drop just
+    those lines and keep the rest of the body.
     """
+    if text and any(_SKY_RELATED_FLAT_RE.match(ln) for ln in text.split("\n")):
+        kept = [ln for ln in text.split("\n") if not _SKY_RELATED_FLAT_RE.match(ln)]
+        cleaned_flat = "\n".join(kept)
+        if cleaned_flat.strip():
+            text = cleaned_flat
     match = _SKY_RELATED_SECTION_RE.search(text or "")
     if not match:
         return text

@@ -376,5 +376,36 @@ Main article paragraph two.
             text,
         )
 
+    def test_sky_flattened_inline_widget_line_removed_mid_body(self):
+        # Brandon's report, 2026-11-29: the inline widget flattens to
+        # one line — label, colon, headlines run together — mid-body.
+        # Only that line goes; the story continues after it. Ported
+        # from BlindRSS-Rust v0.1.127 (cross-version parity rule).
+        text = (
+            "In a post on X, the spokesperson said the department had no record of the report.\n"
+            "More from Sky News: Musk pledges SpaceX shares for every American child "
+            "Stadium-sized crater left in asteroid after NASA test\n"
+            "The Iranian Foreign Ministry did not immediately respond to a request for comment."
+        )
+        cleaned = article_extractor._postprocess_extracted_text(
+            text,
+            "https://news.sky.com/story/spacex-rejects-report-starlink-was-used-by-iran-against-us-forces-13618113",
+        )
+        self.assertNotIn("More from Sky News", cleaned)
+        self.assertNotIn("Stadium-sized crater", cleaned)
+        self.assertIn("no record of the report", cleaned)
+        self.assertIn("Iranian Foreign Ministry", cleaned)
+        # Sky-only: another host keeps its text.
+        self.assertEqual(
+            article_extractor._postprocess_extracted_text(text, "https://example.com/story"),
+            text,
+        )
+        # A prose line that merely mentions the label mid-sentence stays.
+        prose = "The presenter said there would be more from Sky News: coverage continues after the break."
+        self.assertEqual(
+            article_extractor._postprocess_extracted_text(prose, "https://news.sky.com/story/example-1"),
+            prose,
+        )
+
 if __name__ == '__main__':
     unittest.main()
