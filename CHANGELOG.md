@@ -4,6 +4,11 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.8.2 - 2026-12-01
+
+- Stop reading video and audio fallback links as article text.
+- Drop the flattened inline 'More from Sky News' widget line.
+
 ## v2.8.1 - 2026-11-28
 
 - Apply updates when PATH is longer than cmd can search.
