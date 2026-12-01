@@ -523,6 +523,11 @@ def html_to_text(html: str | None, include_images: bool = False, structure: dict
     try:
         opts = dict(_article_structure_options)
         opts.update(structure or {})
+        # <video>/<audio> inner content is the fallback for browsers without
+        # media support: WordPress puts a bare <a href=x.mp4>x.mp4</a> there,
+        # read mid-article as a URL line (Windows Latest report, 2026-11-30).
+        for media in soup.find_all(["video", "audio"]):
+            media.decompose()
         if include_images:
             for img in soup.find_all("img"):
                 alt = img.get("alt") or img.get("title") or ""
