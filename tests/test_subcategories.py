@@ -585,6 +585,37 @@ def test_local_duplicate_subcategory_feeds_stay_isolated():
             _restore_db(orig)
 
 
+def test_local_resubscribe_moves_feed_and_preserves_episode(tmp_path, monkeypatch):
+    orig = _setup_db(str(tmp_path))
+    url = "https://anchor.fm/s/11ae68f00/podcast/rss"
+    try:
+        provider = _make_provider(str(tmp_path))
+        monkeypatch.setattr(provider, "_resolve_feed_url", lambda _: url)
+        monkeypatch.setattr(
+            utils, "safe_requests_get", lambda *args, **kwargs: None
+        )
+        assert provider.add_feed(url, "Old")
+        original = provider.get_feeds()[0]
+        conn = db_mod.get_connection()
+        try:
+            conn.execute(
+                "INSERT INTO articles (id, feed_id, title, url, date, is_favorite) "
+                "VALUES (?, ?, ?, ?, ?, ?)",
+                ("trailer", original.id, "Good Vibes Is Coming Soon", url, "2026-12-02", 1),
+            )
+            conn.commit()
+        finally:
+            conn.close()
+
+        assert provider.add_feed(url, "Podcasts")
+        assert provider.add_feed(url)
+        assert [(f.id, f.category) for f in provider.get_feeds()] == [(original.id, "Podcasts")]
+        articles, total = provider.get_articles_page("category:Podcasts")
+        assert total == 1 and articles[0].is_favorite
+    finally:
+        _restore_db(orig)
+
+
 def test_local_supports_subcategories():
     with tempfile.TemporaryDirectory() as tmp:
         orig = _setup_db(tmp)

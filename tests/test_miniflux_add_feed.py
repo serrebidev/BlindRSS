@@ -42,7 +42,7 @@ class MinifluxAddFeedTests(unittest.TestCase):
                     "method": method_upper,
                     "error_body": None,
                 }
-                return [{"id": 1, "title": "YouTube"}]
+                return [{"id": 1, "title": "Podcasts"}, {"id": 2, "title": "Old"}]
 
             if method_upper == "POST" and endpoint == "/v1/feeds":
                 captured_post_payload.update(json or {})
@@ -71,18 +71,23 @@ class MinifluxAddFeedTests(unittest.TestCase):
                         "title": "Crow Pro",
                         "feed_url": converted_url,
                         "site_url": "https://www.youtube.com/playlist?list=PLiJ1MgXwrS8pbiQpg0-1ZOZLlZvi6ALgU",
-                        "category": {"title": "YouTube"},
+                        "category": {"id": 2, "title": "Old"},
                     }
                 ]
 
+            if method_upper == "PUT" and endpoint == "/v1/feeds/52":
+                self.assertEqual(json, {"category_id": 1})
+                captured_post_payload["moved"] = True
+                return {}
             self.fail(f"Unexpected request: {method_upper} {endpoint}")
 
         with patch("core.discovery.get_ytdlp_feed_url", return_value=converted_url), patch(
             "core.discovery.discover_feed", return_value=None
         ), patch.object(provider, "_req", side_effect=fake_req):
-            ok = provider.add_feed(input_url, "YouTube")
+            ok = provider.add_feed(input_url, "Podcasts")
 
         self.assertTrue(ok)
+        self.assertTrue(captured_post_payload.get("moved"))
         self.assertEqual(captured_post_payload.get("feed_url"), converted_url)
         self.assertEqual(captured_post_payload.get("category_id"), 1)
         self.assertTrue(provider._last_add_feed_result.get("duplicate"))

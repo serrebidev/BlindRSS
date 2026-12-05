@@ -2669,6 +2669,8 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
                 created = self._req("POST", "/v1/categories", json={"title": category})
                 if isinstance(created, dict) and created.get("id") is not None:
                     category_id = created.get("id")
+                else:
+                    return False
         
         data = {"feed_url": real_url, "category_id": category_id}
         res = self._req("POST", "/v1/feeds", json=data)
@@ -2682,8 +2684,7 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
             }
             return True
 
-        # Miniflux returns HTTP 400 when the feed already exists. Treat that as success
-        # so BlindRSS doesn't show a misleading add failure for existing subscriptions.
+        # Miniflux returns HTTP 400 when the subscription already exists.
         if (
             str(post_info.get("endpoint", "")) == "/v1/feeds"
             and str(post_info.get("method", "")).upper() == "POST"
@@ -2693,13 +2694,24 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
             looks_duplicate = "already exists" in error_body.lower()
             existing_feed_id = None
             feeds = self._req("GET", "/v1/feeds") or []
-            for f in (feeds or []):
-                f_feed_url = str(f.get("feed_url") or "").strip()
-                f_site_url = str(f.get("site_url") or "").strip()
-                if real_url and real_url in (f_feed_url, f_site_url):
-                    existing_feed_id = str(f.get("id") or "").strip() or None
-                    looks_duplicate = True
-                    break
+            existing = next((f for f in feeds if f.get("feed_url") == real_url), None)
+            if existing is None:
+                site_matches = [f for f in feeds if f.get("site_url") == real_url]
+                if len(site_matches) == 1:
+                    existing = site_matches[0]
+            if existing is not None:
+                existing_feed_id = str(existing.get("id") or "").strip() or None
+                looks_duplicate = True
+            if looks_duplicate and category and category != UNCATEGORIZED:
+                if existing_feed_id is None:
+                    return False
+                old_title = (existing.get("category") or {}).get("title", "")
+                if old_title.casefold() != category.casefold():
+                    moved = self._req(
+                        "PUT", f"/v1/feeds/{existing_feed_id}", json={"category_id": category_id}
+                    )
+                    if moved is None and not (self._last_request_info or {}).get("ok"):
+                        return False
             if looks_duplicate:
                 self._last_add_feed_result = {
                     "ok": True,

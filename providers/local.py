@@ -5405,6 +5405,7 @@ class LocalProvider(RSSProvider):
             conn.close()
 
     def add_feed(self, url: str, category: str = UNCATEGORIZED) -> bool:
+        self._last_add_feed_result = None
         real_url = self._resolve_feed_url(url)
         
         title = real_url
@@ -5463,6 +5464,16 @@ class LocalProvider(RSSProvider):
         conn = get_connection()
         try:
             c = conn.cursor()
+            c.execute("BEGIN IMMEDIATE")
+            existing = c.execute(
+                "SELECT id FROM feeds WHERE url = ? ORDER BY rowid LIMIT 1", (real_url,)
+            ).fetchone()
+            if existing:
+                if category and category != UNCATEGORIZED:
+                    c.execute("UPDATE feeds SET category = ? WHERE id = ?", (category, existing[0]))
+                conn.commit()
+                self._last_add_feed_result = {"duplicate": True, "feed_id": existing[0]}
+                return True
             feed_id = str(uuid.uuid4())
             c.execute("INSERT INTO feeds (id, url, title, upstream_title, category, icon_url) VALUES (?, ?, ?, ?, ?, ?)",
                       (feed_id, real_url, title, title, category, ""))
