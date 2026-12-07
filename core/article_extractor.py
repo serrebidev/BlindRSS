@@ -2737,7 +2737,9 @@ def _postprocess_extracted_text(text: str, url: str, published: str = "") -> str
     except Exception:
         netloc = ""
 
-    if netloc.endswith("zdnet.com"):
+    if _host_matches(url, "androidauthority.com"):
+        t = utils.strip_android_authority_promo_text(t, url)
+    elif netloc.endswith("zdnet.com"):
         t = _strip_zdnet_recommends_block(t)
     elif netloc.endswith("thetyee.ca"):
         t = _strip_thetyee_boilerplate(t)
@@ -4515,7 +4517,7 @@ def _append_missing_tables(text: str, table_blocks: List[str], dom_text: str) ->
 
 
 def _extract_text_any(html: str, url: str = "") -> str:
-    html = utils.strip_css_quizzes(html)
+    html = utils.strip_css_quizzes(utils.strip_android_authority_promo(html))
 
     # Linearize data tables first so every extraction path below sees them as
     # ordinary in-place paragraphs (screen-reader-friendly header-value rows).

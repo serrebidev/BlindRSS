@@ -605,7 +605,7 @@ def clean_article_html(html: str, url: str = "", *, use_traf_prune: bool = True)
         return ""
     # Before the trafilatura prune below reads the page too: its ground-truth text
     # would otherwise vouch for the quiz's paragraphs.
-    html = utils.strip_css_quizzes(str(html))
+    html = utils.strip_css_quizzes(utils.strip_android_authority_promo(str(html)))
     try:
         soup = BeautifulSoup(html, "html.parser")
     except Exception:

@@ -503,6 +503,76 @@ def strip_css_quizzes(html: str) -> str:
     return str(soup) if removed else html
 
 
+# Android Authority preferred-source promo (BlindRSS-Rust v0.1.138 commit
+# c98d6cc is the reference; cross-edition tracking issue #60). The promo is
+# ordinary prose and a list item with generated classes and a link split
+# across several inline elements, so the wording is the only stable signal.
+# Matching is exact after whitespace normalization: a paragraph that merely
+# mentions the promo, or quotes the heading on another page, is never removed
+# by the text form, and the HTML form only fires when both halves are present.
+_ANDROID_AUTHORITY_PROMO_TEXTS = frozenset({
+    "Don\u2019t want to miss the best from Android Authority?",
+    "Don't want to miss the best from Android Authority?",
+    "Set us as a preferred source in Google Search to support us and make sure "
+    "you never miss our latest exclusive reports, expert analysis, and much more.",
+})
+
+
+def _promo_normalize(text: str) -> str:
+    return " ".join(str(text or "").replace("\u00a0", " ").split())
+
+
+def is_android_authority_promo(text: str) -> bool:
+    """True when *text* is exactly the promo heading or promo body."""
+    return _promo_normalize(text) in _ANDROID_AUTHORITY_PROMO_TEXTS
+
+
+def strip_android_authority_promo(html: str) -> str:
+    """Remove the promo heading/body blocks from HTML, keeping neighbours.
+
+    Only short ``p``/``li``/heading blocks whose whole text is the promo are
+    removed, and never a block holding media or a table (the promo container
+    also wraps a real chart image, which must survive).
+    """
+    if not html or "want to miss the best from" not in html or "Set us as a" not in html:
+        return html
+    try:
+        soup = BS(html, "html.parser")
+    except Exception:
+        return html
+    removed = False
+    for tag in soup.find_all(["p", "li", "h1", "h2", "h3", "h4", "h5", "h6"]):
+        if getattr(tag, "decomposed", False):
+            continue
+        if len(str(tag)) > 1600:
+            continue
+        if tag.find(["img", "iframe", "video", "audio", "table"]):
+            continue
+        # Raw concatenation, not a separator join: a separator would turn
+        # "...from <em>Android Authority</em>?" into "Authority ?" and the
+        # exact promo wording would never match (Rust concatenates too).
+        if is_android_authority_promo(tag.get_text("")):
+            tag.decompose()
+            removed = True
+    return str(soup) if removed else html
+
+
+def strip_android_authority_promo_text(text: str, url: str = "") -> str:
+    """Drop promo lines from plain text; host-scoped to androidauthority.com."""
+    if not text:
+        return text or ""
+    try:
+        netloc = (urllib.parse.urlsplit(url or "").netloc or "").lower()
+    except Exception:
+        netloc = ""
+    if not (netloc == "androidauthority.com" or netloc.endswith(".androidauthority.com")):
+        return text
+    kept = [ln for ln in str(text).split("\n")
+            if not is_android_authority_promo(ln.lstrip(" \t*-\u2022"))]
+    return "\n".join(kept)
+
+
+
 def html_to_text(html: str | None, include_images: bool = False, structure: dict | None = None) -> str:
     """Convert feed/article HTML to readable plain text.
 
@@ -516,6 +586,7 @@ def html_to_text(html: str | None, include_images: bool = False, structure: dict
     """
     if not html:
         return ""
+    html = strip_android_authority_promo(str(html))
     try:
         soup = BS(html, "html.parser")
     except Exception:
