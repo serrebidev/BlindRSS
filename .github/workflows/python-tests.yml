@@ -1,0 +1,57 @@
+name: Python tests
+
+# Dispatch-only headless test route (issue #60). Nothing in this repo builds
+# or tests automatically on push; run this by hand on a GitHub runner:
+#
+#   gh workflow run python-tests.yml --repo serrebidev/BlindRSS
+#
+# Scope is deliberately the GUI-free subset whose imports stay inside the
+# light core modules. The Android Authority promo regression imports only
+# core.utils, core.article_extractor and core.article_html (plus the shared
+# conftest guards), so this installs just what that chain needs at the
+# requirements.txt floors -- no wxPython, yt-dlp, VLC, casting or browser
+# stacks. trafilatura is tracked from upstream git master exactly as
+# requirements.txt does, because the full-text path under test uses it when
+# present and a PyPI pin would test different extraction than the app ships.
+# Add a test file here only after checking its import chain stays headless.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: blindrss-python-tests
+  cancel-in-progress: false
+
+jobs:
+  headless:
+    name: Headless core tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # conftest lowers process priority for desktop runs; a runner is ours.
+      BLINDRSS_TEST_PRIORITY: normal
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Install headless test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install \
+            "pytest>=9.1.1" \
+            "requests>=2.34.2" \
+            "beautifulsoup4>=4.15.0" \
+            "python-dateutil>=2.9.0.post0" \
+            "feedparser>=6.0.14" \
+            "trafilatura@git+https://github.com/adbar/trafilatura.git@master"
+
+      - name: Run headless core tests
+        run: python -m pytest tests/test_android_authority_promo.py -v
