@@ -58,9 +58,9 @@ def _fetch_article_html(url: str, timeout: float) -> str:
         pass
 
     parts = urlsplit(url)
-    query = parts.query + ("&" if parts.query else "")
-    query += "_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en"
-    proxy_url = f"https://news-sky-com.translate.goog{parts.path or '/'}?{query}"
+    # Only the path goes to Google's proxy: the original query may carry a
+    # token, and Translate needs nothing from it to route en->en.
+    proxy_url = f"https://news-sky-com.translate.goog{parts.path or '/'}?_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en"
     try:
         response = utils.safe_requests_get(proxy_url, timeout=timeout, allow_redirects=True)
         body = _response_text(response)

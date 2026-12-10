@@ -979,7 +979,18 @@ def _structured_youtube_text_html(text: str) -> str:
     return "".join(output)
 
 
-def render_full_article_html(
+def render_full_article_html(*args, **kwargs) -> Optional[str]:
+    """Rich-reader full article; see ``_render_full_article_html``.
+
+    The whole load (every page, every fallback) shares one full-text deadline
+    with the plain-text extractor it calls into.
+    """
+    from core import article_extractor as ae  # lazy: avoid import cycle at load
+
+    return ae.with_fulltext_deadline(_render_full_article_html)(*args, **kwargs)
+
+
+def _render_full_article_html(
     url: str,
     *,
     fallback_html: str = "",
@@ -1083,6 +1094,8 @@ def render_full_article_html(
             for _ in range(max(1, max_pages)):
                 if not current or current in visited:
                     break
+                if body_parts and ae._deadline_expired():
+                    break  # keep the pages already cleaned (shared full-text deadline)
                 visited.add(current)
                 try:
                     res = ae._fetch_page(current, timeout=timeout)

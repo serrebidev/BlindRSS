@@ -13,15 +13,18 @@ Goal:
 
 from __future__ import annotations
 
+import functools
 import html
+import ipaddress
 import json
 import re
+import threading
 import time
 import logging
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable, Optional, Tuple, List, Set
-from urllib.parse import quote, urljoin, urlsplit
+from urllib.parse import parse_qsl, quote, urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
@@ -282,7 +285,43 @@ def _looks_like_bot_interstitial(content: str) -> bool:
             or re.search(r"\bpowered and protected by\s+privacy\b", visible_low)
         ):
             return True
-    return any(marker in low for marker in _BOT_INTERSTITIAL_MARKERS)
+    if any(marker in low for marker in _BOT_INTERSTITIAL_MARKERS):
+        return True
+    return _looks_like_small_waf_page(content, low)
+
+
+# Challenge machinery that ALSO ships on ordinary article pages (AWS WAF's
+# bot-control SDK, PerimeterX's widget host), so its presence alone proves
+# nothing. Both AWS WAF forms are covered: the JavaScript token challenge
+# (AwsWafIntegration / awswaf.js / aws-waf-token) and the CAPTCHA
+# (captcha.awswaf.com / gokuProps). Such a page is a gate only when it has
+# almost no visible text -- measured AFTER dropping scripts, so a large
+# challenge shell padded with inline script still counts, while a real story
+# carrying the SDK still reads.
+_SCRIPT_GATE_MARKERS = (
+    "awswafintegration",
+    "captcha.awswaf.com",
+    "awswaf.js",
+    "gokuprops",
+    "aws-waf-token",
+    "px-captcha",
+)
+_SCRIPT_GATE_MAX_VISIBLE_LEN = 600
+
+
+def _looks_like_small_waf_page(content: str, low: str) -> bool:
+    if not any(marker in low for marker in _SCRIPT_GATE_MARKERS):
+        return False
+    visible = low
+    if "<" in low and ">" in low:
+        try:
+            soup = BeautifulSoup(content, "html.parser")
+            for tag in soup(["script", "style", "noscript", "template"]):
+                tag.decompose()
+            visible = soup.get_text(" ", strip=True)
+        except Exception:
+            return False
+    return len(re.sub(r"\s+", " ", visible).strip()) < _SCRIPT_GATE_MAX_VISIBLE_LEN
 
 
 def _looks_like_link_list(text: str) -> bool:
@@ -3054,9 +3093,138 @@ def _strip_edge_nav_runs(text: str) -> str:
     return "\n".join(lines[start:end])
 
 
-def _download_via_jina(target_url: str, timeout: int) -> Optional[str]:
+# Third-party recovery (Jina, Smry, Wayback, Google's Sky proxy) hands the article
+# address to an outside service, so only a public article address may go there:
+# never embedded credentials, a fragment, an intranet/localhost/private host, or
+# a query that could carry a session or signed token. Tracking-only queries are
+# dropped (feeds append utm_* to nearly every link); any other query means the
+# address may identify something private (or a different page once stripped),
+# so recovery is skipped and the caller keeps its feed fallback.
+_RECOVERY_TRACKING_PARAM_RE = re.compile(
+    r"^(?:utm_[a-z0-9_]+|fbclid|gclid|dclid|msclkid|yclid|igshid|mc_cid|mc_eid|"
+    r"ncid|cmpid|cmp|ito|ref|ref_src|smid|taid|ocid|at_medium|at_campaign|sr_share|guccounter|rss|feed)$",
+    re.I,
+)
+_RECOVERY_PRIVATE_SUFFIXES = (
+    "localhost", "local", "lan", "internal", "intranet", "corp", "home", "localdomain",
+    "home.arpa", "onion", "test", "invalid",
+)
+_NUMERIC_HOST_LABEL_RE = re.compile(r"^(?:0x[0-9a-f]*|[0-9]+)$")
+
+
+def _is_public_recovery_host(host: str) -> bool:
+    host = (host or "").strip().rstrip(".").lower()
+    if not host:
+        return False
     try:
-        target = re.sub(r"^https?://", "", (target_url or "").strip())
+        return ipaddress.ip_address(host).is_global
+    except ValueError:
+        pass
+    labels = host.split(".")
+    if len(labels) < 2 or any(not label for label in labels):
+        return False  # single-label intranet name
+    if all(_NUMERIC_HOST_LABEL_RE.match(label) for label in labels):
+        return False  # non-canonical IP spelling (127.1, 0x7f.0.0.1)
+    return not any(host == sfx or host.endswith("." + sfx) for sfx in _RECOVERY_PRIVATE_SUFFIXES)
+
+
+def _recovery_url(url: str) -> Optional[str]:
+    """The address a third-party recovery service may see for ``url``, or None."""
+    try:
+        parts = urlsplit((url or "").strip())
+        scheme = parts.scheme.lower()
+        host = (parts.hostname or "").rstrip(".").lower()
+        port = parts.port
+    except ValueError:
+        return None
+    if scheme not in ("http", "https") or not _is_public_recovery_host(host):
+        return None
+    if parts.query and any(
+        not _RECOVERY_TRACKING_PARAM_RE.match(key)
+        for key, _value in parse_qsl(parts.query, keep_blank_values=True)
+    ):
+        return None
+    netloc = f"[{host}]" if ":" in host else host
+    if port:
+        netloc += f":{port}"
+    return urlunsplit((scheme, netloc, parts.path or "/", "", ""))
+
+
+# One budget for a whole full-text load: the direct fetch, every pagination
+# page and every fallback (impersonation, read-proxies, Wayback, the browser)
+# share it, and each request's timeout shrinks to what is left. Before this a
+# multi-page article whose pages all hung could chain minutes of requests.
+# Longer than iOS's 90 s because desktop has the Chromium tier, which alone
+# may take 90 s (_BROWSER_FALLBACK_TIMEOUT_S) after the cheaper sources.
+_FULLTEXT_DEADLINE_S = 150.0
+_deadline_state = threading.local()
+
+
+def _deadline_remaining() -> Optional[float]:
+    at = getattr(_deadline_state, "at", None)
+    return None if at is None else at - time.monotonic()
+
+
+def _deadline_expired() -> bool:
+    remaining = _deadline_remaining()
+    return remaining is not None and remaining <= 0
+
+
+def _bounded_timeout(timeout) -> float:
+    """``timeout`` capped to the time left in the current full-text load."""
+    base = float(timeout or 20)
+    remaining = _deadline_remaining()
+    if remaining is None:
+        return base
+    return max(1.0, min(base, remaining))
+
+
+def with_fulltext_deadline(func):
+    """Run ``func`` under one shared full-text deadline (nested calls share the outer one)."""
+
+    @functools.wraps(func)
+    def wrapper(*args, **kwargs):
+        if getattr(_deadline_state, "at", None) is not None:
+            return func(*args, **kwargs)
+        _deadline_state.at = time.monotonic() + _FULLTEXT_DEADLINE_S
+        try:
+            return func(*args, **kwargs)
+        finally:
+            _deadline_state.at = None
+
+    return wrapper
+
+
+def _jina_target_url(target_url: str) -> Optional[str]:
+    """Address handed to Jina: the sanitized public one, never the raw link.
+
+    Every caller funnels through here so no call site can leak credentials, a
+    query or a fragment to the proxy. The one deliberate exception is a Google
+    News article link: its signed token lives in the PATH and identifies the
+    article (not the user), and region-blocked Google News resolution depends
+    on the proxy seeing it -- so for that narrow, token-validated form only
+    the path is kept and query/fragment/credentials are still stripped.
+    """
+    cleaned = _recovery_url(target_url)
+    if cleaned:
+        return cleaned
+    if _is_google_news_article_url(target_url) and _google_news_article_token(target_url):
+        try:
+            path = urlsplit((target_url or "").strip()).path or "/"
+        except ValueError:
+            return None
+        return f"https://news.google.com{path}"
+    return None
+
+
+def _download_via_jina(target_url: str, timeout: int) -> Optional[str]:
+    if _deadline_expired():
+        return None
+    cleaned = _jina_target_url(target_url)
+    if not cleaned:
+        return None
+    try:
+        target = re.sub(r"^https?://", "", cleaned)
         if not target:
             return None
         jina_url = f"https://r.jina.ai/http://{target}"
@@ -3064,7 +3232,7 @@ def _download_via_jina(target_url: str, timeout: int) -> Optional[str]:
             "Accept": "text/plain, text/markdown, */*;q=0.8",
             "Accept-Language": "en-US,en;q=0.9",
         }
-        r = utils.safe_requests_get(jina_url, timeout=timeout, headers=headers, allow_redirects=True)
+        r = utils.safe_requests_get(jina_url, timeout=_bounded_timeout(timeout), headers=headers, allow_redirects=True)
         if 200 <= r.status_code < 400 and r.text:
             text = r.text
             marker = "Markdown Content:"
@@ -3823,9 +3991,14 @@ def _wayback_raw_url(snapshot_url: str) -> str:
 
 def _download_via_wayback(target_url: str, timeout: int) -> Optional[str]:
     """Fetch the closest Internet Archive (Wayback Machine) snapshot of `target_url`."""
+    if _deadline_expired():
+        return None
+    cleaned = _recovery_url(target_url)
+    if not cleaned:
+        return None
     try:
-        api = "https://archive.org/wayback/available?url=" + quote(target_url, safe="")
-        r = utils.safe_requests_get(api, timeout=timeout, allow_redirects=True)
+        api = "https://archive.org/wayback/available?url=" + quote(cleaned, safe="")
+        r = utils.safe_requests_get(api, timeout=_bounded_timeout(timeout), allow_redirects=True)
         api_body = _response_text(r)
         if not (200 <= r.status_code < 300) or not api_body:
             return None
@@ -3837,9 +4010,11 @@ def _download_via_wayback(target_url: str, timeout: int) -> Optional[str]:
         if snap.startswith("http://"):
             snap = "https://" + snap[len("http://"):]
         for candidate in (_wayback_raw_url(snap), snap):
+            if _deadline_expired():
+                break
             try:
                 r2 = utils.safe_requests_get(
-                    candidate, timeout=timeout, headers=dict(_HTML_ACCEPT_HEADERS), allow_redirects=True
+                    candidate, timeout=_bounded_timeout(timeout), headers=dict(_HTML_ACCEPT_HEADERS), allow_redirects=True
                 )
             except Exception:
                 continue
@@ -3876,10 +4051,12 @@ def _download_via_impersonation(target_url: str, timeout: int) -> Optional[str]:
     if session_target:
         targets = (session_target,)
     for target in targets:
+        if _deadline_expired():
+            break
         try:
             r = utils.safe_requests_get(
                 target_url,
-                timeout=timeout,
+                timeout=_bounded_timeout(timeout),
                 headers=dict(_HTML_ACCEPT_HEADERS),
                 allow_redirects=True,
                 impersonate=True,
@@ -3900,11 +4077,16 @@ def _download_via_smry(target_url: str, timeout: int) -> Optional[str]:
     `event: article` whose data line is a JSON object with a Readability-style `article` payload
     (title / byline / content HTML). Errors arrive as `event: error` — treated as failure.
     """
+    if _deadline_expired():
+        return None
+    cleaned = _recovery_url(target_url)
+    if not cleaned:
+        return None
     try:
-        api = _SMRY_STREAM_API.format(quoted=quote(target_url, safe=""))
+        api = _SMRY_STREAM_API.format(quoted=quote(cleaned, safe=""))
         r = utils.safe_requests_get(
             api,
-            timeout=timeout,
+            timeout=_bounded_timeout(timeout),
             headers={"Accept": "text/event-stream, application/json;q=0.9, */*;q=0.8"},
             allow_redirects=True,
         )
@@ -3951,17 +4133,20 @@ def _download_sky_via_google_translate(target_url: str, timeout: int) -> Optiona
     English-to-English Google Translate route fetches the live page (not a cached copy) and keeps
     the original article markup readable by the normal extraction pipeline.
     """
+    if _deadline_expired():
+        return None
+    cleaned = _recovery_url(target_url)
+    if not cleaned:
+        return None
     try:
-        parts = urlsplit((target_url or "").strip())
+        parts = urlsplit(cleaned)
         if (parts.hostname or "").lower() != "news.sky.com":
             return None
         path = parts.path or "/"
-        query = parts.query + ("&" if parts.query else "")
-        query += "_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en"
-        proxy_url = f"https://news-sky-com.translate.goog{path}?{query}"
+        proxy_url = f"https://news-sky-com.translate.goog{path}?_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en"
         r = utils.safe_requests_get(
             proxy_url,
-            timeout=timeout,
+            timeout=_bounded_timeout(timeout),
             headers=dict(_HTML_ACCEPT_HEADERS),
             allow_redirects=True,
         )
@@ -3991,7 +4176,7 @@ def _download_via_browser(target_url: str, timeout: int) -> Optional[str]:
     try:
         response = browser_feed.fetch_page(
             target_url,
-            timeout_s=max(float(timeout or 20), _BROWSER_FALLBACK_TIMEOUT_S),
+            timeout_s=_bounded_timeout(max(float(timeout or 20), _BROWSER_FALLBACK_TIMEOUT_S)),
             remember_failures=True,
         )
     except Exception:
@@ -4135,7 +4320,7 @@ def _fetch_page(url: str, timeout: int = 20, encoding_override: str = "") -> _Fe
             if not site_cookies.refresh_clearance_from_browsers(url):
                 return None
             r = utils.safe_requests_get(
-                url, timeout=timeout, headers=dict(_HTML_ACCEPT_HEADERS), allow_redirects=True
+                url, timeout=_bounded_timeout(timeout), headers=dict(_HTML_ACCEPT_HEADERS), allow_redirects=True
             )
             if not (200 <= r.status_code < 400):
                 return None
@@ -4158,16 +4343,20 @@ def _fetch_page(url: str, timeout: int = 20, encoding_override: str = "") -> _Fe
         if is_bloomberg_video and gate_seen:
             return _FetchResult(blocked=True)
         # Every fallback body is re-checked for interstitials so a gate served by the fallback
-        # itself (or archived by it) is never stored as article text.
+        # itself (or archived by it) is never stored as article text. Outside services only
+        # ever see the sanitized public address (_recovery_url); the impersonated refetch and
+        # the browser are local and keep the original one.
+        recovery_url = _recovery_url(url)
         candidates: List[Callable[[], Optional[str]]] = []
-        if (urlsplit(url).hostname or "").lower() == "news.sky.com":
-            candidates.append(lambda: _download_sky_via_google_translate(url, timeout))
+        if recovery_url and (urlsplit(url).hostname or "").lower() == "news.sky.com":
+            candidates.append(lambda: _download_sky_via_google_translate(recovery_url, _bounded_timeout(timeout)))
         if not tried_impersonation_first or dropped_stale_clearance:
-            candidates.append(lambda: _download_via_impersonation(url, timeout))
-        if gate_seen:
-            candidates.append(lambda: _download_via_jina_as_text(url, timeout))
-        candidates.append(lambda: _download_via_smry(url, timeout))
-        candidates.append(lambda: _download_via_wayback(url, timeout))
+            candidates.append(lambda: _download_via_impersonation(url, _bounded_timeout(timeout)))
+        if recovery_url:
+            if gate_seen:
+                candidates.append(lambda: _download_via_jina_as_text(recovery_url, _bounded_timeout(timeout)))
+            candidates.append(lambda: _download_via_smry(recovery_url, _bounded_timeout(timeout)))
+            candidates.append(lambda: _download_via_wayback(recovery_url, _bounded_timeout(timeout)))
         host = (urlsplit(url).hostname or "").lower()
         last_browser_failure = _BROWSER_GATE_FAILURES.get(host)
         if (gate_seen and not _has_stored_clearance(url) and
@@ -4187,6 +4376,8 @@ def _fetch_page(url: str, timeout: int = 20, encoding_override: str = "") -> _Fe
                 return body
             candidates.append(browser_fallback)
         for fetch in candidates:
+            if _deadline_expired():
+                break
             alt = fetch()
             if alt and not _looks_like_bot_interstitial(alt):
                 return _FetchResult(html=alt)
@@ -4200,7 +4391,7 @@ def _fetch_page(url: str, timeout: int = 20, encoding_override: str = "") -> _Fe
                 return _FetchResult(html=body)
 
         r = utils.safe_requests_get(
-            url, timeout=timeout, headers=dict(_HTML_ACCEPT_HEADERS), allow_redirects=True
+            url, timeout=_bounded_timeout(timeout), headers=dict(_HTML_ACCEPT_HEADERS), allow_redirects=True
         )
         if 200 <= r.status_code < 400:
             # Issue #75: decode the raw bytes ourselves so a per-feed override
@@ -4738,6 +4929,7 @@ def _merge_texts(texts: List[str], *, drop_short_paragraphs: bool = False) -> st
     return _normalize_whitespace("\n\n".join(out))
 
 
+@with_fulltext_deadline
 def extract_full_article(
     url: str, max_pages: int = 6, timeout: int = 20, metadata_sink=None, encoding: str = ""
 ) -> Optional[FullArticle]:
@@ -4851,6 +5043,8 @@ def extract_full_article(
     for _page_index in range(max_pages):
         if not current or current in visited:
             break
+        if page_texts and _deadline_expired():
+            break  # keep the pages already read rather than lose them all
         visited.add(current)
 
         if prefetched_text is not None:
