@@ -10,6 +10,7 @@ import platform
 import os
 import ntpath
 import glob
+import hashlib
 import ctypes
 import re
 import time
@@ -971,18 +972,88 @@ def _download_file(url, dest_path):
         _log(f"Download failed ({url}): {e}")
         return False
 
+def _sha256_file(path):
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def _verify_download_checksum(path, expected_sha256, tool_name):
+    """True only when ``path`` hashes to the pinned value.
+
+    A mismatch deletes the download and logs one plain sentence (the GUI
+    points the user at this log when an install ends incomplete); nothing
+    unverified is ever extracted or run.
+    """
+    try:
+        actual = _sha256_file(path)
+    except Exception as e:
+        _log(f"Could not check the downloaded {tool_name} file: {e}")
+        actual = ""
+    if actual.lower() == expected_sha256.lower():
+        return True
+    try:
+        os.remove(path)
+    except Exception:
+        pass
+    _log(
+        f"The downloaded {tool_name} file did not match the checksum "
+        f"BlindRSS expects, so it was deleted and nothing was installed "
+        f"from it. Check your connection and try installing again."
+    )
+    return False
+
+
+# Direct-download fallbacks, used only when WinGet is unavailable or its
+# install did not land. WinGet stays first on purpose: it is the managed
+# copy (updates, uninstall) and WinGet itself verifies the manifest
+# SHA-256. These pins cover the unmanaged path, so both are exact files
+# with the publisher's SHA-256, verified fail-closed before anything is
+# extracted or run.
+#
+# FFmpeg: BtbN (FFmpeg-Builds) GPL shared build, pinned 2026-12-11 after
+# gyan.dev returned 503 to GitHub runners seven times that day; the old
+# fallback was the unpinned, unchecked gyan.dev essentials zip. GPL, not
+# LGPL: the vendored Caster engine encodes libx264 and the MP3 presets
+# need libmp3lame. Shared, not static: ffmpeg + ffprobe (yt-dlp needs
+# both, in the same directory) plus their DLLs are a 92 MB download
+# against 205 MB for the static pair, and this exact shared build is the
+# one BlindRSS-Rust CI bundles and smokes with real libx264 + AAC HLS,
+# libmp3lame MP3 and ffprobe runs, while Caster CI smoke-verified the
+# same build's gdigrab/ddagrab/dshow capture and h264 qsv/amf/nvenc/mf
+# probe chain. The tag is a MONTH-END autobuild on purpose: upstream
+# prunes daily autobuilds after about two weeks and keeps month-ends.
+# To bump: pick a newer month-end tag, take the win64-gpl-shared asset
+# and its line from that release's checksums.sha256, update both values.
+_FFMPEG_FALLBACK_URL = (
+    "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/"
+    "autobuild-2026-11-30-12-45/"
+    "ffmpeg-n9.1-7-gb19b76de55-win64-gpl-shared-9.1.zip"
+)
+_FFMPEG_FALLBACK_SHA256 = (
+    "65b78c3dd8e2885e1ac98f8ff39ae04fde4d88e9373fe30f24b87a4644ff3df4"
+)
+# VLC was already version-pinned; the hash is VideoLAN's published
+# vlc-3.0.21-win64.exe.sha256 beside the installer.
+_VLC_FALLBACK_URL = "https://get.videolan.org/vlc/3.0.21/win64/vlc-3.0.21-win64.exe"
+_VLC_FALLBACK_SHA256 = (
+    "9742689a50e96ddc04d80ceff046b28da2beefd617be18166f8c5e715ec60c59"
+)
+
+
 def _install_vlc_fallback():
     if platform.system().lower() != "windows":
         return False
-    # Use a specific version to ensure stability and a predictable URL. 
-    # VLC 3.0.21 is a recent stable release for 64-bit Windows.
-    url = "https://get.videolan.org/vlc/3.0.21/win64/vlc-3.0.21-win64.exe"
     temp_dir = tempfile.gettempdir()
     exe_path = os.path.join(temp_dir, f"BlindRSS_VLC_Install_{os.getpid()}.exe")
-    _log(f"Downloading VLC from {url}...")
-    if not _download_file(url, exe_path):
+    _log(f"Downloading VLC from {_VLC_FALLBACK_URL}...")
+    if not _download_file(_VLC_FALLBACK_URL, exe_path):
         return False
-    
+    if not _verify_download_checksum(exe_path, _VLC_FALLBACK_SHA256, "VLC"):
+        return False
+
     # Run silently
     # /S = Silent, /L=1033 = English
     _log("Running VLC installer silently...")
@@ -992,37 +1063,93 @@ def _install_vlc_fallback():
     _log(f"VLC install failed with rc={rc}")
     return False
 
+
+def _extract_ffmpeg_zip(zip_path, dest_dir):
+    """Extract the pinned FFmpeg zip's ``bin/`` and licence into dest_dir.
+
+    Only ``<top>/bin/<file>`` and ``<top>/LICENSE.txt`` land on disk
+    (nothing here uses the docs, headers or import libraries), keeping
+    ffmpeg, ffprobe, ffplay and their DLLs together in one directory
+    with the GPL licence kept in the directory above it. Every
+    member name is validated first and one bad name refuses the whole
+    archive: no absolute paths, drive letters, ``..`` steps or symlinks,
+    even though the checksum already pinned the bytes. Returns the
+    extracted ``bin`` directory, or "" when the archive is not the layout
+    the pin promises (ffmpeg and ffprobe together).
+    """
+    with zipfile.ZipFile(zip_path, "r") as zf:
+        wanted = []
+        for info in zf.infolist():
+            name = str(info.filename or "").replace("\\", "/")
+            if name.endswith("/"):
+                continue
+            parts = name.split("/")
+            if (
+                name.startswith("/")
+                or ":" in parts[0]
+                or any(part in ("", ".", "..") for part in parts)
+                # Unix symlink, when the archive carries Unix modes.
+                or (info.external_attr >> 16) & 0o170000 == 0o120000
+            ):
+                _log(f"Refusing the FFmpeg archive: unsafe entry {name!r}.")
+                return ""
+            if len(parts) == 3 and parts[1] == "bin":
+                wanted.append((info, parts))
+            elif len(parts) == 2 and parts[1] == "LICENSE.txt":
+                wanted.append((info, parts))
+        bin_names = {parts[2].lower() for _i, parts in wanted if len(parts) == 3}
+        if not {"ffmpeg.exe", "ffprobe.exe"} <= bin_names:
+            _log("The FFmpeg archive does not contain ffmpeg and ffprobe together.")
+            return ""
+        ffmpeg_dir = ""
+        for info, parts in wanted:
+            target = os.path.join(dest_dir, *parts)
+            os.makedirs(os.path.dirname(target), exist_ok=True)
+            with zf.open(info) as src, open(target, "wb") as out:
+                shutil.copyfileobj(src, out)
+            if len(parts) == 3 and parts[2].lower() == "ffmpeg.exe":
+                ffmpeg_dir = os.path.dirname(target)
+        return ffmpeg_dir
+
+
 def _install_ffmpeg_fallback():
     if platform.system().lower() != "windows":
         return False
-    url = "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip"
     local_app_data = os.environ.get("LOCALAPPDATA", tempfile.gettempdir())
     base_dir = os.path.join(local_app_data, "BlindRSS", "ffmpeg")
     os.makedirs(base_dir, exist_ok=True)
     zip_path = os.path.join(base_dir, "ffmpeg.zip")
-    if not _download_file(url, zip_path):
+    _log(f"Downloading FFmpeg from {_FFMPEG_FALLBACK_URL}...")
+    if not _download_file(_FFMPEG_FALLBACK_URL, zip_path):
         return False
+    if not _verify_download_checksum(zip_path, _FFMPEG_FALLBACK_SHA256, "FFmpeg"):
+        return False
+    # Extract beside any existing install and swap only once the new copy
+    # is complete, so a failed download or extraction never destroys a
+    # working ffmpeg (this runs when detection already came up empty, but
+    # a half-deleted extract dir is how installs stay broken).
     extract_dir = os.path.join(base_dir, "extract")
+    staging_dir = extract_dir + ".new"
     try:
-        if os.path.isdir(extract_dir):
-            shutil.rmtree(extract_dir)
-        os.makedirs(extract_dir, exist_ok=True)
-        with zipfile.ZipFile(zip_path, "r") as zf:
-            zf.extractall(extract_dir)
+        shutil.rmtree(staging_dir, ignore_errors=True)
+        os.makedirs(staging_dir, exist_ok=True)
+        staged_bin = _extract_ffmpeg_zip(zip_path, staging_dir)
+        if not staged_bin:
+            shutil.rmtree(staging_dir, ignore_errors=True)
+            return False
+        shutil.rmtree(extract_dir, ignore_errors=True)
+        os.replace(staging_dir, extract_dir)
+        ffmpeg_dir = os.path.join(
+            extract_dir, os.path.relpath(staged_bin, staging_dir)
+        )
     except Exception as e:
         _log(f"Failed to extract ffmpeg zip: {e}")
+        shutil.rmtree(staging_dir, ignore_errors=True)
         return False
-    ffmpeg_dir = None
     try:
-        for root, _, files in os.walk(extract_dir):
-            if "ffmpeg.exe" in files:
-                ffmpeg_dir = root
-                break
-    except Exception as e:
-        _log(f"Failed to locate ffmpeg.exe: {e}")
-    if not ffmpeg_dir:
-        _log("ffmpeg.exe not found after extraction.")
-        return False
+        os.remove(zip_path)
+    except Exception:
+        pass
     _add_bin_to_user_path(ffmpeg_dir)
     current = os.environ.get("PATH", "")
     if ffmpeg_dir not in current.split(os.pathsep):
