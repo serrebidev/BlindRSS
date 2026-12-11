@@ -263,6 +263,24 @@ Les causes courantes sont un flux déplacé ou retiré, un site qui exige désor
 une vérification dans le navigateur (voir Importation de cookies de sites), ou
 une indisponibilité temporaire du serveur.
 
+## RSS Log {#rss-log}
+
+Tools, RSS Log shows the history behind the import and update results: what
+each OPML import added, skipped as already present, or failed on, and local
+feed updates that failed, newest first. Feeds with Errors shows only the
+current state; the RSS Log is the record of what happened.
+
+Filter by category, read the full details for an entry, copy one entry or the
+whole list, export the log as a text file, or clear the log. Clearing it
+affects only this history, never Feeds with Errors or the debug log. The log
+keeps at most 500 entries for 30 days, and feed addresses in it never carry
+passwords or sign-in tokens.
+
+After an OPML import, the completion message ("X imported, Y failed") points
+here for the per-feed details. A Miniflux bulk import only reports that the
+server accepted or rejected the file, because Miniflux does not send
+per-feed results.
+
 ## Importation d’OPML {#import-opml}
 
 OPML est le format de fichier standard pour une liste d’abonnements à des flux.

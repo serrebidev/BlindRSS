@@ -4512,6 +4512,21 @@ class LocalProvider(RSSProvider):
                     record_feed_error(feed_id, error_msg)
                 except Exception:
                     log.debug("Failed to record persisted feed error for %s", feed_id, exc_info=True)
+                # RSS Log history beside that current-state view. Identical
+                # repeats coalesce in core.rss_log, so a dead feed on a
+                # schedule stays one row with a growing repeat count.
+                try:
+                    from core import rss_log as _rss_log
+
+                    _rss_log.record_rss_log(
+                        _rss_log.CATEGORY_FETCH,
+                        _rss_log.LEVEL_ERROR,
+                        str(final_title or ""),
+                        str(feed_url or ""),
+                        str(error_msg or ""),
+                    )
+                except Exception:
+                    log.debug("Failed to record RSS Log fetch error for %s", feed_id, exc_info=True)
             state = self._collect_feed_state(
                 feed_id,
                 final_title,
@@ -5650,7 +5665,48 @@ class LocalProvider(RSSProvider):
         import tempfile
         
         log_filename = os.path.join(tempfile.gettempdir(), f"opml_debug_{int(time.time())}_{uuid.uuid4().hex[:4]}.log")
-        
+
+        # RSS Log capture: per-feed outcomes collected during the walk and
+        # written in one batch at the end (successes, then already-present,
+        # then failures, then a summary) so failures survive the log's
+        # size cap on huge imports. Recording never raises (core.rss_log).
+        _rss_successes = []
+        _rss_skipped = []
+        _rss_failures = []
+
+        def _finish_import(ok):
+            try:
+                self.last_import_result = {
+                    "imported": len(_rss_successes),
+                    "failed": len(_rss_failures),
+                    "skipped": len(_rss_skipped),
+                    "bulk": False,
+                }
+                from core import rss_log as _rss_log
+
+                summary = (
+                    f"Import complete: {len(_rss_successes)} imported, "
+                    f"{len(_rss_failures)} failed, "
+                    f"{len(_rss_skipped)} already present."
+                )
+                _rss_log.record_rss_log_batch(
+                    _rss_successes + _rss_skipped + _rss_failures + [{
+                        "category": _rss_log.CATEGORY_IMPORT,
+                        "level": _rss_log.LEVEL_INFO,
+                        "title": "", "url": "", "message": summary,
+                    }]
+                )
+            except Exception:
+                pass
+            return ok
+
+        def _rss_entry(level, title, url, message):
+            return {
+                "category": "import", "level": level,
+                "title": str(title or ""), "url": str(url or ""),
+                "message": str(message or ""),
+            }
+
         try:
             with open(log_filename, "w", encoding="utf-8") as log_file:
                 def write_log(msg):
@@ -5676,7 +5732,11 @@ class LocalProvider(RSSProvider):
                     
                     if not content:
                         write_log("OPML Import: Could not read file with supported encodings")
-                        return False
+                        _rss_failures.append(_rss_entry(
+                            "error", "", "",
+                            "Could not read the OPML file with a supported encoding.",
+                        ))
+                        return _finish_import(False)
 
                     # Try parsing with BS4
                     soup = None
@@ -5695,7 +5755,11 @@ class LocalProvider(RSSProvider):
                     body = soup.find('body')
                     if not body:
                         write_log("OPML Import: No body found")
-                        return False
+                        _rss_failures.append(_rss_entry(
+                            "error", "", "",
+                            "The OPML file has no body element, so no feeds could be imported.",
+                        ))
+                        return _finish_import(False)
                     
                     write_log(f"Body found. Children: {len(body.find_all('outline', recursive=False))}")
 
@@ -5770,37 +5834,67 @@ class LocalProvider(RSSProvider):
                             xmlUrl = str(get_attr('xmlUrl') or "").strip()
                             
                             if xmlUrl:
-                                # Keep OPML import fast by avoiding live site/feed discovery here.
-                                # Newly imported feeds are refreshed immediately after import, and
-                                # refresh will repair homepage-style URLs to the real feed URL.
-                                resolved_url = self._resolve_feed_url(xmlUrl, allow_network=False) or xmlUrl
-                                if resolved_url != xmlUrl:
-                                    write_log(f"Resolved feed URL: {xmlUrl} -> {resolved_url}")
-                                else:
-                                    write_log(f"Found feed: {text} -> {xmlUrl}")
+                                # Per-feed isolation: a savepoint bounds this
+                                # feed's writes, so one bad outline rolls back
+                                # only itself and the rest of the import
+                                # continues (recorded in the RSS Log either way).
+                                savepoint_open = False
+                                try:
+                                    c.execute("SAVEPOINT rss_log_feed")
+                                    savepoint_open = True
+                                    # Keep OPML import fast by avoiding live site/feed discovery here.
+                                    # Newly imported feeds are refreshed immediately after import, and
+                                    # refresh will repair homepage-style URLs to the real feed URL.
+                                    resolved_url = self._resolve_feed_url(xmlUrl, allow_network=False) or xmlUrl
+                                    if resolved_url != xmlUrl:
+                                        write_log(f"Resolved feed URL: {xmlUrl} -> {resolved_url}")
+                                    else:
+                                        write_log(f"Found feed: {text} -> {xmlUrl}")
 
-                                # It's a feed
-                                candidate_urls = list(dict.fromkeys([xmlUrl, resolved_url]))
-                                placeholders = ",".join(["?"] * len(candidate_urls))
-                                c.execute(
-                                    f"SELECT id FROM feeds WHERE url IN ({placeholders})",
-                                    candidate_urls,
-                                )
-                                if not c.fetchone():
-                                    feed_id = str(uuid.uuid4())
-                                    cat_to_use = current_category or UNCATEGORIZED
-
-                                    if cat_to_use and cat_to_use != UNCATEGORIZED:
-                                        cat_to_use = ensure_category_path(cat_to_use) or cat_to_use
-                                    
-                                    # Preserve OPML-provided labels as user-custom titles so refresh
-                                    # does not overwrite curated names imported from other readers.
-                                    title_is_custom = 1 if imported_title else 0
+                                    # It's a feed
+                                    candidate_urls = list(dict.fromkeys([xmlUrl, resolved_url]))
+                                    placeholders = ",".join(["?"] * len(candidate_urls))
                                     c.execute(
-                                        "INSERT INTO feeds (id, url, title, title_is_custom, category, icon_url) "
-                                        "VALUES (?, ?, ?, ?, ?, ?)",
-                                        (feed_id, resolved_url, text, title_is_custom, cat_to_use, ""),
+                                        f"SELECT id FROM feeds WHERE url IN ({placeholders})",
+                                        candidate_urls,
                                     )
+                                    if not c.fetchone():
+                                        feed_id = str(uuid.uuid4())
+                                        cat_to_use = current_category or UNCATEGORIZED
+
+                                        if cat_to_use and cat_to_use != UNCATEGORIZED:
+                                            cat_to_use = ensure_category_path(cat_to_use) or cat_to_use
+
+                                        # Preserve OPML-provided labels as user-custom titles so refresh
+                                        # does not overwrite curated names imported from other readers.
+                                        title_is_custom = 1 if imported_title else 0
+                                        c.execute(
+                                            "INSERT INTO feeds (id, url, title, title_is_custom, category, icon_url) "
+                                            "VALUES (?, ?, ?, ?, ?, ?)",
+                                            (feed_id, resolved_url, text, title_is_custom, cat_to_use, ""),
+                                        )
+                                        _rss_successes.append(_rss_entry(
+                                            "info", text, resolved_url, "Imported.",
+                                        ))
+                                    else:
+                                        _rss_skipped.append(_rss_entry(
+                                            "info", text, xmlUrl,
+                                            "Already present; skipped.",
+                                        ))
+                                    c.execute("RELEASE rss_log_feed")
+                                    savepoint_open = False
+                                except Exception as feed_exc:
+                                    write_log(f"Feed import failed ({text} -> {xmlUrl}): {feed_exc}")
+                                    if savepoint_open:
+                                        try:
+                                            c.execute("ROLLBACK TO rss_log_feed")
+                                            c.execute("RELEASE rss_log_feed")
+                                        except Exception:
+                                            pass
+                                    _rss_failures.append(_rss_entry(
+                                        "error", text, xmlUrl,
+                                        str(feed_exc) or feed_exc.__class__.__name__,
+                                    ))
                             
                             # Recursion for children
                             # In BS4, children include newlines/NavigableString, so filtering for Tags is important
@@ -5815,25 +5909,58 @@ class LocalProvider(RSSProvider):
                                         ensure_category_path(new_cat)
 
                                 for child in children:
-                                    process_outline(child, new_cat)
+                                    try:
+                                        process_outline(child, new_cat)
+                                    except Exception as child_exc:
+                                        write_log(f"Feed import failed: {child_exc}")
+                                        _child_title = str(
+                                            child.get("text") or child.get("title") or ""
+                                        ).strip()
+                                        _child_url = str(child.get("xmlUrl") or "").strip()
+                                        _rss_failures.append(_rss_entry(
+                                            "error", _child_title, _child_url,
+                                            str(child_exc) or child_exc.__class__.__name__,
+                                        ))
+
+                        # One outer transaction for the whole walk: without it
+                        # the first per-feed SAVEPOINT would be the outermost
+                        # transaction and its RELEASE would commit per feed.
+                        if not conn.in_transaction:
+                            c.execute("BEGIN")
 
                         # Process top-level outlines in body
                         for outline in body.find_all('outline', recursive=False):
-                            process_outline(outline, base_category)
-                            
+                            try:
+                                process_outline(outline, base_category)
+                            except Exception as outline_exc:
+                                write_log(f"Feed import failed: {outline_exc}")
+                                _rss_failures.append(_rss_entry(
+                                    "error",
+                                    str(outline.get("text") or outline.get("title") or "").strip(),
+                                    str(outline.get("xmlUrl") or "").strip(),
+                                    str(outline_exc) or outline_exc.__class__.__name__,
+                                ))
+
                         conn.commit()
                     finally:
                         conn.close()
                     write_log("Import completed successfully.")
-                    return True
+                    return _finish_import(True)
                 except Exception as e:
                     import traceback
                     write_log(f"OPML Import error: {e}")
                     write_log(traceback.format_exc())
-                    return False
+                    _rss_failures.append(_rss_entry(
+                        "error", "", "",
+                        f"The OPML import failed: {e}",
+                    ))
+                    return _finish_import(False)
         except Exception as e:
             # Logging file failed; continue without logging
-            return False
+            _rss_failures.append(_rss_entry(
+                "error", "", "", f"The OPML import failed: {e}",
+            ))
+            return _finish_import(False)
 
     def export_opml(self, path: str) -> bool:
         conn = get_connection()

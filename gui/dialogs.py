@@ -5199,6 +5199,344 @@ class FeedErrorsDialog(wx.Dialog):
         self.EndModal(wx.ID_OK)
 
 
+class RssLogDialog(wx.Dialog):
+    """Accessible viewer for the persistent RSS Log history.
+
+    Beside the current-state Feeds with Errors view, this shows the bounded
+    history recorded by ``core.rss_log``: OPML import outcomes, local feed
+    refresh failures, and (when recorded) full-text failures, newest first.
+    Entries are sanitized before they reach disk, so what is shown, copied,
+    and exported here carries no credentials.
+    """
+
+    # Category key -> (English msgid label). Only categories that actually
+    # occur in the loaded entries are offered in the filter.
+    _CATEGORY_MSGIDS = (
+        ("import", "Import"),
+        ("fetch", "Feed errors"),
+        ("full-text", "Full text"),
+    )
+
+    def __init__(self, parent, entries=None, log_store=None):
+        super().__init__(
+            parent,
+            title=_("RSS Log"),
+            size=(840, 580),
+            style=wx.DEFAULT_DIALOG_STYLE | wx.RESIZE_BORDER,
+        )
+        from core import rss_log as _rss_log
+
+        self._rss_log = _rss_log
+        self._log = log_store or _rss_log.get_default_log()
+        if entries is None:
+            try:
+                entries = self._log.entries()
+            except Exception:
+                entries = []
+        self._all_entries = list(entries or [])
+        self._visible = []
+
+        sizer = wx.BoxSizer(wx.VERTICAL)
+
+        self.heading = wx.StaticText(self, label="")
+        sizer.Add(self.heading, 0, wx.ALL, 8)
+
+        filter_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        filter_sizer.Add(
+            wx.StaticText(self, label=_("&Filter by category:")),
+            0, wx.ALIGN_CENTER_VERTICAL | wx.RIGHT, 6,
+        )
+        self.filter_choice = wx.Choice(self, choices=[])
+        self.filter_choice.SetName(_("Filter by category"))
+        filter_sizer.Add(self.filter_choice, 0)
+        sizer.Add(filter_sizer, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
+        self.list = wx.ListCtrl(self, style=wx.LC_REPORT | wx.LC_SINGLE_SEL)
+        self.list.SetName(_("RSS log entries"))
+        self.list.InsertColumn(0, _("Time"), width=160)
+        self.list.InsertColumn(1, _("Category"), width=110)
+        self.list.InsertColumn(2, _("Feed"), width=220)
+        self.list.InsertColumn(3, _("Message"), width=320)
+        sizer.Add(self.list, 1, wx.EXPAND | wx.LEFT | wx.RIGHT, 8)
+
+        detail_label = wx.StaticText(self, label=_("Entry &details:"))
+        sizer.Add(detail_label, 0, wx.LEFT | wx.TOP, 8)
+        self.detail = wx.TextCtrl(
+            self,
+            style=wx.TE_MULTILINE | wx.TE_READONLY,
+            size=(-1, 140),
+        )
+        self.detail.SetName(_("Log entry details"))
+        sizer.Add(self.detail, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
+        btn_sizer = wx.BoxSizer(wx.HORIZONTAL)
+        self.copy_btn = wx.Button(self, label=_("Copy &Selected"))
+        self.copy_all_btn = wx.Button(self, label=_("Copy &All"))
+        self.export_btn = wx.Button(self, label=_("&Export..."))
+        self.clear_btn = wx.Button(self, label=_("C&lear Log..."))
+        self.close_btn = wx.Button(self, wx.ID_CLOSE, "&Close")
+        for b in (self.copy_btn, self.copy_all_btn, self.export_btn, self.clear_btn):
+            btn_sizer.Add(b, 0, wx.RIGHT, 6)
+        btn_sizer.AddStretchSpacer()
+        btn_sizer.Add(self.close_btn, 0)
+        sizer.Add(btn_sizer, 0, wx.EXPAND | wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
+        self.SetSizer(sizer)
+        self.Centre()
+        self.SetEscapeId(wx.ID_CLOSE)
+
+        self.list.Bind(wx.EVT_LIST_ITEM_SELECTED, self.on_select)
+        self.list.Bind(wx.EVT_LIST_ITEM_FOCUSED, self.on_select)
+        self.filter_choice.Bind(wx.EVT_CHOICE, self.on_filter)
+        self.copy_btn.Bind(wx.EVT_BUTTON, self.on_copy_selected)
+        self.copy_all_btn.Bind(wx.EVT_BUTTON, self.on_copy_all)
+        self.export_btn.Bind(wx.EVT_BUTTON, self.on_export)
+        self.clear_btn.Bind(wx.EVT_BUTTON, self.on_clear)
+        self.close_btn.Bind(wx.EVT_BUTTON, lambda e: self.EndModal(wx.ID_CLOSE))
+
+        self._rebuild_filter_choices()
+        self._populate()
+        wx.CallAfter(self._focus_initial)
+
+    # ── helpers ──────────────────────────────────────────────────────────
+    def _category_labels(self):
+        return {
+            "import": _("Import"),
+            "fetch": _("Feed errors"),
+            "full-text": _("Full text"),
+        }
+
+    def _rebuild_filter_choices(self):
+        present = {str(e.get("category") or "") for e in self._all_entries}
+        self._filter_categories = ["all"] + [
+            key for key, _msgid in self._CATEGORY_MSGIDS if key in present
+        ]
+        labels = [_("All")] + [
+            self._category_labels()[key] for key in self._filter_categories[1:]
+        ]
+        self.filter_choice.SetItems(labels)
+        self.filter_choice.SetSelection(0)
+
+    def _selected_category(self):
+        idx = self.filter_choice.GetSelection()
+        if 0 <= idx < len(getattr(self, "_filter_categories", [])):
+            return self._filter_categories[idx]
+        return "all"
+
+    def _heading_text(self):
+        total = len(self._all_entries)
+        visible = len(self._visible)
+        if total == 0:
+            return _("The RSS Log is empty.")
+        if visible != total:
+            return ngettext(
+                "{n} of {total} RSS log entry:",
+                "{n} of {total} RSS log entries:",
+                visible,
+            ).format(n=visible, total=total)
+        return ngettext(
+            "{n} RSS log entry:",
+            "{n} RSS log entries:",
+            visible,
+        ).format(n=visible)
+
+    @staticmethod
+    def _one_line(text, limit=220):
+        collapsed = " ".join(str(text or "").split())
+        if len(collapsed) > limit:
+            collapsed = collapsed[: limit - 1].rstrip() + "…"
+        return collapsed
+
+    def _populate(self):
+        category = self._selected_category()
+        self._visible = self._rss_log.filter_entries(self._all_entries, category)
+        self.list.DeleteAllItems()
+        labels = self._category_labels()
+        for entry in self._visible:
+            row = self.list.InsertItem(
+                self.list.GetItemCount(),
+                self._rss_log.format_timestamp(entry.get("ts")),
+            )
+            self.list.SetItem(row, 1, labels.get(str(entry.get("category") or ""), str(entry.get("category") or "")))
+            self.list.SetItem(row, 2, str(entry.get("title") or ""))
+            self.list.SetItem(row, 3, self._one_line(entry.get("message")))
+        self.heading.SetLabel(self._heading_text())
+        has_visible = bool(self._visible)
+        self.copy_btn.Enable(has_visible)
+        self.copy_all_btn.Enable(has_visible)
+        self.export_btn.Enable(has_visible)
+        self.clear_btn.Enable(bool(self._all_entries))
+        if not self._all_entries:
+            self.detail.SetValue(
+                _(
+                    "No imports or feed failures have been recorded yet.\n\n"
+                    "Entries appear here automatically when an OPML import "
+                    "finishes or a feed update fails, and are kept for "
+                    "30 days (at most 500 entries)."
+                )
+            )
+        elif not has_visible:
+            self.detail.SetValue(_("No entries in this category."))
+
+    def _selected_index(self):
+        return self.list.GetFirstSelected()
+
+    def _selected_entry(self):
+        idx = self._selected_index()
+        if 0 <= idx < len(self._visible):
+            return self._visible[idx]
+        return None
+
+    def _build_detail_text(self, entry):
+        labels = self._category_labels()
+        lines = [
+            _("Time: {value}").format(value=self._rss_log.format_timestamp(entry.get("ts"))),
+            _("Category: {value}").format(
+                value=labels.get(str(entry.get("category") or ""), str(entry.get("category") or ""))
+            ),
+            _("Level: {value}").format(
+                value=_("Error") if entry.get("level") == "error" else _("Info")
+            ),
+        ]
+        if entry.get("title"):
+            lines.append(_("Feed: {value}").format(value=entry.get("title")))
+        if entry.get("url"):
+            lines.append(_("URL: {value}").format(value=entry.get("url")))
+        lines.append(_("Message: {value}").format(value=entry.get("message") or ""))
+        count = int(entry.get("count") or 1)
+        if count > 1:
+            lines.append(
+                ngettext(
+                    "Repeated: {n} time",
+                    "Repeated: {n} times",
+                    count,
+                ).format(n=count)
+            )
+        return "\n".join(lines)
+
+    def _format_visible_text(self):
+        return "\n\n".join(self._build_detail_text(e) for e in self._visible)
+
+    def _focus_initial(self):
+        if self._visible:
+            self.list.SetFocus()
+            self.list.Select(0)
+            self.list.Focus(0)
+            self.on_select()
+        else:
+            self.close_btn.SetFocus()
+
+    def on_select(self, event=None):
+        entry = self._selected_entry()
+        if entry is not None:
+            self.detail.SetValue(self._build_detail_text(entry))
+        if event is not None:
+            event.Skip()
+
+    def on_filter(self, event=None):
+        self._populate()
+        if self._visible:
+            self.list.SetFocus()
+            self.list.Select(0)
+            self.list.Focus(0)
+            self.on_select()
+        if event is not None:
+            event.Skip()
+
+    # ── actions ──────────────────────────────────────────────────────────
+    def on_copy_selected(self, event=None):
+        entry = self._selected_entry()
+        if entry is None:
+            return
+        try:
+            from gui.clipboard_utils import copy_text_to_clipboard
+
+            copy_text_to_clipboard(self._build_detail_text(entry))
+        except Exception:
+            log.debug("Failed to copy RSS log entry", exc_info=True)
+
+    def on_copy_all(self, event=None):
+        if not self._visible:
+            return
+        try:
+            from gui.clipboard_utils import copy_text_to_clipboard
+
+            copy_text_to_clipboard(self._format_visible_text())
+        except Exception:
+            log.debug("Failed to copy RSS log", exc_info=True)
+
+    def on_export(self, event=None):
+        if not self._visible:
+            return
+        dlg = wx.FileDialog(
+            self,
+            _("Export RSS Log"),
+            wildcard=f'{_("Text files")} (*.txt)|*.txt',
+            style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT,
+            defaultFile="rss_log.txt",
+        )
+        try:
+            if dlg.ShowModal() != wx.ID_OK:
+                return
+            path = dlg.GetPath()
+        finally:
+            dlg.Destroy()
+        try:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(self._format_visible_text())
+                fh.write("\n")
+        except Exception:
+            log.debug("Failed to export RSS log", exc_info=True)
+            wx.MessageBox(
+                _("Could not write the RSS Log export."),
+                _("Export RSS Log"),
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
+            return
+        wx.MessageBox(
+            _("RSS Log exported."),
+            _("Export RSS Log"),
+            wx.OK | wx.ICON_INFORMATION,
+            self,
+        )
+
+    def on_clear(self, event=None):
+        if not self._all_entries:
+            return
+        if wx.MessageBox(
+            _(
+                "Clear the RSS Log?\n\n"
+                "This only clears the log history. The Feeds with Errors "
+                "view and the debug log are not affected."
+            ),
+            _("Confirm Clear Log"),
+            wx.YES_NO | wx.ICON_QUESTION,
+            self,
+        ) != wx.YES:
+            return
+        cleared = False
+        try:
+            cleared = bool(self._log.clear())
+        except Exception:
+            log.debug("Failed to clear RSS log", exc_info=True)
+        if not cleared:
+            wx.MessageBox(
+                _("Could not clear the RSS Log."),
+                _("RSS Log"),
+                wx.OK | wx.ICON_ERROR,
+                self,
+            )
+            return
+        try:
+            self._all_entries = list(self._log.entries() or [])
+        except Exception:
+            self._all_entries = []
+        self._rebuild_filter_choices()
+        self._populate()
+        self.close_btn.SetFocus()
+
+
 class PodcastArchiveDialog(wx.Dialog):
     """Browse a podcast's normal (live + recovered) episode history.
 

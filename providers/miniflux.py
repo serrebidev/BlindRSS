@@ -2795,6 +2795,12 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
         could take many minutes for a YouTube Takeout containing thousands of
         channels. Miniflux has supported POST /v1/import since v2.0.7.
         """
+        from core import rss_log
+
+        # Feed outlines in the source document, counted before any target
+        # folder wrapping. The bulk endpoint reports no per-feed outcome,
+        # so this count is all the RSS Log can honestly record for it.
+        feed_count = 0
         try:
             tree = ET.parse(path)
             root = tree.getroot()
@@ -2804,6 +2810,9 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
             category = str(target_category or "").strip()
             if body is None:
                 raise ValueError("OPML body is missing")
+            feed_count = sum(
+                1 for node in body.iter("outline") if node.get("xmlUrl")
+            )
             if category:
                 children = list(body)
                 for child in children:
@@ -2811,8 +2820,20 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
                 folder = ET.SubElement(body, "outline", text=category, title=category)
                 folder.extend(children)
             opml_data = ET.tostring(root, encoding="utf-8", xml_declaration=True)
-        except Exception:
+        except Exception as exc:
             log.exception("Could not prepare OPML for Miniflux bulk import: %s", path)
+            self.last_import_result = {
+                "imported": 0, "failed": 1, "skipped": 0,
+                "bulk": True, "feeds": feed_count, "whole_file_error": True,
+            }
+            rss_log.record_rss_log_batch([{
+                "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_ERROR,
+                "title": "", "url": "",
+                "message": (
+                    "Could not prepare the OPML file for the Miniflux bulk "
+                    f"import: {exc}"
+                ),
+            }])
             return False
 
         result = self._req(
@@ -2825,12 +2846,42 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
             self._cached_get_responses.clear()
             self._category_cache.clear()
             log.info("Miniflux OPML bulk import accepted bytes=%s category=%s", len(opml_data), category)
+            self.last_import_result = {
+                "imported": None, "failed": None, "skipped": 0,
+                "bulk": True, "feeds": feed_count, "bulk_accepted": True,
+            }
+            rss_log.record_rss_log_batch([{
+                "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_INFO,
+                "title": "", "url": "",
+                "message": (
+                    "Miniflux accepted the bulk OPML import "
+                    f"({feed_count} feed outlines sent). The server does not "
+                    "report per-feed results, so individual feeds were not "
+                    "confirmed or denied."
+                ),
+            }])
             return True
 
         status = int((getattr(self, "_last_request_info", {}) or {}).get("status_code") or 0)
         if status in (404, 405):
             log.warning("Miniflux OPML endpoint unavailable (HTTP %s); using compatibility import", status)
+            # The fallback's own results (and RSS Log entries) stand.
             return super().import_opml(path, target_category)
+        self.last_import_result = {
+            "imported": 0, "failed": None, "skipped": 0,
+            "bulk": True, "feeds": feed_count, "bulk_accepted": False,
+            "status_code": status,
+        }
+        rss_log.record_rss_log_batch([{
+            "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_ERROR,
+            "title": "", "url": "",
+            "message": (
+                "Miniflux rejected the bulk OPML import"
+                + (f" (HTTP {status})." if status else " (no response).")
+                + f" {feed_count} feed outlines were sent; the server "
+                "reported no per-feed results."
+            ),
+        }])
         return result is not None
 
     def get_categories(self) -> List[str]:

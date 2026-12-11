@@ -85,6 +85,9 @@ class _DummyMainFrame:
     _snapshot_feed_ids = mainframe.MainFrame._snapshot_feed_ids
     _import_opml_thread = mainframe.MainFrame._import_opml_thread
     _post_import_opml = mainframe.MainFrame._post_import_opml
+    _format_import_completion_message = staticmethod(
+        mainframe.MainFrame._format_import_completion_message
+    )
     _post_import_youtube_takeout = mainframe.MainFrame._post_import_youtube_takeout
     _refresh_imported_feed_ids_thread = mainframe.MainFrame._refresh_imported_feed_ids_thread
     _begin_refresh_activity = mainframe.MainFrame._begin_refresh_activity
@@ -214,3 +217,40 @@ def test_takeout_import_does_not_eagerly_refresh_thousands_of_feeds(monkeypatch)
     assert host.refresh_feeds_calls == 1  # rebuild the tree only; no network refresh
     assert len(message_calls) == 1
     assert "normal background refreshes" in message_calls[0][0][0]
+
+
+def test_import_completion_message_reports_counts_and_rss_log():
+    fmt = mainframe.MainFrame._format_import_completion_message
+
+    msg = fmt(True, {"imported": 3, "failed": 1, "skipped": 2, "bulk": False})
+    assert "3 imported" in msg and "1 failed" in msg and "2 already present" in msg
+    assert "RSS Log" in msg
+
+    msg = fmt(False, {"imported": 0, "failed": 2, "skipped": 0, "bulk": False})
+    assert msg.startswith("Import failed:")
+    assert "RSS Log" in msg
+
+    # Providers without a recorded result keep the plain wording.
+    assert fmt(True, None) == "Import successful."
+    assert "opml_debug" not in fmt(False, None)
+    assert "RSS Log" in fmt(False, None)
+
+
+def test_import_completion_message_miniflux_bulk_stays_honest():
+    fmt = mainframe.MainFrame._format_import_completion_message
+
+    msg = fmt(True, {
+        "imported": None, "failed": None, "skipped": 0,
+        "bulk": True, "feeds": 42, "bulk_accepted": True,
+    })
+    assert "accepted the bulk OPML import" in msg
+    assert "42 feed outlines sent" in msg
+    assert "does not report per-feed" in msg
+    assert "imported," not in msg  # no fabricated per-feed counts
+
+    msg = fmt(False, {
+        "imported": 0, "failed": None, "skipped": 0,
+        "bulk": True, "feeds": 42, "bulk_accepted": False, "status_code": 500,
+    })
+    assert "rejected the bulk OPML import" in msg
+    assert "RSS Log" in msg

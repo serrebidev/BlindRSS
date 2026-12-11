@@ -225,6 +225,64 @@ def test_feed_errors_dialog_empty_state(parent):
         dlg.Destroy()
 
 
+def _rss_log_entries():
+    import time
+
+    now = time.time()
+    return [
+        {"ts": now, "category": "fetch", "level": "error", "title": "Dead Feed",
+         "url": "https://example.com/dead", "message": "HTTP 404: Not Found",
+         "count": 3},
+        {"ts": now - 60, "category": "import", "level": "info", "title": "Imported Feed",
+         "url": "https://example.com/new", "message": "Imported.", "count": 1},
+    ]
+
+
+def test_rss_log_dialog_controls_named_and_filtered(parent):
+    dlg = dialogs.RssLogDialog(parent, _rss_log_entries())
+    try:
+        # Screen-reader names for the list, filter, and detail field.
+        assert dlg.list.GetName() == "RSS log entries"
+        assert dlg.filter_choice.GetName() == "Filter by category"
+        assert dlg.detail.GetName() == "Log entry details"
+        # Newest first, with the count in the heading.
+        assert dlg.list.GetItemCount() == 2
+        assert dlg.list.GetItemText(0, 2) == "Dead Feed"
+        assert "2 RSS log entries" in dlg.heading.GetLabel()
+        # Only categories that exist are offered.
+        assert dlg.filter_choice.GetCount() == 3  # All, Import, Feed errors
+        # Detail carries URL, message, and the repeat count.
+        detail = dlg._build_detail_text(dlg._visible[0])
+        assert "https://example.com/dead" in detail
+        assert "HTTP 404" in detail
+        assert "Repeated: 3 times" in detail
+        # Filtering narrows the rows and updates the heading.
+        dlg.filter_choice.SetSelection(1)  # Import
+        dlg._populate()
+        assert dlg.list.GetItemCount() == 1
+        assert dlg.list.GetItemText(0, 2) == "Imported Feed"
+        assert "1 of 2" in dlg.heading.GetLabel()
+        assert dlg.copy_btn.IsEnabled()
+        assert dlg.clear_btn.IsEnabled()
+    finally:
+        dlg.Destroy()
+
+
+def test_rss_log_dialog_empty_state(parent):
+    dlg = dialogs.RssLogDialog(parent, [])
+    try:
+        assert dlg.list.GetItemCount() == 0
+        assert "empty" in dlg.heading.GetLabel()
+        assert dlg.filter_choice.GetCount() == 1  # All only
+        assert not dlg.copy_btn.IsEnabled()
+        assert not dlg.copy_all_btn.IsEnabled()
+        assert not dlg.export_btn.IsEnabled()
+        assert not dlg.clear_btn.IsEnabled()
+        assert "No imports" in dlg.detail.GetValue()
+    finally:
+        dlg.Destroy()
+
+
 def test_feed_search_dialog_controls_named(parent):
     dlg = dialogs.FeedSearchDialog(parent)
     try:

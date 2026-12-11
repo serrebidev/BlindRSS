@@ -259,6 +259,24 @@ F2 或內容功能表的「編輯摘要」會開啟選取摘要的屬性。
 
 常見原因是摘要已移動或停用、網站現需瀏覽器驗證（請參閱「匯入網站 Cookie」），或伺服器暫時故障。
 
+## RSS Log {#rss-log}
+
+Tools, RSS Log shows the history behind the import and update results: what
+each OPML import added, skipped as already present, or failed on, and local
+feed updates that failed, newest first. Feeds with Errors shows only the
+current state; the RSS Log is the record of what happened.
+
+Filter by category, read the full details for an entry, copy one entry or the
+whole list, export the log as a text file, or clear the log. Clearing it
+affects only this history, never Feeds with Errors or the debug log. The log
+keeps at most 500 entries for 30 days, and feed addresses in it never carry
+passwords or sign-in tokens.
+
+After an OPML import, the completion message ("X imported, Y failed") points
+here for the per-feed details. A Miniflux bulk import only reports that the
+server accepted or rejected the file, because Miniflux does not send
+per-feed results.
+
 ## 匯入 OPML {#import-opml}
 
 OPML 是摘要訂閱清單的標準檔案格式。每個摘要閱讀器都能匯出它，因此可藉此將訂閱從其他閱讀器移至 BlindRSS，而無須逐一加入。

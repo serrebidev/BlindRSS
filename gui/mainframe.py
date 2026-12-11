@@ -2621,6 +2621,10 @@ class MainFrame(wx.Frame):
             tools_menu, "tools.youtube_account", _("YouTube &Account..."),
             _("Sign in to YouTube so new channel subscriptions are added as feeds"),
         )
+        rss_log_item = self._append_shortcut_menu_item(
+            tools_menu, "tools.rss_log", _("&RSS Log..."),
+            _("View the history of OPML imports and feed update failures"),
+        )
         tools_menu.AppendSeparator()
         keyboard_shortcuts_item = self._append_shortcut_menu_item(
             tools_menu, "tools.keyboard_shortcuts", _("&Keyboard Shortcuts..."),
@@ -2743,6 +2747,7 @@ class MainFrame(wx.Frame):
         self.Bind(wx.EVT_MENU, self.on_manage_filter_rules, filter_rules_item)
         self.Bind(wx.EVT_MENU, self.on_import_site_cookies, import_site_cookies_item)
         self.Bind(wx.EVT_MENU, self.on_youtube_account, youtube_account_item)
+        self.Bind(wx.EVT_MENU, self.on_rss_log, rss_log_item)
         self.Bind(wx.EVT_MENU, self.on_backup_data, backup_data_item)
         self.Bind(wx.EVT_MENU, self.on_restore_data, restore_data_item)
         self.Bind(wx.EVT_MENU, self.on_open_keyboard_shortcuts, keyboard_shortcuts_item)
@@ -3400,6 +3405,7 @@ class MainFrame(wx.Frame):
             "tools.filter_rules": self.on_manage_filter_rules,
             "tools.import_site_cookies": self.on_import_site_cookies,
             "tools.youtube_account": self.on_youtube_account,
+            "tools.rss_log": self.on_rss_log,
             "tools.backup_data": self.on_backup_data,
             "tools.restore_data": self.on_restore_data,
             "tools.persistent_search": self.on_configure_persistent_search,
@@ -4383,6 +4389,16 @@ class MainFrame(wx.Frame):
             log.debug("Failed to fetch feed errors", exc_info=True)
             errors = []
         dlg = FeedErrorsDialog(self, errors, provider=self.provider)
+        try:
+            dlg.ShowModal()
+        finally:
+            dlg.Destroy()
+
+    def on_rss_log(self, event=None):
+        """Open the RSS Log history (OPML imports and feed failures)."""
+        from gui.dialogs import RssLogDialog
+
+        dlg = RssLogDialog(self)
         try:
             dlg.ShowModal()
         finally:
@@ -15032,10 +15048,55 @@ class MainFrame(wx.Frame):
                 ).start()
             else:
                 threading.Thread(target=self._manual_refresh_thread, daemon=True).start()
+        result = getattr(self.provider, "last_import_result", None)
+        if not isinstance(result, dict):
+            result = None
+        wx.MessageBox(self._format_import_completion_message(bool(success), result))
+
+    @staticmethod
+    def _format_import_completion_message(success, result) -> str:
+        """Honest OPML completion text pointing at Tools > RSS Log.
+
+        Miniflux bulk imports report no per-feed outcome, so a bulk result
+        (``imported`` is None) never claims per-feed counts the server did
+        not send.
+        """
+        if isinstance(result, dict) and result.get("bulk"):
+            feeds = result.get("feeds")
+            if result.get("bulk_accepted"):
+                detail = (
+                    _("Miniflux accepted the bulk OPML import")
+                    + (f" ({feeds} " + _("feed outlines sent") + ")" if isinstance(feeds, int) else "")
+                    + ". "
+                    + _("The server does not report per-feed results.")
+                )
+            elif result.get("whole_file_error"):
+                detail = _("The OPML file could not be prepared for the Miniflux bulk import.")
+            else:
+                detail = _("Miniflux rejected the bulk OPML import.")
+            return detail + "\n\n" + _("See Tools > RSS Log for details.")
+
+        if isinstance(result, dict):
+            imported = result.get("imported")
+            failed = result.get("failed")
+            skipped = result.get("skipped") or 0
+            if isinstance(imported, int) and isinstance(failed, int):
+                parts = [
+                    _("{count} imported").format(count=imported),
+                    _("{count} failed").format(count=failed),
+                ]
+                if skipped:
+                    parts.append(_("{count} already present").format(count=skipped))
+                headline = (
+                    _("Import complete: {details}.").format(details=", ".join(parts))
+                    if success or imported
+                    else _("Import failed: {details}.").format(details=", ".join(parts))
+                )
+                return headline + "\n\n" + _("See Tools > RSS Log for per-feed details.")
+
         if success:
-            wx.MessageBox(_("Import successful."))
-        else:
-            wx.MessageBox(_("Import failed. Please check the latest opml_debug_*.log in the temporary directory."))
+            return _("Import successful.")
+        return _("Import failed. See Tools > RSS Log for details.")
 
     def on_export_opml(self, event):
         dlg = wx.FileDialog(self, _("Export OPML"), wildcard=f'{_("OPML files")} (*.opml)|*.opml', style=wx.FD_SAVE | wx.FD_OVERWRITE_PROMPT)

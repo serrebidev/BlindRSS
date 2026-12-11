@@ -260,6 +260,24 @@ F2，或上下文菜单中的“编辑订阅源”，会打开所选订阅源的
 
 常见原因包括订阅源已移动或停用、网站现在要求浏览器验证（请参阅“导入站点 Cookie”）以及临时服务器故障。
 
+## RSS Log {#rss-log}
+
+Tools, RSS Log shows the history behind the import and update results: what
+each OPML import added, skipped as already present, or failed on, and local
+feed updates that failed, newest first. Feeds with Errors shows only the
+current state; the RSS Log is the record of what happened.
+
+Filter by category, read the full details for an entry, copy one entry or the
+whole list, export the log as a text file, or clear the log. Clearing it
+affects only this history, never Feeds with Errors or the debug log. The log
+keeps at most 500 entries for 30 days, and feed addresses in it never carry
+passwords or sign-in tokens.
+
+After an OPML import, the completion message ("X imported, Y failed") points
+here for the per-feed details. A Miniflux bulk import only reports that the
+server accepted or rejected the file, because Miniflux does not send
+per-feed results.
+
 ## 导入 OPML {#import-opml}
 
 OPML 是订阅源订阅列表的标准文件格式。每个订阅源阅读器都可导出它，因此 OPML 可让您将订阅从另一阅读器移至 BlindRSS，无需逐个添加。

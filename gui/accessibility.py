@@ -668,6 +668,7 @@ class AccessibleBrowserFrame(wx.Frame):
         self._menu_item(tools_menu, _("Podcast &Archive..."), lambda e: self._delegate("on_podcast_archive"))
         self._menu_item(tools_menu, _("&Video Search..."), lambda e: self._delegate("on_ytdlp_global_search"))
         self._menu_item(tools_menu, _("Import Site &Cookies..."), lambda e: self._delegate("on_import_site_cookies"))
+        self._menu_item(tools_menu, _("RSS &Log..."), lambda e: self._delegate("on_rss_log"))
         mb.Append(tools_menu, _("&Tools"))
 
         help_menu = wx.Menu()

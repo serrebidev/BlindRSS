@@ -259,6 +259,24 @@ Edit Category открывает свойства категории: её им�
 
 Обычные причины: лента была перемещена или закрыта, сайт теперь требует проверку браузера (см. Импорт cookie сайта) либо сервер временно недоступен.
 
+## RSS Log {#rss-log}
+
+Tools, RSS Log shows the history behind the import and update results: what
+each OPML import added, skipped as already present, or failed on, and local
+feed updates that failed, newest first. Feeds with Errors shows only the
+current state; the RSS Log is the record of what happened.
+
+Filter by category, read the full details for an entry, copy one entry or the
+whole list, export the log as a text file, or clear the log. Clearing it
+affects only this history, never Feeds with Errors or the debug log. The log
+keeps at most 500 entries for 30 days, and feed addresses in it never carry
+passwords or sign-in tokens.
+
+After an OPML import, the completion message ("X imported, Y failed") points
+here for the per-feed details. A Miniflux bulk import only reports that the
+server accepted or rejected the file, because Miniflux does not send
+per-feed results.
+
 ## Импорт OPML {#import-opml}
 
 OPML — стандартный формат файла для списка подписок на ленты. Каждая читалка лент может экспортировать такой файл, поэтому OPML позволяет перенести подписки из другой читалки в BlindRSS, не добавляя их по одной.

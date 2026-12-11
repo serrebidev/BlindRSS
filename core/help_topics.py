@@ -75,6 +75,7 @@ TOPICS: List[Tuple[str, str]] = [
     ("category-properties", _("Category Properties")),
     ("refreshing", _("Refreshing Feeds")),
     ("feed-errors", _("Feeds with Errors")),
+    ("rss-log", _("RSS Log")),
 
     ("import-opml", _("Importing OPML")),
     ("export-opml", _("Exporting OPML")),
@@ -236,6 +237,7 @@ COMMAND_TOPICS: Dict[str, str] = {
     "tools.filter_rules": "filter-rules",
     "tools.import_site_cookies": "site-cookies",
     "tools.youtube_account": "import-youtube-takeout",
+    "tools.rss_log": "rss-log",
     "tools.backup_data": "export-opml",
     "tools.restore_data": "export-opml",
     "tools.persistent_search": "persistent-search",
@@ -275,6 +277,7 @@ DIALOG_TOPICS: Dict[str, str] = {
     "FeedPropertiesDialog": "feed-properties",
     "CategoryPropertiesDialog": "category-properties",
     "FeedErrorsDialog": "feed-errors",
+    "RssLogDialog": "rss-log",
     "PodcastArchiveDialog": "podcast-archive",
     "FeedSearchDialog": "find-podcast",
     "YtdlpGlobalSearchDialog": "video-search",

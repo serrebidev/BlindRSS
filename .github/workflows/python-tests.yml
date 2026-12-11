@@ -54,4 +54,4 @@ jobs:
             "trafilatura@git+https://github.com/adbar/trafilatura.git@master"
 
       - name: Run headless core tests
-        run: python -m pytest tests/test_android_authority_promo.py tests/test_fulltext_recovery_policy.py -v
+        run: python -m pytest tests/test_android_authority_promo.py tests/test_fulltext_recovery_policy.py tests/test_rss_log.py -v

@@ -21,6 +21,10 @@ class RSSProvider(abc.ABC):
 
     def __init__(self, config: Dict[str, Any]):
         self.config = config
+        # Outcome of the most recent import_opml call, for the completion
+        # message and the RSS Log. Keys: imported/failed/skipped counts,
+        # bulk (bool), feeds (outlines seen). None until the first import.
+        self.last_import_result: Optional[Dict[str, Any]] = None
         self._active_refresh_cancel: Optional[threading.Event] = None
         self._active_refresh_cancel_lock = threading.Lock()
 
@@ -249,13 +253,69 @@ class RSSProvider(abc.ABC):
         return False
         
     def import_opml(self, path: str, target_category: str = None) -> bool:
-        """Default implementation using utils.parse_opml and add_feed."""
-        count = 0
-        for title, url, category in utils.parse_opml(path):
+        """Default implementation using utils.parse_opml and add_feed.
+
+        One feed failing (a False return or an exception) no longer stops
+        the rest. Per-feed outcomes go to the RSS Log in one batch,
+        successes first so failures survive the log's size cap on huge
+        imports, and the counts land in ``last_import_result``. The bool
+        return keeps its historic meaning: at least one feed imported.
+        """
+        from core import rss_log
+
+        try:
+            parsed = list(utils.parse_opml(path))
+        except Exception as exc:
+            reason = str(exc) or exc.__class__.__name__
+            self.last_import_result = {
+                "imported": 0, "failed": 1, "skipped": 0,
+                "bulk": False, "feeds": 0, "whole_file_error": True,
+            }
+            rss_log.record_rss_log_batch([{
+                "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_ERROR,
+                "title": "", "url": "",
+                "message": f"Could not read the OPML file: {reason}",
+            }])
+            return False
+
+        successes = []
+        failures = []
+        imported = 0
+        for title, url, category in parsed:
             cat = target_category if target_category else category
-            if self.add_feed(url, cat):
-                count += 1
-        return count > 0
+            reason = ""
+            try:
+                ok = bool(self.add_feed(url, cat))
+            except Exception as exc:
+                ok = False
+                reason = str(exc) or exc.__class__.__name__
+            if ok:
+                imported += 1
+                successes.append({
+                    "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_INFO,
+                    "title": str(title or ""), "url": str(url or ""),
+                    "message": "Imported.",
+                })
+            else:
+                failures.append({
+                    "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_ERROR,
+                    "title": str(title or ""), "url": str(url or ""),
+                    "message": reason or "The provider rejected this feed (no reason reported).",
+                })
+        failed = len(failures)
+        self.last_import_result = {
+            "imported": imported, "failed": failed, "skipped": 0,
+            "bulk": False, "feeds": len(parsed),
+        }
+        summary = (
+            f"Import complete: {imported} imported, {failed} failed "
+            f"out of {len(parsed)} feeds in the OPML file."
+        )
+        rss_log.record_rss_log_batch(successes + failures + [{
+            "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_INFO,
+            "title": "", "url": "", "message": summary,
+        }])
+        return imported > 0
         
     def export_opml(self, path: str) -> bool:
         """Default implementation using get_feeds and utils.write_opml."""
