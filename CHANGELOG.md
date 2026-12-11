@@ -4,6 +4,10 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.9.0 - 2026-12-11
+
+- Add Tools > RSS Log with OPML import and local feed failure history.
+
 ## v2.8.5 - 2026-12-10
 
 - Full-text recovery URL protection, shared deadline, WAF gates (BlindRSS#63 parity).
