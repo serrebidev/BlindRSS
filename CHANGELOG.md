@@ -4,6 +4,12 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.11.0 - 2026-12-17
+
+- Optionally notify about an article title only once.
+- Keep the id-keyed per-refresh dedup when the option is off.
+- Merge pull request 'feat: optionally notify about an article title only once' (#66) from github-pr/160 into main.
+
 ## v2.10.0 - 2026-12-17
 
 - Optionally show a repeated article title only once.
