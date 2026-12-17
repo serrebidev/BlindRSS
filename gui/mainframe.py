@@ -208,6 +208,78 @@ except Exception:
 # On some backends Timeout_Never can be treated as immediate-dismiss.
 ACTIONABLE_NOTIFICATION_TIMEOUT_SECONDS = 25
 
+# How many notified-article fingerprints notify_new_articles_once keeps. Each
+# is 16 hex chars, so the cap bounds config.json growth at roughly 40 KB.
+NOTIFIED_HISTORY_LIMIT = 2000
+
+
+class NotifiedArticles:
+    """Record of articles already announced, usable where a set was.
+
+    The notification path only ever asks `item in notified` and calls
+    `notified.add(item)`, so this stands in for the plain per-refresh set.
+
+    Entries are fingerprinted by *title*, not by id. Two subscriptions
+    carrying the same story hand out different ids, so an id-keyed record
+    would still announce it once per feed -- the case this exists for. The id
+    is only a fallback, so an article with no usable title is still
+    deduplicated against itself without every untitled entry collapsing into
+    one.
+
+    Fingerprints are truncated sha256 -- the shape _download_index_key already
+    uses for config-resident indexes -- so a history that survives restarts
+    stays small and holds no titles or URLs. Sixty-four bits is far more than
+    a 2000-entry cache needs to stay collision-free, and a collision would
+    only mean one missed notification.
+    """
+
+    def __init__(self, seed=(), persistent: bool = False):
+        self._seen = {str(fp) for fp in (seed or ()) if fp}
+        self._pending: list[str] = []
+        self.persistent = bool(persistent)
+
+    @staticmethod
+    def _field(item, name: str) -> str:
+        try:
+            raw = item.get(name) if isinstance(item, dict) else getattr(item, name, "")
+        except Exception:
+            return ""
+        return str(raw or "")
+
+    @classmethod
+    def fingerprint(cls, item) -> str:
+        """Title fingerprint for an article dict or object, id as fallback."""
+        # Case and repeated whitespace differ between feeds carrying the same
+        # story, so both are normalized away before hashing.
+        title = " ".join(cls._field(item, "title").split()).casefold()
+        value = f"title:{title}" if title else ""
+        if not value:
+            article_id = cls._field(item, "id").strip()
+            if not article_id:
+                return ""
+            value = f"id:{article_id}"
+        return hashlib.sha256(value.encode("utf-8", errors="ignore")).hexdigest()[:16]
+
+    def __contains__(self, item) -> bool:
+        fp = self.fingerprint(item)
+        return bool(fp) and fp in self._seen
+
+    def add(self, item) -> None:
+        fp = self.fingerprint(item)
+        if not fp or fp in self._seen:
+            return
+        self._seen.add(fp)
+        if self.persistent:
+            self._pending.append(fp)
+
+    def take_pending(self) -> list[str]:
+        """Fingerprints added since the last call, for persisting once."""
+        pending, self._pending = self._pending, []
+        return pending
+
+    def __len__(self) -> int:
+        return len(self._seen)
+
 
 class MainFrame(wx.Frame):
     def __init__(self, provider: RSSProvider, config_manager):
@@ -4799,7 +4871,7 @@ class MainFrame(wx.Frame):
             "media_type": media_type,
         }
 
-    def _load_recent_notification_items(self, feed_id: str, count: int, notified_ids: set[str]):
+    def _load_recent_notification_items(self, feed_id: str, count: int, notified: "NotifiedArticles"):
         desired = max(0, int(count or 0))
         if desired <= 0:
             return []
@@ -4823,9 +4895,12 @@ class MainFrame(wx.Frame):
         seen = set()
         for article in articles:
             article_id = str(getattr(article, "id", "") or self._article_cache_id(article) or "").strip()
-            if article_id and (article_id in notified_ids or article_id in seen):
+            # Keyed by the record's title fingerprint, so two feeds carrying
+            # one story collapse here too, not just against earlier runs.
+            fingerprint = NotifiedArticles.fingerprint(article)
+            if fingerprint and (article in notified or fingerprint in seen):
                 continue
-            seen.add(article_id)
+            seen.add(fingerprint)
             title = str(getattr(article, "title", "") or "").strip() or _("New article")
             preview = self._notification_preview_text(getattr(article, "content", "") or "")
             article_url = str(getattr(article, "url", "") or "").strip()
@@ -4845,10 +4920,59 @@ class MainFrame(wx.Frame):
                 break
         return out
 
+    def _notify_new_articles_once(self) -> bool:
+        try:
+            return bool(self.config_manager.get("notify_new_articles_once", False))
+        except Exception:
+            return False
+
+    def _new_notified_articles(self) -> NotifiedArticles:
+        """The notified-article record for one refresh run.
+
+        Off: an empty record, so the guard spans only this run, as before.
+        On: seeded from the persisted history, so an article a provider
+        re-reports as new stays quiet.
+        """
+        if not self._notify_new_articles_once():
+            return NotifiedArticles()
+        history = ()
+        try:
+            raw = self.config_manager.get("notified_article_fingerprints", [])
+            if isinstance(raw, (list, tuple)):
+                history = raw
+        except Exception:
+            history = ()
+        return NotifiedArticles(seed=history, persistent=True)
+
+    def _persist_notified_articles(self, notified) -> None:
+        """Append this batch's fingerprints to the history, oldest pruned.
+
+        Called once per feed that produced notifications rather than per
+        notification, because ConfigManager.set writes config.json each time.
+        """
+        try:
+            pending = notified.take_pending()
+        except AttributeError:
+            return
+        if not pending:
+            return
+        try:
+            raw = self.config_manager.get("notified_article_fingerprints", [])
+            history = [str(fp) for fp in raw if fp] if isinstance(raw, (list, tuple)) else []
+            known = set(history)
+            # Sorted so a batch lands in a stable order in the file; entries
+            # from one refresh are equally recent either way.
+            history.extend(fp for fp in sorted(pending) if fp not in known)
+            if len(history) > NOTIFIED_HISTORY_LIMIT:
+                history = history[-NOTIFIED_HISTORY_LIMIT:]
+            self.config_manager.set("notified_article_fingerprints", history)
+        except Exception:
+            log.debug("Could not persist notified-article history", exc_info=True)
+
     def _queue_new_article_notifications_from_state(
         self,
         state: dict,
-        notified_ids: set[str],
+        notified: "NotifiedArticles",
         notify_budget: dict[str, int | None],
         suppressed_counter: dict[str, int],
         fallback_new_count: int = 0,
@@ -4891,16 +5015,14 @@ class MainFrame(wx.Frame):
                 suppressed_counter["count"] = int(suppressed_counter.get("count", 0)) + (generic_count - remaining)
                 generic_count = remaining
 
-            resolved_items = self._load_recent_notification_items(feed_id, generic_count, notified_ids)
+            resolved_items = self._load_recent_notification_items(feed_id, generic_count, notified)
             sent = 0
             for item in resolved_items:
                 if not isinstance(item, dict):
                     continue
-                article_id = str(item.get("id") or "").strip()
-                if article_id:
-                    if article_id in notified_ids:
-                        continue
-                    notified_ids.add(article_id)
+                if item in notified:
+                    continue
+                notified.add(item)
                 title = str(item.get("title") or _("New article")).strip() or _("New article")
                 preview = self._notification_preview_text(item.get("preview") or "")
                 body = self._build_notification_body(preview, feed_title, include_feed)
@@ -4917,6 +5039,7 @@ class MainFrame(wx.Frame):
                     remaining = max(0, remaining - 1)
             if not unlimited:
                 notify_budget["remaining"] = remaining
+            self._persist_notified_articles(notified)
             return
 
         for item in items:
@@ -4925,11 +5048,9 @@ class MainFrame(wx.Frame):
                 continue
             if not isinstance(item, dict):
                 continue
-            article_id = str(item.get("id") or "").strip()
-            if article_id:
-                if article_id in notified_ids:
-                    continue
-                notified_ids.add(article_id)
+            if item in notified:
+                continue
+            notified.add(item)
             article_title = str(item.get("title") or _("New article")).strip() or _("New article")
             preview = self._notification_preview_text(
                 item.get("preview") or item.get("content") or item.get("summary") or ""
@@ -4942,6 +5063,7 @@ class MainFrame(wx.Frame):
 
         if not unlimited:
             notify_budget["remaining"] = remaining
+        self._persist_notified_articles(notified)
 
     def _sync_windows_startup_setting(self, enabled: bool) -> tuple[bool, str]:
         if not windows_integration.startup_supported():
@@ -4954,7 +5076,7 @@ class MainFrame(wx.Frame):
             unread_snapshot = self._capture_unread_snapshot()
             new_items_total = 0
             counted_new = {}
-            notified_ids = set()
+            notified = self._new_notified_articles()
             max_notifications = max(0, int(self.config_manager.get("windows_notifications_max_per_refresh", 0) or 0))
             notify_budget = {
                 "remaining": None if max_notifications <= 0 else max_notifications
@@ -4969,7 +5091,7 @@ class MainFrame(wx.Frame):
                     new_items_total += detected_new_items
                     self._queue_new_article_notifications_from_state(
                         state,
-                        notified_ids,
+                        notified,
                         notify_budget,
                         suppressed,
                         fallback_new_count=detected_new_items,
@@ -5137,7 +5259,7 @@ class MainFrame(wx.Frame):
             unread_snapshot = self._capture_unread_snapshot()
             new_items_total = 0
             counted_new = {}
-            notified_ids = set()
+            notified = self._new_notified_articles()
             max_notifications = max(0, int(self.config_manager.get("windows_notifications_max_per_refresh", 0) or 0))
             notify_budget = {
                 "remaining": None if max_notifications <= 0 else max_notifications
@@ -5152,7 +5274,7 @@ class MainFrame(wx.Frame):
                     new_items_total += detected_new_items
                     self._queue_new_article_notifications_from_state(
                         state,
-                        notified_ids,
+                        notified,
                         notify_budget,
                         suppressed,
                         fallback_new_count=detected_new_items,

@@ -321,6 +321,18 @@ DEFAULT_CONFIG = {
     "windows_notifications_max_per_refresh": 0,  # 0 = unlimited
     "windows_notifications_show_summary_when_capped": True,
     "windows_notifications_excluded_feeds": [],
+    # Notify about an article at most once, ever. Notifications are sent per
+    # feed during a refresh, so two subscriptions carrying the same story each
+    # announced it, and the per-refresh guard only spans a single run, so an
+    # entry a provider re-reports as new was announced again later. With this
+    # on, notified articles are remembered in notified_article_fingerprints
+    # across feeds, runs and restarts.
+    "notify_new_articles_once": False,
+    # Truncated sha256 fingerprints of already-notified articles, newest last.
+    # Keyed by normalized title (id only as fallback) so copies from different
+    # feeds match, and hashed so the file stays small and carries no titles or
+    # URLs; capped at NOTIFIED_HISTORY_LIMIT entries and pruned oldest-first.
+    "notified_article_fingerprints": [],
     "preferred_soundcard": "",  # empty => use current OS default output device
     "skip_silence": True,
     "silence_vad_aggressiveness": 2,  # 0-3 (3 = most aggressive)

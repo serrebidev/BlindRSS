@@ -109,6 +109,9 @@ class _Host:
     _note_refresh_progress_feed = mainframe.MainFrame._note_refresh_progress_feed
     _refresh_progress_counts = mainframe.MainFrame._refresh_progress_counts
     _on_feed_refresh_progress = mainframe.MainFrame._on_feed_refresh_progress
+    _notify_new_articles_once = mainframe.MainFrame._notify_new_articles_once
+    _new_notified_articles = mainframe.MainFrame._new_notified_articles
+    _persist_notified_articles = mainframe.MainFrame._persist_notified_articles
     _run_refresh = mainframe.MainFrame._run_refresh
 
     def __init__(self, config=None):

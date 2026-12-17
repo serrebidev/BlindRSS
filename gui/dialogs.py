@@ -3523,6 +3523,19 @@ class SettingsDialog(wx.Dialog):
         )
         notifications_sizer.Add(self.windows_notifications_summary_chk, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
 
+        # Remember notified articles by title, across feeds and refreshes. The
+        # label names the cross-feed case, which is the one users hit: the
+        # existing guard already covers repeats inside a single refresh.
+        self.notify_once_chk = wx.CheckBox(
+            notifications_panel,
+            label=_(
+                "Notify about an article title only once, even when several feeds "
+                "carry the same story or a feed reports it as new again"
+            ),
+        )
+        self.notify_once_chk.SetValue(bool(config.get("notify_new_articles_once", False)))
+        notifications_sizer.Add(self.notify_once_chk, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
+
         self.test_notification_btn = wx.Button(notifications_panel, label=_("Test Notification"))
         self.test_notification_btn.Bind(wx.EVT_BUTTON, self.on_test_notification)
         notifications_sizer.Add(self.test_notification_btn, 0, wx.LEFT | wx.RIGHT | wx.BOTTOM, 8)
@@ -4351,6 +4364,7 @@ class SettingsDialog(wx.Dialog):
             "windows_notifications_include_feed_name": self.windows_notifications_feed_chk.GetValue(),
             "windows_notifications_max_per_refresh": self.windows_notifications_max_ctrl.GetValue(),
             "windows_notifications_show_summary_when_capped": self.windows_notifications_summary_chk.GetValue(),
+            "notify_new_articles_once": self.notify_once_chk.GetValue(),
             "windows_notifications_excluded_feeds": sorted(self._notification_excluded_feed_ids),
             "announcements": self._collect_announcement_modes(),
             "translation_enabled": self.translation_enabled_chk.GetValue(),
