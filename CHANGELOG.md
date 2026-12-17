@@ -4,6 +4,11 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.10.0 - 2026-12-17
+
+- Optionally show a repeated article title only once.
+- Merge pull request 'feat: optionally show a repeated article title only once' (#65) from github-pr/159 into main.
+
 ## v2.9.1 - 2026-12-11
 
 - Pinned, checksum-verified FFmpeg and VLC fallback downloads.
