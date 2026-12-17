@@ -102,6 +102,8 @@ class _MergeHost:
     _apply_read_filter = mainframe.MainFrame._apply_read_filter
     _has_stale_read_filter_rows = mainframe.MainFrame._has_stale_read_filter_rows
     _apply_media_filter = mainframe.MainFrame._apply_media_filter
+    _duplicate_title_key = mainframe.MainFrame.__dict__["_duplicate_title_key"]
+    _apply_duplicate_title_filter = mainframe.MainFrame._apply_duplicate_title_filter
     _sort_articles_for_display = mainframe.MainFrame._sort_articles_for_display
     _article_sort_primary_key = mainframe.MainFrame._article_sort_primary_key
 

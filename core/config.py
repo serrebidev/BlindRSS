@@ -410,6 +410,12 @@ DEFAULT_CONFIG = {
     # collapsed, showing only top-level categories. Manual expand/collapse during a
     # session is preserved and never overwritten by this setting on UI refreshes.
     "category_tree_default_expanded": True,
+    # Collapse articles that share a title down to a single row. Feeds
+    # republish, two subscriptions carry the same story, and some providers
+    # return one entry under several ids, so the same headline can fill
+    # consecutive rows. Applied at display time in _sort_articles_for_display,
+    # so it costs nothing while off and needs no tree rebuild when changed.
+    "collapse_duplicate_titles": False,
     "search_mode": "title_content",
     # How "Open Article" / Enter opens an article link (issue #31):
     # "default" = OS default browser (current behavior); "custom" = run
