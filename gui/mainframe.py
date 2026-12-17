@@ -1246,10 +1246,71 @@ class MainFrame(wx.Frame):
                 return True
         return False
 
+    @staticmethod
+    def _duplicate_title_key(article):
+        """Normalized title used to group duplicates, or "" to never group.
+
+        Case and surrounding/repeated whitespace differ between feeds carrying
+        the same story, so both are normalized away. An article with no usable
+        title returns "", because grouping those would collapse every untitled
+        entry into one row.
+        """
+        try:
+            title = getattr(article, "title", "") or ""
+        except Exception:
+            return ""
+        return " ".join(str(title).split()).casefold()
+
+    def _apply_duplicate_title_filter(self, articles):
+        """Collapse articles sharing a title down to one row, newest kept.
+
+        Feeds republish, two subscriptions carry the same story, and some
+        providers return one entry under several ids, so the same headline can
+        fill consecutive rows. With collapse_duplicate_titles on, each title
+        keeps exactly one row: the newest by timestamp, tie-broken by cache id
+        so the surviving row is the same on every rebuild.
+
+        Keeping the newest rather than the first unread one is deliberate. A
+        group whose kept row changes as soon as the user reads it would make
+        the article pop back up later -- the reappearing-article behavior
+        issues #35 and #106 fixed. Input order is preserved so this composes
+        with the sort that follows.
+        """
+        try:
+            enabled = bool(self.config_manager.get("collapse_duplicate_titles", False))
+        except Exception:
+            enabled = False
+        if not enabled:
+            return list(articles or [])
+        items = list(articles or [])
+        if len(items) <= 1:
+            return items
+
+        keys = [self._duplicate_title_key(a) for a in items]
+        winners = {}
+        for idx, (article, key) in enumerate(zip(items, keys)):
+            if not key:
+                continue
+            try:
+                stamp = float(getattr(article, "timestamp", 0.0) or 0.0)
+            except Exception:
+                stamp = 0.0
+            rank = (stamp, self._article_cache_id(article) or "")
+            current = winners.get(key)
+            if current is None or rank > current[0]:
+                winners[key] = (rank, idx)
+
+        keep = {idx for _, idx in winners.values()}
+        return [a for idx, a in enumerate(items) if not keys[idx] or idx in keep]
+
     def _sort_articles_for_display(self, articles, view_id=None):
         # view_id defaults to the main window's current view; the accessible
         # browser passes its own so its list is filtered by the id it fetched.
-        items = self._apply_read_filter(self._apply_media_filter(list(articles or [])), view_id)
+        items = self._apply_duplicate_title_filter(
+            self._apply_read_filter(
+                self._apply_media_filter(list(articles or [])), view_id
+            )
+        )
         if len(items) <= 1:
             return items
 

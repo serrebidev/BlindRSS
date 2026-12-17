@@ -1741,6 +1741,21 @@ class SettingsDialog(wx.Dialog):
         tree_state_sizer.Add(self.tree_expand_ctrl, 0, wx.ALL, 5)
         general_sizer.Add(tree_state_sizer, 0, wx.EXPAND | wx.ALL, 5)
 
+        # Collapse same-titled articles to one row. The label spells out which
+        # copy survives, because a hidden row is otherwise indistinguishable
+        # from a feed that never delivered the article.
+        self.collapse_duplicate_titles_chk = wx.CheckBox(
+            general_panel,
+            label=_(
+                "Show repeated article titles only once, keeping the newest copy "
+                "(hides duplicates from republished stories and overlapping feeds)"
+            ),
+        )
+        self.collapse_duplicate_titles_chk.SetValue(
+            bool(config.get("collapse_duplicate_titles", False))
+        )
+        general_sizer.Add(self.collapse_duplicate_titles_chk, 0, wx.ALL, 5)
+
         # Article opening method (issue #31): default browser vs a custom command.
         article_open_sizer = wx.BoxSizer(wx.HORIZONTAL)
         article_open_sizer.Add(
@@ -4244,6 +4259,7 @@ class SettingsDialog(wx.Dialog):
             "refresh_interval": self.refresh_map.get(self.refresh_ctrl.GetStringSelection(), 300),
             "search_mode": self.search_mode_map.get(self.search_mode_ctrl.GetStringSelection(), "title_content"),
             "category_tree_default_expanded": self.tree_expand_map.get(self.tree_expand_ctrl.GetStringSelection(), True),
+            "collapse_duplicate_titles": self.collapse_duplicate_titles_chk.GetValue(),
             "article_open_method": self.article_open_method_map.get(self.article_open_method_ctrl.GetStringSelection(), "default"),
             "article_open_command": self.article_open_command_ctrl.GetValue().strip(),
             "max_concurrent_refreshes": self.concurrent_ctrl.GetValue(),
