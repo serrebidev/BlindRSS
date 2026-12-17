@@ -60,7 +60,7 @@ def _history(host):
 
 
 def test_same_title_from_two_feeds_is_announced_once():
-    notified = NotifiedArticles()
+    notified = NotifiedArticles(by_title=True)
     from_feed_a = {"id": "feed-a:1", "title": "New braille display announced"}
     from_feed_b = {"id": "feed-b:9", "title": "New braille display announced"}
     assert from_feed_a not in notified
@@ -70,26 +70,27 @@ def test_same_title_from_two_feeds_is_announced_once():
 
 
 def test_titles_match_despite_case_and_whitespace():
-    notified = NotifiedArticles()
+    notified = NotifiedArticles(by_title=True)
     notified.add({"id": "a", "title": "  New   Braille Display "})
     assert {"id": "b", "title": "new braille display"} in notified
 
 
 def test_different_titles_are_independent():
-    notified = NotifiedArticles()
+    notified = NotifiedArticles(by_title=True)
     notified.add({"id": "a", "title": "First story"})
     assert {"id": "b", "title": "Second story"} not in notified
 
 
 def test_article_objects_and_dicts_fingerprint_alike():
     # The two notification paths iterate different shapes.
+    notified = NotifiedArticles(by_title=True)
     as_dict = {"id": "a", "title": "Shared headline"}
     as_object = _Article("b", "Shared headline")
-    assert NotifiedArticles.fingerprint(as_dict) == NotifiedArticles.fingerprint(as_object)
+    assert notified.fingerprint(as_dict) == notified.fingerprint(as_object)
 
 
 def test_untitled_articles_fall_back_to_the_id():
-    notified = NotifiedArticles()
+    notified = NotifiedArticles(by_title=True)
     notified.add({"id": "x1", "title": ""})
     # Same id: still the same article.
     assert {"id": "x1", "title": ""} in notified
@@ -98,18 +99,65 @@ def test_untitled_articles_fall_back_to_the_id():
 
 
 def test_an_item_with_neither_title_nor_id_is_never_silenced():
-    notified = NotifiedArticles()
+    notified = NotifiedArticles(by_title=True)
     blank = {"id": "", "title": ""}
     notified.add(blank)
     assert blank not in notified
     assert len(notified) == 0
 
 
+# --- the off state must not change behaviour -------------------------------
+
+
+def test_off_keys_by_id_not_title():
+    # The option off must behave exactly like the id-keyed per-refresh set it
+    # replaced: two feeds carrying one story still notify once each.
+    notified = NotifiedArticles()
+    notified.add({"id": "feed-a:1", "title": "New braille display announced"})
+    assert {"id": "feed-b:9", "title": "New braille display announced"} not in notified
+
+
+def test_off_still_dedupes_the_same_id():
+    notified = NotifiedArticles()
+    notified.add({"id": "feed-a:1", "title": "Story"})
+    assert {"id": "feed-a:1", "title": "Story"} in notified
+
+
+def test_off_ignores_the_title_entirely():
+    notified = NotifiedArticles()
+    notified.add({"id": "same", "title": "One title"})
+    # Same id, different title: still the same article by id.
+    assert {"id": "same", "title": "Totally different title"} in notified
+
+
+def test_the_frame_builds_an_id_keyed_record_when_off():
+    host = _Host()
+    notified = host._new_notified_articles()
+    assert notified.by_title is False
+    assert notified.persistent is False
+
+
+def test_the_frame_builds_a_title_keyed_record_when_on():
+    host = _Host({"notify_new_articles_once": True})
+    notified = host._new_notified_articles()
+    assert notified.by_title is True
+    assert notified.persistent is True
+
+
+def test_resolved_id_overrides_the_items_own_id():
+    # _load_recent_notification_items resolves the id through
+    # _article_cache_id before fingerprinting.
+    notified = NotifiedArticles()
+    notified.add({"id": "", "title": ""}, article_id="cache-id-7")
+    assert notified.fingerprint({"id": "", "title": ""}, "cache-id-7") != ""
+    assert notified.has_fingerprint(notified.fingerprint({}, "cache-id-7"))
+
+
 # --- the record ------------------------------------------------------------
 
 
 def test_fingerprints_are_hashed_not_verbatim():
-    notified = NotifiedArticles(persistent=True)
+    notified = NotifiedArticles(persistent=True, by_title=True)
     notified.add({"id": "a", "title": "A very distinctive headline"})
     pending = notified.take_pending()
     assert pending and all("distinctive" not in fp for fp in pending)
@@ -130,8 +178,8 @@ def test_nothing_is_pending_when_not_persistent():
 
 
 def test_seeded_fingerprints_are_already_known():
-    fp = NotifiedArticles.fingerprint({"id": "a", "title": "Story"})
-    notified = NotifiedArticles(seed=[fp], persistent=True)
+    fp = NotifiedArticles(by_title=True).fingerprint({"id": "a", "title": "Story"})
+    notified = NotifiedArticles(seed=[fp], persistent=True, by_title=True)
     assert {"id": "zzz", "title": "Story"} in notified
     notified.add({"id": "a", "title": "Story"})
     assert notified.take_pending() == []
@@ -186,13 +234,13 @@ def test_history_is_capped_and_pruned_oldest_first():
 
     history = _history(host)
     assert len(history) == limit
-    assert history[-1] == NotifiedArticles.fingerprint(newcomer)
+    assert history[-1] == NotifiedArticles(by_title=True).fingerprint(newcomer)
     assert old[0] not in history
     assert old[-1] in history
 
 
 def test_existing_history_is_not_duplicated():
-    fp = NotifiedArticles.fingerprint({"id": "a", "title": "Story"})
+    fp = NotifiedArticles(by_title=True).fingerprint({"id": "a", "title": "Story"})
     host = _Host(
         {"notify_new_articles_once": True, "notified_article_fingerprints": [fp]}
     )
@@ -203,7 +251,7 @@ def test_existing_history_is_not_duplicated():
 
 
 def test_corrupt_history_does_not_break_a_refresh():
-    expected = [NotifiedArticles.fingerprint({"id": "a", "title": "Story"})]
+    expected = [NotifiedArticles(by_title=True).fingerprint({"id": "a", "title": "Story"})]
     for junk in ("not-a-list", 42, {"a": 1}, None):
         host = _Host(
             {"notify_new_articles_once": True, "notified_article_fingerprints": junk}

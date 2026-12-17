@@ -219,12 +219,14 @@ class NotifiedArticles:
     The notification path only ever asks `item in notified` and calls
     `notified.add(item)`, so this stands in for the plain per-refresh set.
 
-    Entries are fingerprinted by *title*, not by id. Two subscriptions
-    carrying the same story hand out different ids, so an id-keyed record
-    would still announce it once per feed -- the case this exists for. The id
-    is only a fallback, so an article with no usable title is still
-    deduplicated against itself without every untitled entry collapsing into
-    one.
+    Entries are fingerprinted by *title* when keying by title is on, which is
+    the point of the option: two subscriptions carrying the same story hand
+    out different ids, so an id-keyed record would still announce it once per
+    feed. The id is the fallback for an article with no usable title, so
+    untitled entries never collapse into one.
+
+    With the option off the record keys by id, exactly the per-refresh set it
+    replaced -- the off state must not change which notifications are sent.
 
     Fingerprints are truncated sha256 -- the shape _download_index_key already
     uses for config-resident indexes -- so a history that survives restarts
@@ -233,10 +235,11 @@ class NotifiedArticles:
     only mean one missed notification.
     """
 
-    def __init__(self, seed=(), persistent: bool = False):
+    def __init__(self, seed=(), persistent: bool = False, by_title: bool = False):
         self._seen = {str(fp) for fp in (seed or ()) if fp}
         self._pending: list[str] = []
         self.persistent = bool(persistent)
+        self.by_title = bool(by_title)
 
     @staticmethod
     def _field(item, name: str) -> str:
@@ -246,26 +249,34 @@ class NotifiedArticles:
             return ""
         return str(raw or "")
 
-    @classmethod
-    def fingerprint(cls, item) -> str:
-        """Title fingerprint for an article dict or object, id as fallback."""
-        # Case and repeated whitespace differ between feeds carrying the same
-        # story, so both are normalized away before hashing.
-        title = " ".join(cls._field(item, "title").split()).casefold()
-        value = f"title:{title}" if title else ""
-        if not value:
-            article_id = cls._field(item, "id").strip()
-            if not article_id:
-                return ""
-            value = f"id:{article_id}"
+    @staticmethod
+    def _hash(value: str) -> str:
         return hashlib.sha256(value.encode("utf-8", errors="ignore")).hexdigest()[:16]
 
-    def __contains__(self, item) -> bool:
-        fp = self.fingerprint(item)
-        return bool(fp) and fp in self._seen
+    def fingerprint(self, item, article_id: str = "") -> str:
+        """Fingerprint for an article dict or object.
 
-    def add(self, item) -> None:
-        fp = self.fingerprint(item)
+        By title when keying by title is on, otherwise by id. article_id
+        overrides the item's own id, for the caller that resolves it through
+        _article_cache_id.
+        """
+        if self.by_title:
+            # Case and repeated whitespace differ between feeds carrying the
+            # same story, so both are normalized away before hashing.
+            title = " ".join(self._field(item, "title").split()).casefold()
+            if title:
+                return self._hash(f"title:{title}")
+        resolved = str(article_id or "").strip() or self._field(item, "id").strip()
+        return self._hash(f"id:{resolved}") if resolved else ""
+
+    def has_fingerprint(self, fingerprint: str) -> bool:
+        return bool(fingerprint) and fingerprint in self._seen
+
+    def __contains__(self, item) -> bool:
+        return self.has_fingerprint(self.fingerprint(item))
+
+    def add(self, item, article_id: str = "") -> None:
+        fp = self.fingerprint(item, article_id)
         if not fp or fp in self._seen:
             return
         self._seen.add(fp)
@@ -4895,10 +4906,11 @@ class MainFrame(wx.Frame):
         seen = set()
         for article in articles:
             article_id = str(getattr(article, "id", "") or self._article_cache_id(article) or "").strip()
-            # Keyed by the record's title fingerprint, so two feeds carrying
-            # one story collapse here too, not just against earlier runs.
-            fingerprint = NotifiedArticles.fingerprint(article)
-            if fingerprint and (article in notified or fingerprint in seen):
+            # Keyed the same way as the record, so with the option on two
+            # feeds carrying one story collapse here too; with it off this
+            # stays the id-keyed guard it has always been.
+            fingerprint = notified.fingerprint(article, article_id)
+            if fingerprint and (notified.has_fingerprint(fingerprint) or fingerprint in seen):
                 continue
             seen.add(fingerprint)
             title = str(getattr(article, "title", "") or "").strip() or _("New article")
@@ -4929,9 +4941,11 @@ class MainFrame(wx.Frame):
     def _new_notified_articles(self) -> NotifiedArticles:
         """The notified-article record for one refresh run.
 
-        Off: an empty record, so the guard spans only this run, as before.
-        On: seeded from the persisted history, so an article a provider
-        re-reports as new stays quiet.
+        Off: an id-keyed record that is never persisted, i.e. exactly the
+        per-refresh set this replaced. The off state must not change which
+        notifications are sent.
+        On: keyed by title and seeded from the persisted history, so a story
+        two feeds carry, or one a provider re-reports as new, stays quiet.
         """
         if not self._notify_new_articles_once():
             return NotifiedArticles()
@@ -4942,7 +4956,7 @@ class MainFrame(wx.Frame):
                 history = raw
         except Exception:
             history = ()
-        return NotifiedArticles(seed=history, persistent=True)
+        return NotifiedArticles(seed=history, persistent=True, by_title=True)
 
     def _persist_notified_articles(self, notified) -> None:
         """Append this batch's fingerprints to the history, oldest pruned.
