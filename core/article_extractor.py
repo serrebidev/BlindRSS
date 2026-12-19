@@ -2830,6 +2830,11 @@ def _postprocess_extracted_text(text: str, url: str, published: str = "") -> str
     # the full body is right there.
     t = _strip_leading_boilerplate(t)
 
+    # Generic (all hosts): accessibility skip links (hiddenbrain.org's
+    # "Skip to content" / "Skip to footer") flattened into body text.
+    # Standalone lines only: the same words inside a sentence stay.
+    t = _strip_skip_link_lines(t)
+
     # Generic (all hosts): a naive upstream tag-stripper can leave inline <script>/<style>
     # SOURCE behind as body "text", so the reader speaks the page's JavaScript after the last
     # paragraph. Runs last so it also covers the proxy/fallback renderings, not just JSON-LD.
@@ -2953,6 +2958,17 @@ _LEADING_JUNK_LINE_RE = re.compile(
     r"|we\s+have\s+been\s+unable\s+to\s+load[^\n]{0,60}"
     r")\s*$"
 )
+
+
+_SKIP_LINK_LINES = frozenset({"skip to content", "skip to footer"})
+
+
+def _strip_skip_link_lines(text: str) -> str:
+    """Drop standalone accessibility skip-link labels wherever a
+    whole-page flattening left them; never prose lines."""
+    return "\n".join(
+        line for line in text.split("\n") if line.strip().lower() not in _SKIP_LINK_LINES
+    )
 
 
 def _strip_leading_boilerplate(text: str) -> str:

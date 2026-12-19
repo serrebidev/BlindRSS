@@ -329,3 +329,61 @@ def test_npr_podcast_boilerplate_preserves_article_links():
     for junk in ("newsletter", "Follow:", "Merch:", "Privacy Policy", "adswizz"):
         assert junk not in cleaned
     assert npr.strip_podcast_boilerplate(body, "https://example.org/story") == body
+
+
+def test_npr_short_wave_and_indicator_boilerplate():
+    short_wave = (
+        '<p>Two scientists take us through science fiction.<br><br>'
+        '<em>Interested in more science in pop culture? Email us your question at </em>'
+        '<a href="mailto:shortwave@npr.org"><em>shortwave@npr.org</em></a><em>.</em><br><br>'
+        '<em>Support public media with NPR+ and enjoy perks for over 25 podcasts like this one. '
+        'This show\u2019s perks include sponsor-free listening. Learn more at </em>'
+        '<a href="http://plus.npr.org"><em>plus.npr.org</em></a><em>.</em><br><br>'
+        '<em>Listen to Short Wave on </em><a href="https://n.pr/3HOQKeK"><em>Spotify</em></a>'
+        '<em> and </em><a href="https://n.pr/3WA9vqh"><em>Apple Podcasts</em></a><em>.</em></p>'
+        '<p>This episode was produced by Rachel Carlson.</p>'
+    )
+    cleaned = npr.strip_podcast_boilerplate(
+        short_wave, "https://www.npr.org/2026/12/18/nx-s1-6080216/dune-three-planet-aliens")
+    assert "Two scientists" in cleaned and "produced by Rachel Carlson" in cleaned
+    for junk in ("Interested in more", "shortwave@npr.org", "Support public media",
+                 "Listen to Short Wave", "Spotify"):
+        assert junk not in cleaned, junk
+
+    indicator = (
+        '<p>Indicators of the week reporting.<br><br>Fact checking by Leyla Doss<br><br>'
+        '<strong>Connect with The Indicator from Planet Money</strong> <br>'
+        '-<a href="https://npr.org/indicatornewsletter">The Indicator newsletter</a>'
+        ' - a weekly roundup of news, ideas and staff picks <br>'
+        '-<a href="https://www.instagram.com/planetmoney/">Instagram</a>, '
+        '<a href="https://www.tiktok.com/@planetmoney">TikTok</a> and '
+        '<a href="https://www.youtube.com/playlist">YouTube</a> <br>'
+        '-Find the <a href="https://lnk.to/book">Planet Money book</a> <br>'
+        '-Find the <a href="https://shopnpr.org/game">Planet Money game, Sell Me A Sasquatch</a>'
+        ', and other merch at the <a href="https://shopnpr.org/search">NPR Shop</a>!<br><br>'
+        'Support public media by <a href="https://plus.npr.org/planetmoney">subscribing to NPR+</a>'
+        ' and enjoy perks for over 25 podcasts like this one. This show\u2019s perks include '
+        'sponsor-free listening. Learn more at <a href="http://plus.npr.org">plus.npr.org</a>.</p>'
+    )
+    cleaned = npr.strip_podcast_boilerplate(
+        indicator, "https://www.npr.org/2026/12/18/nx-s1-6083959/holiday-spending")
+    assert "Indicators of the week" in cleaned and "Fact checking by Leyla Doss" in cleaned
+    for junk in ("Connect with The Indicator", "Indicator newsletter", "Sell Me A Sasquatch",
+                 "Support public media", "sponsor-free"):
+        assert junk not in cleaned, junk
+    # Em-dash bullet variant without the Connect header.
+    feed = ("Indicators reporting.<br>\u2013The Indicator newsletter \u2014 a weekly roundup "
+            "of news, ideas and staff picks<br>\u2013Instagram, TikTok and YouTube")
+    cleaned = npr.strip_podcast_boilerplate(feed, "https://www.npr.org/x")
+    assert cleaned.replace("<br>", "").strip() == "Indicators reporting."
+
+
+def test_hidden_brain_skip_link_lines_are_dropped():
+    text = ("Skip to content\nSkip to footer\n"
+            "The story of modern American life is a story of stuff.\n"
+            "He taped a Skip to content sign to the door.")
+    cleaned = article_extractor._postprocess_extracted_text(text, "https://hiddenbrain.org/")
+    assert "The story of modern American life" in cleaned
+    assert "He taped a Skip to content sign to the door." in cleaned
+    assert "Skip to footer" not in cleaned
+    assert all(line.strip() != "Skip to content" for line in cleaned.splitlines())

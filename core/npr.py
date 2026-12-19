@@ -385,8 +385,15 @@ _ADSWIZZ = (
 _NPR_LINES = re.compile(
     r"Find more of our programs online\. Listen to 1A sponsor-free by signing up for 1A\+ at\s*plus\.npr\.org/the1a\."
     r"|Our weekly (?:longform Planet Money newsletter|Indicator round-up newsletter)"
-    r"|Support public media with NPR\+ and enjoy perks for over \d+ podcasts like this one\. "
-    r"This show['’]s perks include bonus episodes and sponsor-free listening\. Learn more at\s*plus\.npr\.org\."
+    r"|Support public media (?:with NPR\+|by subscribing to NPR\+) and enjoy perks for over \d+ podcasts like this one\. "
+    r"This show['’]s perks include (?:bonus episodes and )?sponsor-free listening\. Learn more at\s*plus\.npr\.org\."
+    r"|Interested in more .+\? Email us your question at\s*\S+@npr\.org\."
+    r"|Listen to .+ on Spotify and Apple Podcasts\."
+    r"|Connect with The Indicator from Planet Money"
+    r"|The Indicator newsletter\s*[-—–]\s*a weekly roundup of news, ideas and staff picks"
+    r"|Instagram, TikTok and YouTube"
+    r"|Find the Planet Money book"
+    r"|Find the Planet Money game, Sell Me A Sasquatch, and other merch at the NPR Shop!"
 )
 _NPR_BREAK = re.compile(r"</?(?:p|div|ul|ol|li|br|section|h[1-6])\b[^>]*>", re.I)
 _NPR_GROUPS = {
@@ -411,7 +418,8 @@ def strip_podcast_boilerplate(body: str, url: str) -> str:
         body = str(soup)
     if not any(marker in body for marker in (
         "Find more of our programs", "pcm.adswizz.com", "Our weekly",
-        "Support public media with NPR+", "Follow:", "Merch:",
+        "Support public media", "Interested in more", "Spotify and Apple Podcasts",
+        "Connect with The Indicator", "Indicator newsletter", "Follow:", "Merch:",
     )):
         return body
 
@@ -423,7 +431,7 @@ def strip_podcast_boilerplate(body: str, url: str) -> str:
         (len(body), len(body)),
     ]:
         fragment = body[start:index]
-        text = " ".join(BeautifulSoup(fragment, "html.parser").get_text().split()).lstrip("-• ")
+        text = " ".join(BeautifulSoup(fragment, "html.parser").get_text().split()).lstrip("-•–— ")
         if text:
             blocks.append((start, index, text))
         start = end
