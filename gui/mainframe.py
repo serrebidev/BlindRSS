@@ -2429,12 +2429,15 @@ class MainFrame(wx.Frame):
         except Exception as e:
             print(f"Error resuming history: {e}")
 
-    def _strip_html(self, html_content, include_images=None):
+    def _strip_html(self, html_content, include_images=None, url=""):
         if not html_content:
             return ""
         if include_images is None:
             include_images = self._images_enabled_global()
         try:
+            from core.npr import strip_podcast_boilerplate
+
+            html_content = strip_podcast_boilerplate(html_content, url)
             # Blank lines between paragraphs are extra stops for a screen
             # reader and the full-text pane no longer has them, so the feed
             # content this shows before (and instead of) an extraction must
@@ -6896,7 +6899,9 @@ class MainFrame(wx.Frame):
                     content, str(getattr(article, "url", "") or ""), use_traf_prune=False
                 )
             else:
-                body = self._strip_html(content, include_images=include_images)
+                body = self._strip_html(
+                    content, include_images=include_images, url=getattr(article, "url", "") or ""
+                )
             cache[key] = body
         return body
 
@@ -7131,7 +7136,10 @@ class MainFrame(wx.Frame):
         header += _("Author:") + f" {getattr(article, 'author', '') or ''}\n"
         header += _("Link:") + f" {getattr(article, 'url', '') or ''}\n"
         header += "-" * 40 + "\n\n"
-        body = self._strip_html(getattr(article, "content", ""), include_images=include_images)
+        body = self._strip_html(
+            getattr(article, "content", ""), include_images=include_images,
+            url=getattr(article, "url", "") or "",
+        )
         return self._compose_article_reader_text(header + body, article=article)
 
     def _article_chapter_links(self, article) -> list[tuple[dict, str]]:

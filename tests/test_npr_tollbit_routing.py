@@ -311,3 +311,21 @@ class AudioExtractionTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_npr_podcast_boilerplate_preserves_article_links():
+    body = (
+        '<p>Reporting before.<br><a href="https://example.org/book">Our book</a><br>'
+        '<em>- Our weekly longform </em><a href="/newsletter">Planet Money newsletter</a></p>'
+        '<p><strong>Follow:</strong><br>- Instagram<br>- TikTok<br>- YouTube<br>- Facebook</p>'
+        '<p>Merch:<br>- NPR Shop</p>'
+        '<p>See pcm.adswizz.com for information about our collection and use of personal data '
+        'for sponsorship and to manage your podcast sponsorship preferences.<br>NPR Privacy Policy</p>'
+        '<p>Production credits after.</p>'
+    )
+    cleaned = npr.strip_podcast_boilerplate(body, "https://www.npr.org/nx-s1-6084341")
+    assert '<a href="https://example.org/book">Our book</a>' in cleaned
+    assert "Reporting before." in cleaned and "Production credits after." in cleaned
+    for junk in ("newsletter", "Follow:", "Merch:", "Privacy Policy", "adswizz"):
+        assert junk not in cleaned
+    assert npr.strip_podcast_boilerplate(body, "https://example.org/story") == body

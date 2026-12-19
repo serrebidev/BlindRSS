@@ -605,7 +605,10 @@ def clean_article_html(html: str, url: str = "", *, use_traf_prune: bool = True)
         return ""
     # Before the trafilatura prune below reads the page too: its ground-truth text
     # would otherwise vouch for the quiz's paragraphs.
-    html = utils.strip_css_quizzes(utils.strip_android_authority_promo(str(html)))
+    from core.npr import strip_podcast_boilerplate
+
+    html = strip_podcast_boilerplate(str(html), url)
+    html = utils.strip_css_quizzes(utils.strip_android_authority_promo(html))
     try:
         soup = BeautifulSoup(html, "html.parser")
     except Exception:
@@ -900,6 +903,9 @@ def _traf_body_html(html: str, url: str) -> str:
 def _feed_fallback_html(fallback_html: str, url: str) -> str:
     # Feed content is already a short description, not a full page: skip the
     # trafilatura prune (extra fetch-free extraction that would rarely help).
+    from core.npr import strip_podcast_boilerplate
+
+    fallback_html = strip_podcast_boilerplate(fallback_html, url) if fallback_html else fallback_html
     cleaned = clean_article_html(fallback_html, url, use_traf_prune=False)
     if cleaned:
         return cleaned

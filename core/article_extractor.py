@@ -2776,7 +2776,11 @@ def _postprocess_extracted_text(text: str, url: str, published: str = "") -> str
     except Exception:
         netloc = ""
 
-    if _host_matches(url, "androidauthority.com"):
+    if _host_matches(url, "npr.org"):
+        from core.npr import strip_podcast_boilerplate
+
+        t = strip_podcast_boilerplate(t, url)
+    elif _host_matches(url, "androidauthority.com"):
         t = utils.strip_android_authority_promo_text(t, url)
     elif netloc.endswith("zdnet.com"):
         t = _strip_zdnet_recommends_block(t)
@@ -4708,6 +4712,9 @@ def _append_missing_tables(text: str, table_blocks: List[str], dom_text: str) ->
 
 
 def _extract_text_any(html: str, url: str = "") -> str:
+    from core.npr import strip_podcast_boilerplate
+
+    html = strip_podcast_boilerplate(html, url)
     html = utils.strip_css_quizzes(utils.strip_android_authority_promo(html))
 
     # Linearize data tables first so every extraction path below sees them as
@@ -5175,7 +5182,10 @@ def render_full_article(
     - ``metadata_sink`` is forwarded to extract_full_article (first fetched
       page's HTML, for structured-metadata enrichment); it never affects output.
     """
+    from core.npr import strip_podcast_boilerplate
+
     url = (url or "").strip()
+    fallback_html = strip_podcast_boilerplate(fallback_html, url) if fallback_html else fallback_html
 
     def _render(art: FullArticle) -> str:
         parts: List[str] = []

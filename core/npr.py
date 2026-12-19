@@ -376,3 +376,66 @@ def attach_hosted_media(articles, cache_key_for, *, timeout_s: float = 10.0,
             media_url, media_type = future.result()
             if media_url:
                 article.media_url, article.media_type = media_url, media_type or "audio/mpeg"
+
+
+_ADSWIZZ = (
+    "See pcm.adswizz.com for information about our collection and use of personal data "
+    "for sponsorship and to manage your podcast sponsorship preferences."
+)
+_NPR_LINES = re.compile(
+    r"Find more of our programs online\. Listen to 1A sponsor-free by signing up for 1A\+ at\s*plus\.npr\.org/the1a\."
+    r"|Our weekly (?:longform Planet Money newsletter|Indicator round-up newsletter)"
+    r"|Support public media with NPR\+ and enjoy perks for over \d+ podcasts like this one\. "
+    r"This show['’]s perks include bonus episodes and sponsor-free listening\. Learn more at\s*plus\.npr\.org\."
+)
+_NPR_BREAK = re.compile(r"</?(?:p|div|ul|ol|li|br|section|h[1-6])\b[^>]*>", re.I)
+_NPR_GROUPS = {
+    "Follow:": ["Instagram", "TikTok", "YouTube", "Facebook"],
+    "Merch:": ["NPR Shop"],
+    _ADSWIZZ: ["NPR Privacy Policy"],
+}
+
+
+def strip_podcast_boilerplate(body: str, url: str) -> str:
+    """Remove NPR show-note furniture while preserving nearby markup and links."""
+    try:
+        host = (urlsplit(url).hostname or "").lower()
+    except ValueError:
+        return body
+    if host != "npr.org" and not host.endswith(".npr.org"):
+        return body
+    if "credit-caption" in body:
+        soup = BeautifulSoup(body, "html.parser")
+        for caption in soup.select(".credit-caption"):
+            caption.decompose()
+        body = str(soup)
+    if not any(marker in body for marker in (
+        "Find more of our programs", "pcm.adswizz.com", "Our weekly",
+        "Support public media with NPR+", "Follow:", "Merch:",
+    )):
+        return body
+
+    separators = _NPR_BREAK if _NPR_BREAK.search(body) else re.compile(r"\r?\n")
+    blocks = []
+    start = 0
+    for index, end in [
+        *((match.start(), match.end()) for match in separators.finditer(body)),
+        (len(body), len(body)),
+    ]:
+        fragment = body[start:index]
+        text = " ".join(BeautifulSoup(fragment, "html.parser").get_text().split()).lstrip("-• ")
+        if text:
+            blocks.append((start, index, text))
+        start = end
+    labels = [text for _, _, text in blocks]
+    removed = set()
+    for index, text in enumerate(labels):
+        group = _NPR_GROUPS.get(text)
+        if group and labels[index + 1:index + 1 + len(group)] == group:
+            removed.update(range(index, index + 1 + len(group)))
+        elif text == _ADSWIZZ or _NPR_LINES.fullmatch(text):
+            removed.add(index)
+    for index in sorted(removed, reverse=True):
+        start, end, _ = blocks[index]
+        body = body[:start] + body[end:]
+    return re.sub(r"<li\b[^>]*>\s*</li>", "", body, flags=re.I) if removed else body
