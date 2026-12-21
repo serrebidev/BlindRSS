@@ -378,6 +378,49 @@ def test_npr_short_wave_and_indicator_boilerplate():
     assert cleaned.replace("<br>", "").strip() == "Indicators reporting."
 
 
+def test_this_american_life_boilerplate():
+    # Episode 904's show notes, shaped exactly as the podcast feed ships them:
+    # a subscription pitch as the second paragraph and a transcripts/privacy
+    # sign-off as the last one.
+    body = (
+        '<p>The chaos, or the magic, that can come from a single word.</p>'
+        '<p><p>Become a <a href="https://thisamericanlife.supercast.com/?&utm_source=rss">'
+        'This American Life Partner</a> to listen ad-free and receive regular bonus '
+        'episodes. A subscription also <a href="https://thisamericanlife.supercast.com/gifts/new">'
+        'makes a great holiday gift!</a></p></p>'
+        '<p>(00:00:00) Prologue: Guest host Tobin Low talks to producer Valerie Kipnis.</p>'
+        '<p>(00:06:49) Act One: Sabrina Wu was their grandmother\u2019s imperfect translator.</p>'
+        '<p>Transcripts are available at '
+        '<a href="https://www.thisamericanlife.org/904/transcript">thisamericanlife.org</a>'
+        ' / This American Life '
+        "<a href='https://www.thisamericanlife.org/page/privacy-policy'>privacy policy</a>"
+        '.  / Learn more about '
+        "<a href='https://podcastchoices.com/adchoices'>sponsor message choices</a>.</p>"
+    )
+    url = "https://www.thisamericanlife.org/904/theres-a-word-for-that"
+    cleaned = npr.strip_podcast_boilerplate(body, url)
+    text = utils.html_to_text(cleaned)
+    for junk in ("Become a This American Life Partner", "listen ad-free",
+                 "holiday gift", "Transcripts are available", "privacy policy",
+                 "sponsor message choices"):
+        assert junk not in text, junk
+    assert "The chaos, or the magic" in text
+    assert "Prologue: Guest host Tobin Low" in text
+    assert "Act One: Sabrina Wu" in text
+    # The pitch without its seasonal tail goes too.
+    no_tail = (
+        '<p>Episode intro.</p>'
+        '<p>Become a <a href="https://thisamericanlife.supercast.com/">This American Life '
+        'Partner</a> to listen ad-free and receive regular bonus episodes.</p>'
+        '<p>Act One: reporting.</p>'
+    )
+    cleaned = npr.strip_podcast_boilerplate(no_tail, url)
+    assert "Become a This American Life Partner" not in utils.html_to_text(cleaned)
+    assert "Act One: reporting." in cleaned
+    # Other hosts keep the same words: they can be real prose elsewhere.
+    assert npr.strip_podcast_boilerplate(body, "https://example.org/story") == body
+
+
 def test_hidden_brain_skip_link_lines_are_dropped():
     text = ("Skip to content\nSkip to footer\n"
             "The story of modern American life is a story of stuff.\n"

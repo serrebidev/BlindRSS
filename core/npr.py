@@ -403,12 +403,55 @@ _NPR_GROUPS = {
 }
 
 
+# This American Life's podcast feed wraps every episode's show notes in two
+# pieces of furniture: a subscription pitch as the second paragraph ("Become a
+# This American Life Partner to listen ad-free and receive regular bonus
+# episodes." plus a seasonal tail - a holiday-gift sentence in December) and a
+# sign-off line ("Transcripts are available at thisamericanlife.org / This
+# American Life privacy policy. / Learn more about sponsor message choices.").
+# Match the stable openings and drop the whole block each time; the wording
+# after the opening is the part that changes.
+_TAL_LINES = re.compile(
+    r"Become a This American Life Partner to listen ad-free.*"
+    r"|Transcripts are available at thisamericanlife\.org.*",
+    re.S,
+)
+_TAL_MARKERS = ("This American Life Partner", "Transcripts are available at")
+
+
+def _strip_this_american_life_boilerplate(body: str) -> str:
+    """Remove This American Life show-note furniture (see above)."""
+    if not any(marker in body for marker in _TAL_MARKERS):
+        return body
+    separators = _NPR_BREAK if _NPR_BREAK.search(body) else re.compile(r"\r?\n")
+    blocks = []
+    start = 0
+    for index, end in [
+        *((match.start(), match.end()) for match in separators.finditer(body)),
+        (len(body), len(body)),
+    ]:
+        fragment = body[start:index]
+        text = " ".join(BeautifulSoup(fragment, "html.parser").get_text().split()).lstrip("-\u2022\u2013\u2014 ")
+        if text:
+            blocks.append((start, index, text))
+        start = end
+    removed = {
+        index for index, (_, _, text) in enumerate(blocks) if _TAL_LINES.fullmatch(text)
+    }
+    for index in sorted(removed, reverse=True):
+        start, end, _ = blocks[index]
+        body = body[:start] + body[end:]
+    return re.sub(r"<li\b[^>]*>\s*</li>", "", body, flags=re.I) if removed else body
+
+
 def strip_podcast_boilerplate(body: str, url: str) -> str:
     """Remove NPR show-note furniture while preserving nearby markup and links."""
     try:
         host = (urlsplit(url).hostname or "").lower()
     except ValueError:
         return body
+    if host == "thisamericanlife.org" or host.endswith(".thisamericanlife.org"):
+        return _strip_this_american_life_boilerplate(body)
     if host != "npr.org" and not host.endswith(".npr.org"):
         return body
     if "credit-caption" in body:
