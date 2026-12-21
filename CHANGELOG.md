@@ -4,6 +4,11 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.11.4 - 2026-12-21
+
+- Build SNI pixmap from the source bitmap.
+- Convert tray icon via bitmap for SNI pixmap.
+
 ## v2.11.3 - 2026-12-21
 
 - Make the tray icon work from the keyboard.
