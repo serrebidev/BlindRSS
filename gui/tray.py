@@ -55,6 +55,7 @@ class BlindRSSTrayIcon(wx.adv.TaskBarIcon):
         super().__init__()
         self.frame = frame
         self._icon = None
+        self._icon_bitmap = None
         self._label = None
         self._sni = None
 
@@ -77,7 +78,7 @@ class BlindRSSTrayIcon(wx.adv.TaskBarIcon):
             from .sni_tray import SniTray, argb_pixmap
         except Exception:
             return None
-        image = wx.Bitmap(self._icon).ConvertToImage() if self._icon is not None else None
+        image = self._icon_bitmap.ConvertToImage() if self._icon_bitmap is not None else None
         pixmaps = []
         if image is not None:
             pixmaps = [argb_pixmap(
@@ -168,6 +169,7 @@ class BlindRSSTrayIcon(wx.adv.TaskBarIcon):
         icon = wx.Icon()
         icon.CopyFromBitmap(bmp)
         self._icon = icon
+        self._icon_bitmap = bmp
         self.update_status_label()
 
     def update_status_label(self, unread_count=0, activity: str = "") -> bool:
