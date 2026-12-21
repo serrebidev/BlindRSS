@@ -186,6 +186,11 @@ hiddenimports = [
 if importlib.util.find_spec('_webrtcvad') is not None:
     hiddenimports.append('_webrtcvad')
 
+# The Linux tray imports dbus_next inside its worker thread
+# (gui/sni_tray.py); name it so Linux builds carry the tray icon.
+if sys.platform.startswith('linux'):
+    hiddenimports.extend(['gui.sni_tray', 'dbus_next', 'dbus_next.aio', 'dbus_next.service'])
+
 if importlib.util.find_spec('win32com') is not None:
     hiddenimports.extend(['pythoncom', 'pywintypes', 'win32com', 'win32com.client'])
 

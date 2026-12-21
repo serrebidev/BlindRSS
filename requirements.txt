@@ -1,4 +1,6 @@
 wxPython>=4.3.1; sys_platform == "linux"
+# Linux tray icon = StatusNotifierItem over D-Bus (gui/sni_tray.py).
+dbus-next>=0.2.3; platform_system == "Linux"
 wxPython>=4.3.1; sys_platform != "linux"
 # Accessible wx.html2.WebView surfaces for the opt-in rich full-text reader
 # (renders links, embedded videos, and social posts; reads in NVDA/JAWS).

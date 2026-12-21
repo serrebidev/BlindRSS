@@ -222,6 +222,11 @@ hiddenimports = [
     "caster_config",
 ]
 
+# The Linux tray imports dbus_next inside its worker thread
+# (gui/sni_tray.py); name it so Linux builds carry the tray icon.
+if sys.platform.startswith("linux"):
+    hiddenimports.extend(["gui.sni_tray", "dbus_next", "dbus_next.aio", "dbus_next.service"])
+
 
 def add_binary(path, dest):
     src = Path(path)

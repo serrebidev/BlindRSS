@@ -5435,7 +5435,7 @@ class MainFrame(wx.Frame):
         except Exception:
             pass
         if self.tray_icon:
-            self.tray_icon.Destroy()
+            self.tray_icon.dispose()
         try:
             self._fulltext_worker_stop = True
             self._fulltext_worker_event.set()

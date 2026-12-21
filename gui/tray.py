@@ -2,6 +2,8 @@
 # This file is part of BlindRSS
 # SPDX-License-Identifier: MIT
 
+import sys
+
 import wx
 import wx.adv
 
@@ -54,11 +56,98 @@ class BlindRSSTrayIcon(wx.adv.TaskBarIcon):
         self.frame = frame
         self._icon = None
         self._label = None
-        
+        self._sni = None
+
         # Set Icon
         self.set_default_icon()
-        
+        if sys.platform.startswith("linux"):
+            self._sni = self._start_sni()
+            if self._sni is not None:
+                # The wx icon set_default_icon just installed would
+                # double the StatusNotifierItem in the panel.
+                self.RemoveIcon()
+
         self.Bind(wx.adv.EVT_TASKBAR_LEFT_DOWN, self.on_left_down)
+
+    def _start_sni(self):
+        # Linux: a StatusNotifierItem instead of the wx GtkStatusIcon,
+        # which panels expose to screen readers as a nameless icon with
+        # no action (see sni_tray.py). None leaves the wx icon as fallback.
+        try:
+            from .sni_tray import SniTray, argb_pixmap
+        except Exception:
+            return None
+        image = self._icon.ConvertToImage() if self._icon is not None else None
+        pixmaps = []
+        if image is not None:
+            pixmaps = [argb_pixmap(
+                image.GetWidth(), image.GetHeight(), image.GetData(),
+                image.GetAlpha() if image.HasAlpha() else None)]
+        sni = SniTray(
+            app_id="blindrss",
+            title=TRAY_LABEL_BASE,
+            tooltip=TRAY_LABEL_BASE,
+            icon_pixmaps=pixmaps,
+            menu_provider=self._sni_menu,
+            on_activate=lambda: self.on_restore(None),
+            on_select=self._sni_select,
+            post=wx.CallAfter,
+        )
+        return sni if sni.start() else None
+
+    def _sni_menu(self):
+        # The same items as CreatePopupMenu, as dbusmenu data.
+        volume_children = [
+            {"key": f"volume:{vol}", "label": f"{vol}%"}
+            for vol in (100, 80, 60, 40, 20, 5)
+        ]
+        return [
+            {"key": "restore", "label": _("Restore")},
+            {"key": "toggle_player", "label": _("Show/Hide Player")},
+            {"type": "separator"},
+            {"key": "refresh", "label": _("Refresh Feeds")},
+            {"type": "separator"},
+            {"key": "play_pause", "label": _("Play/Pause")},
+            {"key": "stop", "label": _("Stop")},
+            {"key": "rewind", "label": _("Rewind")},
+            {"key": "forward", "label": _("Fast Forward")},
+            {"key": "volume_up", "label": _("Volume Up")},
+            {"key": "volume_down", "label": _("Volume Down")},
+            {"key": "volume", "label": _("Volume"), "children": volume_children},
+            {"type": "separator"},
+            {"key": "exit", "label": _("Exit")},
+        ]
+
+    def _sni_select(self, key):
+        handlers = {
+            "restore": self.on_restore,
+            "toggle_player": self.on_toggle_player,
+            "refresh": self.on_refresh,
+            "play_pause": self.on_play_pause,
+            "stop": self.on_stop,
+            "rewind": self.on_rewind,
+            "forward": self.on_forward,
+            "volume_up": self.on_volume_up,
+            "volume_down": self.on_volume_down,
+            "exit": self.on_exit,
+        }
+        if key in handlers:
+            handlers[key](None)
+        elif key.startswith("volume:"):
+            self.on_volume(int(key.split(":", 1)[1]))
+
+    def is_available(self):
+        if self._sni is not None:
+            return self._sni.is_available()
+        return self.IsIconInstalled()
+
+    def dispose(self):
+        if self._sni is not None:
+            self._sni.dispose()
+            self._sni = None
+        else:
+            self.RemoveIcon()
+        self.Destroy()
         
     def set_default_icon(self):
         # Create a simple colored block icon
@@ -84,6 +173,10 @@ class BlindRSSTrayIcon(wx.adv.TaskBarIcon):
     def update_status_label(self, unread_count=0, activity: str = "") -> bool:
         label = format_tray_label(unread_count, activity)
         if label == self._label:
+            return True
+        if self._sni is not None:
+            self._sni.set_tooltip(label)
+            self._label = label
             return True
         try:
             if self._icon is not None:
