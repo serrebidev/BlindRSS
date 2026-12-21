@@ -77,7 +77,7 @@ class BlindRSSTrayIcon(wx.adv.TaskBarIcon):
             from .sni_tray import SniTray, argb_pixmap
         except Exception:
             return None
-        image = self._icon.ConvertToImage() if self._icon is not None else None
+        image = wx.Bitmap(self._icon).ConvertToImage() if self._icon is not None else None
         pixmaps = []
         if image is not None:
             pixmaps = [argb_pixmap(
