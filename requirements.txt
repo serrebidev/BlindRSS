@@ -15,7 +15,7 @@ yt-dlp[default]>=2026.8.19
 # Independent YouTube extractor used only after yt-dlp fails and before the
 # invisible-browser fallback. BlindRSS reuses its bundled Deno runtime instead
 # of shipping pytubefix's 100+ MB nodejs-wheel-binaries executable.
-pytubefix>=11.2.0
+pytubefix>=11.4.0
 python-dateutil>=2.9.0.post0
 mutagen>=1.48.1
 python-vlc>=3.0.21203
