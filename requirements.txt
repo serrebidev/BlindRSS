@@ -39,7 +39,7 @@ extruct>=0.18.0
 webrtcvad-wheels>=2.0.14.post1
 # Security floor (pip-audit 2026-07-17): setuptools <83 carries PYSEC-2026-3447.
 # The old <81 pin only silenced pkg_resources deprecation warnings; security wins.
-setuptools>=84.0.0
+setuptools>=84.2.1
 pytest>=9.1.1
 pyinstaller>=6.22.3
 packaging>=26.3
