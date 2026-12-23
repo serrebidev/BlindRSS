@@ -4,6 +4,13 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.11.5 - 2026-12-23
+
+- Resolve Sky podcast items without a Podfollow link, cookie-free and capped per feed batch.
+- Mark forum threads that could not be loaded in full instead of returning them silently partial.
+- Move feeds to Uncategorized before deleting a Miniflux category; refuse nested Inoreader label renames.
+- Add Dependabot version updates config.
+
 ## v2.11.4 - 2026-12-21
 
 - Build SNI pixmap from the source bitmap.
