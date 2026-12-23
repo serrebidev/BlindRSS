@@ -50,7 +50,7 @@ def _response_text(response) -> str:
 def _fetch_article_html(url: str, timeout: float) -> str:
     """Fetch Sky directly, then through its live Translate proxy when gated."""
     try:
-        response = utils.safe_requests_get(url, timeout=timeout, allow_redirects=True)
+        response = utils.safe_requests_get(url, timeout=timeout, allow_redirects=True, site_cookies=False)
         body = _response_text(response)
         if 200 <= response.status_code < 400 and _podfollow_url(body):
             return body
@@ -62,7 +62,7 @@ def _fetch_article_html(url: str, timeout: float) -> str:
     # token, and Translate needs nothing from it to route en->en.
     proxy_url = f"https://news-sky-com.translate.goog{parts.path or '/'}?_x_tr_sl=auto&_x_tr_tl=en&_x_tr_hl=en"
     try:
-        response = utils.safe_requests_get(proxy_url, timeout=timeout, allow_redirects=True)
+        response = utils.safe_requests_get(proxy_url, timeout=timeout, allow_redirects=True, site_cookies=False)
         body = _response_text(response)
         if 200 <= response.status_code < 400:
             return body
@@ -176,13 +176,13 @@ def extract_podcast_audio(
         return None, None
 
     try:
-        response = utils.safe_requests_get(podfollow_url, timeout=timeout, allow_redirects=True)
+        response = utils.safe_requests_get(podfollow_url, timeout=timeout, allow_redirects=True, site_cookies=False)
         if not (200 <= response.status_code < 400):
             return None, None
         feed_url = _podcast_feed_url(_response_text(response))
         if not feed_url:
             return None, None
-        response = utils.safe_requests_get(feed_url, timeout=timeout, allow_redirects=True)
+        response = utils.safe_requests_get(feed_url, timeout=timeout, allow_redirects=True, site_cookies=False)
         if not (200 <= response.status_code < 400):
             return None, None
         parsed = feedparser.parse(response.content)

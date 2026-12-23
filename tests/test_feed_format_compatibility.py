@@ -751,6 +751,126 @@ def test_local_provider_resolves_sky_podcast_image_enclosure(provider, monkeypat
     assert "podfollow.com/trump100/view" in calls[0][1]["html_hint"]
 
 
+def _sky_rss(items):
+    body = "".join(items)
+    return (
+        '<rss version="2.0"><channel><title>Sky News</title>'
+        f"{body}</channel></rss>"
+    )
+
+
+def _sky_item(guid, title, article_url, description):
+    return f"""<item>
+      <guid>{guid}</guid>
+      <title>{title}</title>
+      <link>{article_url}</link>
+      <description><![CDATA[{description}]]></description>
+      <enclosure url="https://e3.365dm.com/thumbnail.jpg" type="image/jpeg" />
+    </item>"""
+
+
+def test_local_provider_resolves_sky_podcast_without_podfollow(provider, monkeypatch):
+    feed_url = "https://feeds.skynews.com/feeds/rss/world.xml"
+    article_url = "https://news.sky.com/story/sky-podcast-story-13566500"
+    mp3_url = "https://episodes.captivate.fm/episode/sky-gated.mp3"
+    rss = _sky_rss([
+        _sky_item(
+            "sky-13566500",
+            "A Story Told In Audio",
+            article_url,
+            "Listen to the podcast episode here.",
+        )
+    ])
+    feed_id = _insert_feed(feed_url)
+    monkeypatch.setattr(
+        local_mod.utils,
+        "safe_requests_get",
+        lambda *args, **kwargs: _DummyResp(rss),
+    )
+    calls = []
+
+    def fake_extract(url, **kwargs):
+        calls.append((url, kwargs))
+        return mp3_url, "audio/mpeg"
+
+    monkeypatch.setattr(local_mod.sky_mod, "extract_podcast_audio", fake_extract)
+
+    assert provider.refresh_feed(feed_id) is True
+
+    article = provider.get_articles(feed_id=feed_id)[0]
+    assert article.media_url == mp3_url
+    assert article.media_type == "audio/mpeg"
+    assert len(calls) == 1
+    assert calls[0][0] == article_url
+    assert calls[0][1]["title"] == "A Story Told In Audio"
+
+
+def test_local_provider_skips_sky_resolver_without_podcast_word(provider, monkeypatch):
+    feed_url = "https://feeds.skynews.com/feeds/rss/world.xml"
+    article_url = "https://news.sky.com/story/sky-plain-story-13566501"
+    rss = _sky_rss([
+        _sky_item(
+            "sky-13566501",
+            "A Developing News Story",
+            article_url,
+            "A developing story with updates to follow.",
+        )
+    ])
+    feed_id = _insert_feed(feed_url)
+    monkeypatch.setattr(
+        local_mod.utils,
+        "safe_requests_get",
+        lambda *args, **kwargs: _DummyResp(rss),
+    )
+    calls = []
+
+    def fake_extract(url, **kwargs):
+        calls.append((url, kwargs))
+        return "https://episodes.captivate.fm/episode/should-not-happen.mp3", "audio/mpeg"
+
+    monkeypatch.setattr(local_mod.sky_mod, "extract_podcast_audio", fake_extract)
+
+    assert provider.refresh_feed(feed_id) is True
+
+    article = provider.get_articles(feed_id=feed_id)[0]
+    assert not article.media_url
+    assert calls == []
+
+
+def test_local_provider_caps_gated_sky_resolutions_at_five(provider, monkeypatch):
+    feed_url = "https://feeds.skynews.com/feeds/rss/world.xml"
+    items = [
+        _sky_item(
+            f"sky-gated-{n}",
+            f"Episode Number {n}",
+            f"https://news.sky.com/story/sky-gated-{n}",
+            "A podcast episode.",
+        )
+        for n in range(1, 7)
+    ]
+    rss = _sky_rss(items)
+    feed_id = _insert_feed(feed_url)
+    monkeypatch.setattr(
+        local_mod.utils,
+        "safe_requests_get",
+        lambda *args, **kwargs: _DummyResp(rss),
+    )
+    calls = []
+
+    def fake_extract(url, **kwargs):
+        calls.append(url)
+        return "https://episodes.captivate.fm/episode/sky-gated.mp3", "audio/mpeg"
+
+    monkeypatch.setattr(local_mod.sky_mod, "extract_podcast_audio", fake_extract)
+
+    assert provider.refresh_feed(feed_id) is True
+
+    assert len(calls) == 5
+    articles = provider.get_articles(feed_id=feed_id)
+    assert len(articles) == 6
+    assert sum(1 for a in articles if a.media_url) == 5
+
+
 def test_enclosure_only_item_gets_no_webpage_url(provider, monkeypatch):
     feed_id = _insert_feed("https://example.com/enclosure-podcast.xml")
     monkeypatch.setattr(

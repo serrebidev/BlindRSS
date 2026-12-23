@@ -3948,6 +3948,7 @@ class LocalProvider(RSSProvider):
                 # concurrent writer (delete/restore, full-text metadata
                 # enrichment) for the duration of a feed's save.
                 prepared_entries = []
+                sky_gated_resolutions = 0
                 for entry in d.entries:
                     if self._refresh_cancelled(cancel_event):
                         return
@@ -4134,6 +4135,30 @@ class LocalProvider(RSSProvider):
                             html_hint=sky_hint,
                             timeout=feed_timeout,
                         )
+
+                    # Android 0.18.1 path: Sky podcast items without a
+                    # Podfollow link in the summary still resolve, gated on
+                    # the word "podcast" in the item text and bounded to 5
+                    # resolutions per feed batch so ordinary Sky news items
+                    # pay no extra requests.
+                    if (
+                        not media_url
+                        and sky_mod.is_sky_news_url(url)
+                        and sky_gated_resolutions < 5
+                    ):
+                        sky_text = "\n".join(
+                            str(value or "")
+                            for value in (title, entry.get("summary"), content)
+                            if value
+                        )
+                        if re.search(r"\bpodcast\b", sky_text, re.IGNORECASE):
+                            sky_gated_resolutions += 1
+                            media_url, media_type = sky_mod.extract_podcast_audio(
+                                url,
+                                title=title,
+                                html_hint=sky_hint,
+                                timeout=feed_timeout,
+                            )
 
                     chapter_url = None
                     inline_chapters = []

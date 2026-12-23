@@ -97,3 +97,70 @@ def test_sky_gate_fallback_extracts_podcast_article_text(monkeypatch):
     assert "Is Donald Trump about to bomb Mali?" in article.text
     assert "Why? What for? We'll explain." in article.text
     assert "Powered and protected by" not in article.text
+
+
+def test_sky_podcast_fetches_do_not_send_site_cookies(monkeypatch):
+    calls = []
+
+    def fake_get(url, **kwargs):
+        calls.append((url, kwargs))
+        if url == PODFOLLOW_URL:
+            return _response(text=_podfollow_html())
+        if url == FEED_URL:
+            return _response(content=_feed_xml())
+        raise AssertionError(f"unexpected request: {url}")
+
+    monkeypatch.setattr(sky.utils, "safe_requests_get", fake_get)
+
+    assert sky.extract_podcast_audio(
+        ARTICLE_URL,
+        title=TITLE,
+        html_hint=f'<a href="{PODFOLLOW_URL}">Follow Trump100</a>',
+    ) == (MP3_URL, "audio/mpeg")
+    assert [url for url, _ in calls] == [PODFOLLOW_URL, FEED_URL]
+    assert all(kwargs.get("site_cookies") is False for _, kwargs in calls)
+
+
+def test_sky_article_fetches_do_not_send_site_cookies(monkeypatch):
+    calls = []
+    article_html = f'<html><body><a href="{PODFOLLOW_URL}">Follow</a></body></html>'
+
+    def fake_get(url, **kwargs):
+        calls.append((url, kwargs))
+        if url == ARTICLE_URL:
+            return _response(text=article_html)
+        if url == PODFOLLOW_URL:
+            return _response(text=_podfollow_html())
+        if url == FEED_URL:
+            return _response(content=_feed_xml())
+        raise AssertionError(f"unexpected request: {url}")
+
+    monkeypatch.setattr(sky.utils, "safe_requests_get", fake_get)
+
+    assert sky.extract_podcast_audio(ARTICLE_URL, title=TITLE) == (MP3_URL, "audio/mpeg")
+    assert [url for url, _ in calls] == [ARTICLE_URL, PODFOLLOW_URL, FEED_URL]
+    assert all(kwargs.get("site_cookies") is False for _, kwargs in calls)
+
+
+def test_sky_proxy_fallback_fetch_does_not_send_site_cookies(monkeypatch):
+    calls = []
+    article_html = f'<html><body><a href="{PODFOLLOW_URL}">Follow</a></body></html>'
+
+    def fake_get(url, **kwargs):
+        calls.append((url, kwargs))
+        if url == ARTICLE_URL:
+            return _response(text="gated", status=403)
+        if "translate.goog" in url:
+            return _response(text=article_html)
+        if url == PODFOLLOW_URL:
+            return _response(text=_podfollow_html())
+        if url == FEED_URL:
+            return _response(content=_feed_xml())
+        raise AssertionError(f"unexpected request: {url}")
+
+    monkeypatch.setattr(sky.utils, "safe_requests_get", fake_get)
+
+    assert sky.extract_podcast_audio(ARTICLE_URL, title=TITLE) == (MP3_URL, "audio/mpeg")
+    assert len(calls) == 4
+    assert "translate.goog" in calls[1][0]
+    assert all(kwargs.get("site_cookies") is False for _, kwargs in calls)
