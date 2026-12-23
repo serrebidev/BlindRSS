@@ -45,7 +45,7 @@ pyinstaller>=6.22.3
 packaging>=26.3
 brotli>=1.2.0
 # Browser TLS/JA3 impersonation fallback for anti-bot feeds (issue #29)
-curl_cffi>=0.16.3
+curl_cffi>=0.17.1
 # Fully automated invisible-browser fallback after ordinary feed fetches fail.
 # SeleniumBase UC/CDP headless2 is lazy: successful refreshes never start it.
 seleniumbase>=4.55.0
