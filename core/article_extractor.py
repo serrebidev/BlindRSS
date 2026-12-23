@@ -1187,6 +1187,9 @@ _LEMMY_THREAD_PATH_RE = re.compile(r"^/post/(?P<post_id>[0-9]+)/?$", re.I)
 _LEMMY_COMMENT_PAGE_SIZE = 50
 _LEMMY_MAX_COMMENT_REQUESTS = 250
 _LEMMY_MAX_COMMENTS = 10_000
+_INCOMPLETE_THREAD_NOTICE = (
+    "This thread could not be loaded in full; some messages may be missing."
+)
 
 
 def _reddit_thread_parts(url: str) -> Optional[Tuple[str, str]]:
@@ -1504,7 +1507,7 @@ def _reddit_body_html(data: dict, *, opening: bool = False) -> str:
     return "<p>[no text available]</p>"
 
 
-def _reddit_thread_document(title: str, author: str, blocks: List[dict]) -> str:
+def _reddit_thread_document(title: str, author: str, blocks: List[dict], *, incomplete: bool = False) -> str:
     """Build one semantic page consumed identically by text and rich readers."""
     title = str(title or "Reddit thread").strip() or "Reddit thread"
     author = str(author or "").strip()
@@ -1527,6 +1530,12 @@ def _reddit_thread_document(title: str, author: str, blocks: List[dict]) -> str:
             '<section class="blindrss-reddit-post">'
             f"<h2>{html.escape(details)}</h2>"
             f'<div class="blindrss-reddit-body">{body}</div>'
+            "</section>"
+        )
+    if incomplete:
+        sections.append(
+            '<section class="blindrss-reddit-post">'
+            f"<p>{html.escape(_INCOMPLETE_THREAD_NOTICE)}</p>"
             "</section>"
         )
     if not sections:
@@ -1614,6 +1623,7 @@ def _reddit_json_to_thread_html(payload, *, thread_url: str, timeout: int) -> st
 
     requested: Set[str] = set()
     request_count = 0
+    incomplete = False
     while (
         (pending_ids or pending_continue)
         and request_count < _REDDIT_MAX_MORE_REQUESTS
@@ -1631,6 +1641,7 @@ def _reddit_json_to_thread_html(payload, *, thread_url: str, timeout: int) -> st
             try:
                 continuation_nodes = continuation[1]["data"]["children"]
             except (KeyError, IndexError, TypeError):
+                incomplete = True
                 continue
             for thing in continuation_nodes or []:
                 _visit(thing)
@@ -1660,9 +1671,13 @@ def _reddit_json_to_thread_html(payload, *, thread_url: str, timeout: int) -> st
         try:
             things = more_payload["json"]["data"]["things"]
         except (KeyError, TypeError):
+            incomplete = True
             break
         for thing in things or []:
             _visit(thing)
+
+    if pending_ids or pending_continue:
+        incomplete = True
 
     # Rebuild parent/child order after morechildren's flat response.  Initial
     # ordering is preserved within each parent, and inaccessible/orphaned nodes
@@ -1710,6 +1725,7 @@ def _reddit_json_to_thread_html(payload, *, thread_url: str, timeout: int) -> st
         str(post.get("title") or "Reddit thread"),
         str(post.get("author") or ""),
         blocks,
+        incomplete=incomplete,
     )
 
 
@@ -1885,7 +1901,7 @@ def _lemmy_comment_body_html(comment: dict) -> str:
     return _lemmy_markdown_html(comment.get("content")) or "<p>[no text available]</p>"
 
 
-def _lemmy_thread_document(post_view: dict, comments: List[dict]) -> str:
+def _lemmy_thread_document(post_view: dict, comments: List[dict], *, incomplete: bool = False) -> str:
     post = post_view.get("post") or {}
     if not isinstance(post, dict) or not post.get("id"):
         return ""
@@ -1923,6 +1939,12 @@ def _lemmy_thread_document(post_view: dict, comments: List[dict]) -> str:
             f'<div class="blindrss-lemmy-body">{block["body_html"]}</div>'
             "</section>"
         )
+    if incomplete:
+        sections.append(
+            '<section class="blindrss-lemmy-post">'
+            f"<p>{html.escape(_INCOMPLETE_THREAD_NOTICE)}</p>"
+            "</section>"
+        )
     return (
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f"<title>{html.escape(title)}</title>"
@@ -1945,6 +1967,7 @@ def _lemmy_api_thread_html(origin: str, post_id: int, *, api_version: int, timeo
     comments: List[dict] = []
     seen_ids: Set[str] = set()
     cursor = ""
+    incomplete = False
     for page in range(1, _LEMMY_MAX_COMMENT_REQUESTS + 1):
         params = {
             "post_id": post_id,
@@ -1962,9 +1985,18 @@ def _lemmy_api_thread_html(origin: str, post_id: int, *, api_version: int, timeo
         )
         page_comments = (payload or {}).get("comments")
         if not isinstance(page_comments, list):
-            return "" if page == 1 else _lemmy_thread_document(post_view, comments)
+            if page == 1:
+                return ""
+            return _lemmy_thread_document(post_view, comments, incomplete=True)
+        if api_version >= 4:
+            next_cursor = str((payload or {}).get("next_page") or "").strip()
+            more_available = bool(next_cursor and next_cursor != cursor)
+        else:
+            next_cursor = ""
+            more_available = len(page_comments) >= _LEMMY_COMMENT_PAGE_SIZE
         new_count = 0
-        for view in page_comments:
+        unprocessed = False
+        for view_index, view in enumerate(page_comments):
             if not isinstance(view, dict):
                 continue
             comment = view.get("comment") or {}
@@ -1975,17 +2007,25 @@ def _lemmy_api_thread_html(origin: str, post_id: int, *, api_version: int, timeo
             comments.append(view)
             new_count += 1
             if len(comments) >= _LEMMY_MAX_COMMENTS:
+                unprocessed = view_index < len(page_comments) - 1
                 break
-        if len(comments) >= _LEMMY_MAX_COMMENTS or not page_comments or not new_count:
+        if len(comments) >= _LEMMY_MAX_COMMENTS:
+            if unprocessed or more_available:
+                incomplete = True
+            break
+        if not page_comments or not new_count:
+            break
+        if page >= _LEMMY_MAX_COMMENT_REQUESTS:
+            if more_available:
+                incomplete = True
             break
         if api_version >= 4:
-            next_cursor = str((payload or {}).get("next_page") or "").strip()
-            if not next_cursor or next_cursor == cursor:
+            if not more_available:
                 break
             cursor = next_cursor
         elif len(page_comments) < _LEMMY_COMMENT_PAGE_SIZE:
             break
-    return _lemmy_thread_document(post_view, comments)
+    return _lemmy_thread_document(post_view, comments, incomplete=incomplete)
 
 
 def _download_lemmy_thread_html(url: str, timeout: int = 20) -> str:

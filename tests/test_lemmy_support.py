@@ -167,3 +167,41 @@ def test_non_lemmy_numeric_post_route_falls_back_to_normal_fetch(monkeypatch):
     monkeypatch.setattr(utils, "safe_requests_get", lambda *a, **k: response)
     result = article_extractor._fetch_page("https://example.com/post/123", timeout=5)
     assert "Ordinary article" in result.html
+
+
+NOTICE = "This thread could not be loaded in full; some messages may be missing."
+
+
+def test_lemmy_page_two_failure_marks_thread_incomplete(monkeypatch):
+    first_page = [
+        _comment(i, f"0.{i}", f"Root comment {i}", f"author{i}")
+        for i in range(1, 51)
+    ]
+
+    def fake_json(url, *, timeout, params=None):
+        if url.endswith("/post"):
+            return _post_payload()
+        if params["page"] == 1:
+            return {"comments": first_page}
+        return {"comments": None}
+
+    monkeypatch.setattr(article_extractor, "_lemmy_request_json", fake_json)
+    page = article_extractor._download_lemmy_thread_html(THREAD_URL, timeout=5)
+    assert page
+    assert "Root comment 1" in page
+    assert "Root comment 50" in page
+    assert NOTICE in page
+    # Notice is the final section.
+    assert page.rindex(NOTICE) > page.rindex("Root comment 50")
+
+
+def test_lemmy_complete_thread_has_no_incomplete_notice(monkeypatch):
+    def fake_json(url, *, timeout, params=None):
+        if url.endswith("/post"):
+            return _post_payload()
+        return {"comments": [_comment(1, "0.1", "Only comment", "one")]}
+
+    monkeypatch.setattr(article_extractor, "_lemmy_request_json", fake_json)
+    page = article_extractor._download_lemmy_thread_html(THREAD_URL, timeout=5)
+    assert "Only comment" in page
+    assert NOTICE not in page

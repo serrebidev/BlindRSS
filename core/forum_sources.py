@@ -47,6 +47,9 @@ _DISCOURSE_TOPIC_RE = re.compile(
 )
 _THREAD_VIEW_RE = re.compile(r"\bvar\s+thread_view='((?:\\.|[^'])*)';", re.S)
 _MAX_DISCOURSE_POSTS = 10_000
+_INCOMPLETE_THREAD_NOTICE = (
+    "This thread could not be loaded in full; some messages may be missing."
+)
 _DISCOURSE_POST_BATCH = 100
 
 
@@ -242,6 +245,7 @@ def _render_thread_document(
     *,
     source_label: str,
     css_prefix: str,
+    incomplete: bool = False,
 ) -> str:
     sections = []
     seen = set()
@@ -265,6 +269,12 @@ def _render_thread_document(
             f'<section class="blindrss-{css_prefix}-post">'
             f"<h2>{html.escape(heading)}</h2>"
             f'<div class="blindrss-{css_prefix}-body">{body}</div>'
+            "</section>"
+        )
+    if incomplete and sections:
+        sections.append(
+            f'<section class="blindrss-{css_prefix}-post">'
+            f"<p>{html.escape(_INCOMPLETE_THREAD_NOTICE)}</p>"
             "</section>"
         )
     if not sections:
@@ -500,11 +510,14 @@ def download_discourse_thread_html(url: str, *, timeout: float = 20) -> str:
         return ""
     raw_posts = [post for post in stream.get("posts") or [] if isinstance(post, dict)]
     seen_ids = {str(post.get("id")) for post in raw_posts if post.get("id") is not None}
+    full_stream = list(stream.get("stream") or [])
+    incomplete = len(full_stream) > _MAX_DISCOURSE_POSTS
     wanted = [
         value
-        for value in (stream.get("stream") or [])[:_MAX_DISCOURSE_POSTS]
+        for value in full_stream[:_MAX_DISCOURSE_POSTS]
         if str(value) not in seen_ids
     ]
+    fetched_ids: set[str] = set()
     for offset in range(0, len(wanted), _DISCOURSE_POST_BATCH):
         batch = wanted[offset : offset + _DISCOURSE_POST_BATCH]
         page = _discourse_json(
@@ -515,6 +528,8 @@ def download_discourse_thread_html(url: str, *, timeout: float = 20) -> str:
         page_stream = (page or {}).get("post_stream")
         page_posts = page_stream.get("posts") if isinstance(page_stream, dict) else (page or {}).get("posts")
         if not isinstance(page_posts, list):
+            # This batch (and any batches after it) could not be fetched.
+            incomplete = True
             break
         for post in page_posts:
             if not isinstance(post, dict):
@@ -523,8 +538,14 @@ def download_discourse_thread_html(url: str, *, timeout: float = 20) -> str:
             if identity and identity not in seen_ids:
                 seen_ids.add(identity)
                 raw_posts.append(post)
+        fetched_ids.update(str(value) for value in batch)
         if len(raw_posts) >= _MAX_DISCOURSE_POSTS:
+            if any(str(value) not in fetched_ids for value in wanted):
+                incomplete = True
             break
+    # Any wanted id not present in raw_posts after the loop was not loaded.
+    if any(str(value) not in seen_ids for value in wanted):
+        incomplete = True
     raw_posts.sort(key=lambda post: int(post.get("post_number") or 0))
     posts = []
     for post in raw_posts[:_MAX_DISCOURSE_POSTS]:
@@ -547,5 +568,6 @@ def download_discourse_thread_html(url: str, *, timeout: float = 20) -> str:
     title = str((payload or {}).get("title") or "Discourse topic").strip()
     canonical = f"{origin}/t/-/{topic_id}"
     return _render_thread_document(
-        title, posts, canonical, source_label="the forum", css_prefix="discourse"
+        title, posts, canonical, source_label="the forum", css_prefix="discourse",
+        incomplete=incomplete,
     )

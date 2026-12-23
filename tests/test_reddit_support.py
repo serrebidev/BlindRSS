@@ -277,3 +277,40 @@ def test_forum_eager_load_detection_includes_reddit_threads():
     host = SimpleNamespace()
     method = mainframe.MainFrame._is_forum_thread_article
     assert method(host, SimpleNamespace(url=THREAD_URL)) is True
+
+
+NOTICE = "This thread could not be loaded in full; some messages may be missing."
+
+
+def test_reddit_morechildren_failure_marks_thread_incomplete(monkeypatch):
+    monkeypatch.setattr(
+        article_extractor, "_reddit_request_json", lambda *a, **k: {}
+    )
+    page = article_extractor._reddit_json_to_thread_html(
+        _thread_payload(), thread_url=THREAD_URL, timeout=5
+    )
+    assert page
+    assert "First comment" in page
+    assert "Nested reply" in page
+    assert NOTICE in page
+    assert page.rindex(NOTICE) > page.rindex("Nested reply")
+
+
+def test_reddit_continuation_failure_marks_thread_incomplete(monkeypatch):
+    payload = _thread_payload()
+    first = payload[1]["data"]["children"][0]
+    first["data"]["replies"] = _listing([
+        {
+            "kind": "more",
+            "data": {"id": "_", "children": ["_"], "parent_id": "t1_first"},
+        }
+    ])
+    payload[1]["data"]["children"] = [first]
+    monkeypatch.setattr(
+        article_extractor, "_reddit_request_json", lambda *a, **k: None
+    )
+    page = article_extractor._reddit_json_to_thread_html(
+        payload, thread_url=THREAD_URL, timeout=5
+    )
+    assert "First comment" in page
+    assert NOTICE in page

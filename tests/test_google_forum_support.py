@@ -230,3 +230,56 @@ def test_structured_forum_fetch_runs_before_generic_article_fetch(monkeypatch):
     assert "Whole thread." in result.html
     assert article_extractor._is_forum_thread_host(GOOGLE_SUPPORT_THREAD) is True
     assert article_extractor._is_forum_thread_host(DISCOURSE_THREAD) is True
+
+
+NOTICE = "This thread could not be loaded in full; some messages may be missing."
+
+
+def _discourse_post(post_id, number, body):
+    return {
+        "id": post_id,
+        "post_number": number,
+        "username": f"user{post_id}",
+        "created_at": "2026-07-21T12:00:00Z",
+        "cooked": f"<p>{body}</p>",
+    }
+
+
+def test_discourse_batch_failure_marks_thread_incomplete(monkeypatch):
+    first = {
+        "title": "Partial topic",
+        "post_stream": {
+            "stream": [1, 2, 3],
+            "posts": [_discourse_post(1, 1, "Opening question.")],
+        },
+    }
+
+    def fake_json(url, *, timeout, params=None):
+        if url.endswith("/posts.json"):
+            return {"post_stream": {"posts": "unavailable"}}
+        return first
+
+    monkeypatch.setattr(forum_sources, "_discourse_json", fake_json)
+    document = forum_sources.download_discourse_thread_html(DISCOURSE_THREAD)
+    assert "Opening question." in document
+    assert NOTICE in document
+    assert document.rindex(NOTICE) > document.rindex("Opening question.")
+
+
+def test_discourse_complete_topic_has_no_incomplete_notice(monkeypatch):
+    first = {
+        "title": "Complete topic",
+        "post_stream": {
+            "stream": [1, 2],
+            "posts": [_discourse_post(1, 1, "Opening question.")],
+        },
+    }
+    second = {"post_stream": {"posts": [_discourse_post(2, 2, "Full answer.")]}}
+
+    def fake_json(url, *, timeout, params=None):
+        return second if url.endswith("/posts.json") else first
+
+    monkeypatch.setattr(forum_sources, "_discourse_json", fake_json)
+    document = forum_sources.download_discourse_thread_html(DISCOURSE_THREAD)
+    assert "Full answer." in document
+    assert NOTICE not in document

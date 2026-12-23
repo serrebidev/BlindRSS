@@ -40,6 +40,9 @@ _DISPLAY_TIME_RE = re.compile(r"DisplayShortTime\s*\(\s*([0-9]{10,})", re.I)
 _MAX_TOPIC_MESSAGES = 10_000
 _MAX_API_REQUESTS = 200
 _MAX_HTML_PAGES = 500
+_INCOMPLETE_THREAD_NOTICE = (
+    "This thread could not be loaded in full; some messages may be missing."
+)
 
 
 @dataclass(frozen=True)
@@ -262,39 +265,66 @@ def _api_topic(topic_id: int, *, timeout: float = 20) -> Optional[dict]:
     messages = []
     token = ""
     topic = {}
-    for request_no in range(_MAX_API_REQUESTS):
-        params = {"topic_id": str(int(topic_id)), "limit": "100"}
-        if token:
-            params["page_token"] = token
-        response = utils.safe_requests_get(
-            "https://groups.io/api/v1/gettopic?" + urlencode(params),
-            timeout=timeout,
-            headers={"Authorization": f"Bearer {key}", "Accept": "application/json"},
-            allow_redirects=True,
-        )
-        if response.status_code == 429:
-            if request_no >= 5:
-                response.raise_for_status()
-            time.sleep(min(8.0, 0.5 * (2 ** request_no)))
-            continue
-        response.raise_for_status()
-        page = _unwrap_api_payload(response.json())
-        if not page:
+    incomplete = False
+
+    def _collected() -> Optional[dict]:
+        if not messages or not topic:
             return None
-        if not topic:
-            topic = dict(page)
-        page_messages = page.get("data") or page.get("messages") or []
-        if isinstance(page_messages, list):
-            messages.extend(m for m in page_messages if isinstance(m, dict))
-        if len(messages) >= _MAX_TOPIC_MESSAGES:
-            break
-        new_token = str(page.get("next_page_token") or "").strip()
-        if not new_token or new_token == token:
-            break
-        token = new_token
+        result = dict(topic)
+        result["messages"] = messages[:_MAX_TOPIC_MESSAGES]
+        if incomplete:
+            result["incomplete"] = True
+        return result
+
+    try:
+        for request_no in range(_MAX_API_REQUESTS):
+            params = {"topic_id": str(int(topic_id)), "limit": "100"}
+            if token:
+                params["page_token"] = token
+            response = utils.safe_requests_get(
+                "https://groups.io/api/v1/gettopic?" + urlencode(params),
+                timeout=timeout,
+                headers={"Authorization": f"Bearer {key}", "Accept": "application/json"},
+                allow_redirects=True,
+            )
+            if response.status_code == 429:
+                if request_no >= 5:
+                    response.raise_for_status()
+                time.sleep(min(8.0, 0.5 * (2 ** request_no)))
+                continue
+            response.raise_for_status()
+            page = _unwrap_api_payload(response.json())
+            if not page:
+                if messages:
+                    incomplete = True
+                    return _collected()
+                return None
+            if not topic:
+                topic = dict(page)
+            page_messages = page.get("data") or page.get("messages") or []
+            if isinstance(page_messages, list):
+                messages.extend(m for m in page_messages if isinstance(m, dict))
+            new_token = str(page.get("next_page_token") or "").strip()
+            if len(messages) >= _MAX_TOPIC_MESSAGES:
+                if new_token and new_token != token:
+                    incomplete = True
+                break
+            if not new_token or new_token == token:
+                break
+            token = new_token
+        else:
+            if messages and token:
+                incomplete = True
+    except Exception:
+        if messages:
+            incomplete = True
+            return _collected()
+        return None
     if not messages:
         return None
     topic["messages"] = messages[:_MAX_TOPIC_MESSAGES]
+    if incomplete:
+        topic["incomplete"] = True
     return topic
 
 
@@ -324,7 +354,7 @@ def _message_timestamp(value) -> str:
     return str(value or "").strip()
 
 
-def _render_document(title: str, messages: list[dict], canonical_url: str) -> str:
+def _render_document(title: str, messages: list[dict], canonical_url: str, *, incomplete: bool = False) -> str:
     sections = []
     seen = set()
     for index, message in enumerate(messages, 1):
@@ -352,6 +382,12 @@ def _render_document(title: str, messages: list[dict], canonical_url: str) -> st
             '<section class="blindrss-groupsio-post">'
             f"<h2>{html.escape(heading)}</h2>"
             f'<div class="blindrss-groupsio-body">{body}{"".join(attachment_links)}</div>'
+            "</section>"
+        )
+    if incomplete and sections:
+        sections.append(
+            '<section class="blindrss-groupsio-post">'
+            f"<p>{html.escape(_INCOMPLETE_THREAD_NOTICE)}</p>"
             "</section>"
         )
     return (
@@ -439,7 +475,10 @@ def download_thread_html(url: str, *, timeout: float = 20) -> str:
         title = str(topic.get("subject") or topic.get("title") or "").strip()
         if not title and messages:
             title = str(messages[0].get("subject") or "").strip()
-        return _render_document(title or "Groups.io topic", messages, canonical)
+        return _render_document(
+            title or "Groups.io topic", messages, canonical,
+            incomplete=bool(topic.get("incomplete")),
+        )
     try:
         title, messages = _html_topic(canonical, timeout=timeout)
     except Exception:
