@@ -2926,16 +2926,69 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
                 cat_id = c["id"]
                 break
 
-        if cat_id:
-            # A successful DELETE is 204 (no body), which _req also returns as
-            # None -- so the return value alone can't tell success from failure.
-            # Miniflux refuses to delete a category that still has feeds (HTTP
-            # 400), and returning True there made BlindRSS report a phantom
-            # success and silently leave the category in place. Check the
-            # request outcome instead.
-            self._req("DELETE", f"/v1/categories/{cat_id}")
-            return bool((self._last_request_info or {}).get("ok"))
-        return False
+        if cat_id is None:
+            return False
+
+        if title != "Uncategorized":
+            # The GUI promises feeds are moved to Uncategorized when a
+            # category is removed, but Miniflux refuses (HTTP 400) to delete
+            # a category that still has feeds. Move them first; only DELETE
+            # once no feed remains in the category being deleted.
+            # "Uncategorized" itself keeps the direct DELETE below: its
+            # feeds have nowhere to move (issue #86).
+            uncategorized_id = None
+            for c in data:
+                if c["title"] == "Uncategorized":
+                    uncategorized_id = c["id"]
+                    break
+            if uncategorized_id is None:
+                self._req("POST", "/v1/categories", json={"title": "Uncategorized"})
+                uncategorized_id = self._get_category_id_by_title("Uncategorized")
+            if uncategorized_id is None:
+                return False
+
+            def _feed_category_id(feed):
+                category = (feed or {}).get("category") or {}
+                if isinstance(category, dict) and category.get("id") is not None:
+                    return category.get("id")
+                return (feed or {}).get("category_id")
+
+            feeds = self._req("GET", "/v1/feeds")
+            if feeds is None:
+                return False
+            for feed in feeds:
+                if _feed_category_id(feed) != cat_id:
+                    continue
+                feed_id = (feed or {}).get("id")
+                if feed_id is None:
+                    return False
+                moved = self._req(
+                    "PUT", f"/v1/feeds/{feed_id}", json={"category_id": uncategorized_id}
+                )
+                # PUT returns the updated feed on success; a failure returns
+                # None and records ok=False in _last_request_info.
+                if moved is None and not bool(
+                    (self._last_request_info or {}).get("ok")
+                ):
+                    return False
+                if (self._last_request_info or {}).get("ok") is False:
+                    return False
+
+            feeds_after = self._req("GET", "/v1/feeds")
+            if feeds_after is None:
+                return False
+            for feed in feeds_after:
+                if _feed_category_id(feed) == cat_id:
+                    return False
+
+        # A successful DELETE is 204 (no body), which _req also returns as
+        # None -- so the return value alone can't tell success from failure.
+        # Miniflux refuses to delete a category that still has feeds (HTTP
+        # 400), and returning True there made BlindRSS report a phantom
+        # success and silently leave the category in place. Check the
+        # request outcome instead.
+        self._req("DELETE", f"/v1/categories/{cat_id}")
+        return bool((self._last_request_info or {}).get("ok"))
 
     def fetch_full_content(self, article_id: str, url: str = ""):
         """Return raw HTML from Miniflux's server-side fetch-content scraper.

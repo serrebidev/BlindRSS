@@ -1079,6 +1079,10 @@ class InoreaderProvider(HostedPodcastArchiveMixin, HostedArticleMediaMixin, RSSP
         return True
 
     def rename_category(self, old_title: str, new_title: str) -> bool:
+        # Inoreader treats "/" in a label name as nesting; refuse nested
+        # names outright, before making any request.
+        if "/" in (new_title or ""):
+            return False
         if not self._has_required_auth(): return False
         try:
             source = f"user/-/label/{old_title}"

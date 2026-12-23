@@ -82,3 +82,17 @@ def test_favorite_toggle_reports_only_saved_state(monkeypatch, provider_class, s
         monkeypatch.setattr(transport, "get", lambda *args, **kwargs: get_response)
         monkeypatch.setattr(transport, "post", lambda *args, **kwargs: _response(status))
     assert provider.toggle_favorite("item") is want
+
+
+def test_inoreader_rename_to_nested_title_makes_no_request(monkeypatch):
+    provider = InoreaderProvider({})
+    monkeypatch.setattr(provider, "_has_required_auth", lambda: True)
+    calls = []
+
+    def _request(method, *args, **kwargs):
+        calls.append((method, args, kwargs))
+        return _response(200)
+
+    monkeypatch.setattr(provider, "_request", _request)
+    assert provider.rename_category("News", "News/Tech") is False
+    assert calls == []
