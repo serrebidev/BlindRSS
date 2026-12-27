@@ -4,6 +4,10 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.12.0 - 2026-12-27
+
+- Add Turkish translation.
+
 ## v2.11.5 - 2026-12-23
 
 - Resolve Sky podcast items without a Podfollow link, cookie-free and capped per feed batch.
