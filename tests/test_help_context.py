@@ -173,7 +173,8 @@ def test_context_menu_registration_replaces_the_previous_menu(wx_app):
 
 
 def test_context_menu_items_win_over_the_menu_bar(wx_app):
-    menubar_item = wx.Menu().Append(wx.ID_ANY, "Anything")
+    menu = wx.Menu()
+    menubar_item = menu.Append(wx.ID_ANY, "Anything")
     help_context.register_menu_topic(menubar_item, "settings")
     help_context.set_context_menu_topics({menubar_item.GetId(): "player"})
     assert help_context.topic_for_menu_id(menubar_item.GetId()) == "player"

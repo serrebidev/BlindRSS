@@ -218,8 +218,11 @@ def clear_context_menu_topics() -> None:
 
 
 # Menu-bar menus themselves, for F1 pressed on an open menu before any item is
-# highlighted (Alt+T with nothing arrowed to yet). Keyed by the wx.Menu object,
-# whose Python wrapper wx keeps stable for the life of the menu.
+# highlighted (Alt+T with nothing arrowed to yet). Keyed by id() of the
+# wx.Menu object, whose Python wrapper wx keeps stable for the life of the
+# menu. The menu itself is stored beside its topic and checked with ``is`` on
+# lookup: a bare id() key outlives a destroyed menu, and a later menu
+# allocated at the same address would inherit the dead menu's topic.
 _MENU_TITLE_TOPICS: dict = {}
 _open_menu_topic = [None]
 
@@ -229,12 +232,17 @@ def register_menu_title(menu, english_title) -> None:
     topic = help_topics.MENU_TITLE_TOPICS.get(str(english_title or ""))
     if menu is None or not topic:
         return
-    _MENU_TITLE_TOPICS[id(menu)] = topic
+    _MENU_TITLE_TOPICS[id(menu)] = (menu, topic)
 
 
 def note_menu_opened(menu) -> None:
     """Remember which menu is open, for F1 with no item highlighted."""
-    _open_menu_topic[0] = _MENU_TITLE_TOPICS.get(id(menu)) if menu is not None else None
+    topic = None
+    if menu is not None:
+        entry = _MENU_TITLE_TOPICS.get(id(menu))
+        if entry is not None and entry[0] is menu:
+            topic = entry[1]
+    _open_menu_topic[0] = topic
 
 
 def note_menu_closed() -> None:
