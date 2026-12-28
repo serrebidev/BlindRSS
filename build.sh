@@ -79,6 +79,15 @@ setup_venv() {
   fi
 
   VENV_PYTHON="$VENV_DIR/bin/python"
+
+  # Constrain isolated sdist build environments (wxPython builds from
+  # source on Linux and pulls sip as a build dependency; see
+  # build-constraints.txt). PIP_BUILD_CONSTRAINT is pip >= 25.3; older
+  # pip applied PIP_CONSTRAINT to builds instead, so set both. pip is
+  # upgraded below before requirements install either way.
+  export PIP_BUILD_CONSTRAINT="$SCRIPT_DIR/build-constraints.txt"
+  export PIP_CONSTRAINT="$SCRIPT_DIR/build-constraints.txt"
+
   echo "[BlindRSS Build] Updating build tools..."
   "$VENV_PYTHON" -m pip install --upgrade pip
   "$VENV_PYTHON" -m pip install --upgrade pyinstaller packaging

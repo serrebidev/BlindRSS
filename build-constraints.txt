@@ -1,0 +1,10 @@
+# Build-time constraints for source builds (pip --build-constraint /
+# PIP_BUILD_CONSTRAINT, wired up in build.sh setup_venv). These constrain
+# the isolated build environments pip creates for sdists; they do not
+# change what gets installed at runtime.
+#
+# sip 6.17.4 (2026-12-18) changed code generation and breaks the wxPython
+# 4.4.0 source build on Linux (wxGridCellEditor protected-destructor
+# errors in sip-generated code). 6.17.3 builds clean. Drop this cap once
+# a fixed sip or a wxPython that builds with it is out.
+sip<6.17.4
