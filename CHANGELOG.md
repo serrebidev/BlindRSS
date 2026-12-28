@@ -4,6 +4,13 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.12.2 - 2026-12-28
+
+- Update reader and copy test stubs for the _strip_html url argument.
+- Stop a destroyed menu help topic leaking to a new menu.
+- Stop category parent cycles from hanging subcategory lookups.
+- I18n: regenerate the translation template from current source.
+
 ## v2.12.1 - 2026-12-28
 
 - Cap sip below 6.17.4 for the wxPython Linux source build.
