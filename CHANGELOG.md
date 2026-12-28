@@ -6,9 +6,11 @@ same fix stream, they are combined with a version range such as
 
 ## v2.12.2 - 2026-12-28
 
+- Keep pytest inside 9.1.x so requirements resolve with SeleniumBase.
 - Update reader and copy test stubs for the _strip_html url argument.
 - Stop a destroyed menu help topic leaking to a new menu.
 - Stop category parent cycles from hanging subcategory lookups.
+- Release v2.12.2.
 - I18n: regenerate the translation template from current source.
 
 ## v2.12.1 - 2026-12-28
