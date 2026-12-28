@@ -4,6 +4,10 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.12.1 - 2026-12-28
+
+- Cap sip below 6.17.4 for the wxPython Linux source build.
+
 ## v2.12.0 - 2026-12-27
 
 - Add Turkish translation.
