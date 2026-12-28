@@ -1,4 +1,4 @@
-wxPython>=4.3.1; sys_platform == "linux"
+wxPython>=4.4.0; sys_platform == "linux"
 # Linux tray icon = StatusNotifierItem over D-Bus (gui/sni_tray.py).
 dbus-next>=0.2.3; platform_system == "Linux"
 wxPython>=4.3.1; sys_platform != "linux"
