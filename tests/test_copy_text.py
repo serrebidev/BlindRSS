@@ -37,7 +37,7 @@ class _Host:
     def _show_images_for_feed(self, feed_id):
         return False
 
-    def _strip_html(self, html, include_images=None):
+    def _strip_html(self, html, include_images=None, url=""):
         return f"BODY:{html}"
 
     def _copy_to_clipboard(self, text):

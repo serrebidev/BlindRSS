@@ -21,7 +21,7 @@ class _Host:
         self.strip_calls = 0
         self.current_articles = []
 
-    def _strip_html(self, html, include_images=None):
+    def _strip_html(self, html, include_images=None, url=""):
         self.strip_calls += 1
         return utils.html_to_text(html)
 
