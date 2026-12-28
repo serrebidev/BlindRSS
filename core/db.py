@@ -2610,6 +2610,25 @@ def set_category_parent(title, parent_title):
             parent_id = row[0] if row else None
         else:
             parent_id = None
+        if parent_id is not None:
+            c.execute("SELECT id FROM categories WHERE title = ?", (title,))
+            row = c.fetchone()
+            own_id = row[0] if row else None
+            if own_id is not None:
+                # Refuse to create a cycle: walking up from the new parent
+                # must never reach this category. get_subcategory_titles
+                # traverses this chain, so a cycle would hang it forever.
+                # The walk itself is visited-set guarded in case the stored
+                # chain already contains a loop.
+                seen = set()
+                walk_id = parent_id
+                while walk_id is not None and walk_id not in seen:
+                    if walk_id == own_id:
+                        return False
+                    seen.add(walk_id)
+                    c.execute("SELECT parent_id FROM categories WHERE id = ?", (walk_id,))
+                    prow = c.fetchone()
+                    walk_id = prow[0] if prow else None
         c.execute("UPDATE categories SET parent_id = ? WHERE title = ?", (parent_id, title))
         conn.commit()
         return c.rowcount > 0
@@ -2640,14 +2659,20 @@ def get_subcategory_titles(category_title):
         cat_id = title_to_id.get(category_title)
         if not cat_id:
             return result
+        # Expand each category at most once: a cycle in the stored parent
+        # chain (legacy data, manual DB edits) must not loop forever.
+        seen = {cat_id}
         stack = [cat_id]
         while stack:
             pid = stack.pop()
             for child_title in children_of.get(pid, []):
-                result.append(child_title)
                 child_id = title_to_id.get(child_title)
                 if child_id:
+                    if child_id in seen:
+                        continue
+                    seen.add(child_id)
                     stack.append(child_id)
+                result.append(child_title)
         return result
     except Exception as e:
         log.error(f"Error getting subcategory titles: {e}")

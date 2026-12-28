@@ -135,6 +135,45 @@ def test_get_subcategory_titles_nonexistent_category():
             _restore_db(orig)
 
 
+def test_set_category_parent_rejects_cycle():
+    with tempfile.TemporaryDirectory() as tmp:
+        orig = _setup_db(tmp)
+        try:
+            db_mod.sync_categories(["A", "B", "C"])
+            assert db_mod.set_category_parent("B", "A") is True
+            assert db_mod.set_category_parent("C", "B") is True
+            # Closing the loop (A under C) or self-parenting must be refused:
+            # the traversal in get_subcategory_titles would never terminate.
+            assert db_mod.set_category_parent("A", "C") is False
+            assert db_mod.set_category_parent("A", "A") is False
+            hierarchy = db_mod.get_category_hierarchy()
+            assert hierarchy.get("A") is None
+            assert set(db_mod.get_subcategory_titles("A")) == {"B", "C"}
+        finally:
+            _restore_db(orig)
+
+
+def test_get_subcategory_titles_survives_stored_cycle():
+    # A cycle written before the guard existed (or by manual DB edits) must
+    # not hang the traversal: each category is expanded at most once.
+    with tempfile.TemporaryDirectory() as tmp:
+        orig = _setup_db(tmp)
+        try:
+            db_mod.sync_categories(["A", "B"])
+            conn = db_mod.get_connection()
+            try:
+                c = conn.cursor()
+                c.execute("UPDATE categories SET parent_id = (SELECT id FROM categories WHERE title = 'B') WHERE title = 'A'")
+                c.execute("UPDATE categories SET parent_id = (SELECT id FROM categories WHERE title = 'A') WHERE title = 'B'")
+                conn.commit()
+            finally:
+                conn.close()
+            subs = db_mod.get_subcategory_titles("A")
+            assert subs == ["B"]
+        finally:
+            _restore_db(orig)
+
+
 # ── Local provider tests ─────────────────────────────────────────────────
 
 
