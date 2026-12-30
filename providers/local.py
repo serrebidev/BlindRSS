@@ -208,10 +208,6 @@ def _visible_text(html: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
 
 
-def _visible_text_len(html: str) -> int:
-    return len(_visible_text(html))
-
-
 # Photo-credit / caption markers. A feed's ``content`` sometimes carries only an image caption
 # (e.g. Bloomberg ships "Photographer: ...Bloomberg" or "Photo credit should read ...Getty Images"
 # as the content while the real lede is in ``summary``). Captions are short, so we only treat a
@@ -223,8 +219,7 @@ _PHOTO_CAPTION_MARKER_RE = re.compile(
 _PHOTO_CAPTION_MAX_LEN = 400
 
 
-def _looks_like_photo_caption(text: str) -> bool:
-    visible = _visible_text(text)
+def _looks_like_photo_caption(visible: str) -> bool:
     if not visible or len(visible) > _PHOTO_CAPTION_MAX_LEN:
         return False
     return bool(_PHOTO_CAPTION_MARKER_RE.search(visible))
@@ -255,10 +250,15 @@ def _entry_content(entry) -> str:
         if text:
             candidates.append(text)
 
-    if not candidates:
-        return ""
-    non_caption = [c for c in candidates if not _looks_like_photo_caption(c)]
-    return max(non_caption or candidates, key=_visible_text_len)
+    # feedparser returns one body under several of these names. Measuring its
+    # visible text is the most expensive step per entry, so measure each
+    # different text once, and none when there is nothing to choose from.
+    candidates = list(dict.fromkeys(candidates))
+    if len(candidates) < 2:
+        return candidates[0] if candidates else ""
+    visible = {c: _visible_text(c) for c in candidates}
+    non_caption = [c for c in candidates if not _looks_like_photo_caption(visible[c])]
+    return max(non_caption or candidates, key=lambda c: len(visible[c]))
 
 
 def _entry_description(entry) -> str:
@@ -3888,10 +3888,12 @@ class LocalProvider(RSSProvider):
                 # these entries can be updated/inserted by this refresh.
                 candidate_base_ids = []
                 candidate_base_id_set = set()
+                entry_contents = []
                 for entry in d.entries:
                     if self._refresh_cancelled(cancel_event):
                         return
                     content = _entry_content(entry)
+                    entry_contents.append(content)
                     base_id = _entry_base_id(entry, feed_id, feed_url, content)
                     if base_id and base_id not in candidate_base_id_set:
                         candidate_base_id_set.add(base_id)
@@ -3949,11 +3951,10 @@ class LocalProvider(RSSProvider):
                 # enrichment) for the duration of a feed's save.
                 prepared_entries = []
                 sky_gated_resolutions = 0
-                for entry in d.entries:
+                for entry, content in zip(d.entries, entry_contents, strict=True):
                     if self._refresh_cancelled(cancel_event):
                         return
 
-                    content = _entry_content(entry)
                     description = _entry_description(entry)
                     tags = _entry_tags(entry)
                     base_id = _entry_base_id(entry, feed_id, feed_url, content)
