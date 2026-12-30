@@ -1355,6 +1355,19 @@ def _browser_fallback_response_qualifies(resp) -> bool:
     return browser_feed_mod._looks_like_challenge_page(body)
 
 
+def _is_youtube_feed_url(url: str) -> bool:
+    host = (urlsplit(str(url or "")).hostname or "").lower()
+    return host == "youtube.com" or host.endswith(".youtube.com")
+
+
+def _youtube_turns_all_feeds_away(feed_url: str, error: Exception) -> bool:
+    """True for an outage or a rate limit, which YouTube answers to all feeds alike.
+
+    A retry or a yt-dlp listing for each channel would send YouTube many more
+    requests just then, so the feed waits for the next refresh instead."""
+    return _http_status_from_error(error) in (429, 503) and _is_youtube_feed_url(feed_url)
+
+
 def _browser_fallback_error_qualifies(error: Exception) -> bool:
     """True when a terminal refresh failure looks like bot protection rather
     than a dead feed (see _browser_fallback_response_qualifies)."""
@@ -2262,6 +2275,11 @@ class LocalProvider(RSSProvider):
             # several hundred feeds the unconditional escalation more than
             # doubled total refresh time (issue #79 follow-up).
             if error is not None:
+                # YouTube shows the browser the same error. Each channel takes up
+                # to 25 s there, one after the other: during an outage a refresh
+                # with many channels was still running after 27 minutes.
+                if _is_youtube_feed_url(feed_url):
+                    return None
                 if not _browser_fallback_error_qualifies(error):
                     return None
             elif response is not None and not _browser_fallback_response_qualifies(response):
@@ -3444,6 +3462,8 @@ class LocalProvider(RSSProvider):
                             and not impersonate_now
                             and attempt < attempts_total
                             and _response_looks_blocked(resp)
+                            # Not for YouTube's rate limit, see _youtube_turns_all_feeds_away.
+                            and not (resp.status_code == 429 and _is_youtube_feed_url(feed_url))
                             and time.monotonic() < attempt_deadline
                         ):
                             do_impersonation_next = True
@@ -3535,6 +3555,8 @@ class LocalProvider(RSSProvider):
                         status = "error"
                         error_msg = _format_refresh_error(e)
                         failure_cooldown_seconds = _failure_cooldown_seconds_for_error(e)
+                        if _youtube_turns_all_feeds_away(feed_url, e):
+                            raise
                         retry_allowed = attempt <= configured_retries
                         fast_transport_retry = False
                         if (
