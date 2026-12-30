@@ -4,6 +4,19 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.12.3 - 2026-12-30
+
+- Merge pull request 'fix: stop a feed refresh from holding up NVDA's speech' (#83) from HubertMeyer/BlindRSS:fix/nvda-speech-during-refresh into main.
+- Merge pull request 'fix: keep the original titles of YouTube channel videos' (#82) from HubertMeyer/BlindRSS:fix/youtube-original-titles into main.
+- Merge pull request 'fix: don't hold up the refresh when YouTube answers 503' (#81) from HubertMeyer/BlindRSS:fix/youtube-503-refresh into main.
+- Merge pull request 'fix: stop garbling descriptions of UTF-8 feeds sent as text/xml' (#80) from HubertMeyer/BlindRSS:fix/feed-description-encoding into main.
+- Stop a feed refresh from holding up NVDA's speech.
+- Keep the original titles of YouTube channel videos.
+- Don't hold up the refresh when YouTube answers 503.
+- Stop garbling descriptions of UTF-8 feeds sent as text/xml.
+- Merge pull request 'perf: convert each feed entry's text once per refresh' (#79) from HubertMeyer/BlindRSS:perf/entry-content-once into main.
+- Convert each feed entry's text once per refresh.
+
 ## v2.12.2 - 2026-12-28
 
 - Keep pytest inside 9.1.x so requirements resolve with SeleniumBase.
