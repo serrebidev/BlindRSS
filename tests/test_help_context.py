@@ -330,7 +330,7 @@ def test_unmapped_menu_title_is_ignored(wx_app):
 
 
 # --------------------------------------------------------------------------
-# The global F1 filter
+# The application-wide F1
 # --------------------------------------------------------------------------
 
 class _FakeFrame:
@@ -339,7 +339,7 @@ class _FakeFrame:
 
 
 @pytest.fixture
-def filter_calls(monkeypatch):
+def help_calls(monkeypatch):
     """Record show_context_help() calls instead of opening a window."""
     calls = []
 
@@ -360,55 +360,46 @@ def _key_event(keycode, *, ctrl=False, shift=False, alt=False):
     return event
 
 
-def test_filter_handles_f1(wx_app, filter_calls):
-    handler = help_context.HelpKeyFilter(_FakeFrame())
-    result = handler.FilterEvent(_key_event(wx.WXK_F1))
-    assert result == wx.EventFilter.Event_Processed
-    assert len(filter_calls) == 1
+def test_f1_opens_help(wx_app, help_calls):
+    assert help_context.HelpKeys(_FakeFrame()).handle(_key_event(wx.WXK_F1))
+    assert len(help_calls) == 1
 
 
-def test_filter_ignores_other_keys(wx_app, filter_calls):
-    handler = help_context.HelpKeyFilter(_FakeFrame())
-    assert handler.FilterEvent(_key_event(ord("A"))) == wx.EventFilter.Event_Skip
-    assert handler.FilterEvent(_key_event(ord("P"), ctrl=True)) == wx.EventFilter.Event_Skip
-    assert handler.FilterEvent(_key_event(wx.WXK_F1, shift=True)) == wx.EventFilter.Event_Skip
-    assert filter_calls == []
+def test_other_keys_do_not_open_help(wx_app, help_calls):
+    keys = help_context.HelpKeys(_FakeFrame())
+    assert not keys.handle(_key_event(ord("A")))
+    assert not keys.handle(_key_event(ord("P"), ctrl=True))
+    assert not keys.handle(_key_event(wx.WXK_F1, shift=True))
+    assert help_calls == []
 
 
-def test_filter_honours_a_remapped_user_guide_binding(wx_app, filter_calls):
-    handler = help_context.HelpKeyFilter(_FakeFrame({"Ctrl+Shift+H": "help.user_guide"}))
-    assert handler.FilterEvent(
-        _key_event(ord("H"), ctrl=True, shift=True)
-    ) == wx.EventFilter.Event_Processed
+def test_help_honours_a_remapped_user_guide_binding(wx_app, help_calls):
+    keys = help_context.HelpKeys(_FakeFrame({"Ctrl+Shift+H": "help.user_guide"}))
+    assert keys.handle(_key_event(ord("H"), ctrl=True, shift=True))
     # F1 is no longer claimed by any command, so it still opens help.
-    assert handler.FilterEvent(_key_event(wx.WXK_F1)) == wx.EventFilter.Event_Processed
-    assert len(filter_calls) == 2
+    assert keys.handle(_key_event(wx.WXK_F1))
+    assert len(help_calls) == 2
 
 
-def test_filter_yields_f1_to_another_command(wx_app, filter_calls):
+def test_help_yields_f1_to_another_command(wx_app, help_calls):
     """A user who binds F1 elsewhere gets their command, not the guide."""
-    handler = help_context.HelpKeyFilter(_FakeFrame({"F1": "feeds.refresh_all"}))
-    assert handler.FilterEvent(_key_event(wx.WXK_F1)) == wx.EventFilter.Event_Skip
-    assert filter_calls == []
+    keys = help_context.HelpKeys(_FakeFrame({"F1": "feeds.refresh_all"}))
+    assert not keys.handle(_key_event(wx.WXK_F1))
+    assert help_calls == []
 
 
-def test_filter_passes_a_highlighted_menu_item_through(wx_app, filter_calls):
+def test_help_event_passes_a_highlighted_menu_item_through(wx_app, help_calls):
     menu = wx.Menu()
     item = menu.Append(wx.ID_ANY, "Import OPML...")
     help_context.register_menu_command(item, "feeds.import_opml")
 
-    handler = help_context.HelpKeyFilter(_FakeFrame())
-    event = wx.HelpEvent(wx.wxEVT_HELP, item.GetId())
-    assert handler.FilterEvent(event) == wx.EventFilter.Event_Processed
-    assert filter_calls[0]["menu_id"] == item.GetId()
+    help_context.HelpKeys(_FakeFrame()).on_help(wx.HelpEvent(wx.wxEVT_HELP, item.GetId()))
+    assert help_calls[0]["menu_id"] == item.GetId()
 
 
-def test_filter_drops_a_help_event_id_that_is_not_a_menu_item(wx_app, filter_calls):
-    handler = help_context.HelpKeyFilter(_FakeFrame())
-    assert handler.FilterEvent(
-        wx.HelpEvent(wx.wxEVT_HELP, -31337)
-    ) == wx.EventFilter.Event_Processed
-    assert filter_calls[0]["menu_id"] is None
+def test_help_event_drops_an_id_that_is_not_a_menu_item(wx_app, help_calls):
+    help_context.HelpKeys(_FakeFrame()).on_help(wx.HelpEvent(wx.wxEVT_HELP, -31337))
+    assert help_calls[0]["menu_id"] is None
 
 
 def test_show_context_help_is_debounced(wx_app, monkeypatch):
@@ -437,7 +428,7 @@ def test_menu_id_arrives_unsigned_from_wm_help(wx_app):
 # The shortcut capture dialog must still be able to record F1
 # --------------------------------------------------------------------------
 
-def test_shortcut_capture_dialog_keeps_f1(wx_app, filter_calls, monkeypatch):
+def test_shortcut_capture_dialog_keeps_f1(wx_app, help_calls, monkeypatch):
     class ShortcutCaptureDialog(wx.Dialog):
         pass
 
@@ -446,9 +437,8 @@ def test_shortcut_capture_dialog_keeps_f1(wx_app, filter_calls, monkeypatch):
         ctrl = wx.TextCtrl(dialog)
         assert help_context.is_capturing_keys(ctrl)
         monkeypatch.setattr(help_context, "_focused_window", lambda: ctrl)
-        handler = help_context.HelpKeyFilter(_FakeFrame())
-        assert handler.FilterEvent(_key_event(wx.WXK_F1)) == wx.EventFilter.Event_Skip
-        assert filter_calls == []
+        assert not help_context.HelpKeys(_FakeFrame()).handle(_key_event(wx.WXK_F1))
+        assert help_calls == []
     finally:
         dialog.Destroy()
 

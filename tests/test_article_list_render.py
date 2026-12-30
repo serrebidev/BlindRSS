@@ -12,13 +12,17 @@ tests/test_mainframe_issue22_shortcuts.py).
 """
 
 import os
+import sqlite3
 import sys
+import time
 from types import SimpleNamespace
+
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import gui.mainframe as mainframe
-from core import article_columns
+from core import article_columns, db, playback_state
 from gui.mainframe import (
     ARTICLE_COL_TITLE,
     ARTICLE_COL_AUTHOR,
@@ -50,6 +54,7 @@ class _FakeListCtrl:
     def __init__(self):
         self.rows = []  # list of {col_index: value}
         self.freeze_depth = 0
+        self.thaws = 0  # each repaints the whole list
         self.delete_all_calls = 0
         self.focused = -1
         self.selected = -1
@@ -124,11 +129,15 @@ class _FakeListCtrl:
     def EnsureVisible(self, index):
         self.ensure_visible_calls = getattr(self, "ensure_visible_calls", []) + [index]
 
+    def GetHandle(self):
+        return 0
+
     def Freeze(self):
         self.freeze_depth += 1
 
     def Thaw(self):
         self.freeze_depth -= 1
+        self.thaws += 1
 
     # Test convenience.
     def col(self, index, col):
@@ -148,6 +157,7 @@ class _RenderHost:
     _render_batch_delay_ms = mainframe.MainFrame._render_batch_delay_ms
     _reassert_load_more_placeholder_last = mainframe.MainFrame._reassert_load_more_placeholder_last
     _defer_restore_during_render = mainframe.MainFrame._defer_restore_during_render
+    _article_render_done = mainframe.MainFrame._article_render_done
     _article_description_preview = mainframe.MainFrame._article_description_preview
     _get_display_title = mainframe.MainFrame._get_display_title
     _add_loading_more_placeholder = mainframe.MainFrame._add_loading_more_placeholder
@@ -181,6 +191,10 @@ class _RenderHost:
         self._render_first_chunk = first_chunk
         self._render_batch_size = batch_size
         self._article_render_inflight = False
+        self._after_article_render = []
+        self._cursor_lost = False
+        self._render_slice_s = float("inf")
+        self._feed_column_overrides = {}
         self._refresh_ui_batch_active = False
         self._loading_more_placeholder = False
         self._load_more_label = "Load more items (Enter)"
@@ -188,6 +202,11 @@ class _RenderHost:
         # Spy: count builder calls per article id so memoization is observable.
         self.desc_text_calls = {}
         self.focus_window = None  # the window with keyboard focus
+        self._last_key_at = 0.0
+
+    def _queue_render_batch(self, *batch):
+        # The app waits with a wx.Timer. Here the test drains the queue itself.
+        mainframe.wx.CallLater(self._render_batch_delay_ms(), self._render_articles_batch, *batch)
 
     def _get_focused_window(self):
         return self.focus_window
@@ -287,6 +306,155 @@ def test_chunked_render_produces_one_row_per_article_in_order(monkeypatch):
         assert host.list_ctrl.col(i, ARTICLE_COL_FEED) == "My Feed"
         assert host.list_ctrl.col(i, ARTICLE_COL_DESCRIPTION) == a._desc_preview_240
         assert host.list_ctrl.col(i, ARTICLE_COL_STATUS) == ("Read" if a.is_read else "Unread")
+
+
+def test_slow_rows_are_spread_over_more_callbacks(monkeypatch):
+    # While feeds refresh, one row can take longer than the whole time slice.
+    # Keys and NVDA must get a turn after each, and no row may go missing.
+    captured = _install_capturing_call_after(monkeypatch)
+    host = _RenderHost(first_chunk=3, batch_size=3)
+    host._render_slice_s = 0.0
+    articles = [_make_article(i) for i in range(5)]
+
+    host._render_articles_list(articles)
+    host._add_loading_more_placeholder()
+    assert host.list_ctrl.titles() == ["Title 0", host._load_more_label]
+    assert host._article_render_inflight is True
+
+    callback, args, kwargs = captured.pop(0)
+    callback(*args, **kwargs)
+    assert host.list_ctrl.titles() == ["Title 0", "Title 1", host._load_more_label]
+
+    _drain(captured)
+    assert host.list_ctrl.titles() == [*(a.title for a in articles), host._load_more_label]
+    assert host._article_render_inflight is False
+    assert host.list_ctrl.freeze_depth == 0
+
+
+def test_a_batch_waits_at_most_twice_until_nvda_has_read_the_row(monkeypatch):
+    _install_capturing_call_after(monkeypatch)
+    host = _RenderHost(first_chunk=2, batch_size=2)
+    host._queue_render_batch = mainframe.MainFrame._queue_render_batch.__get__(host)
+    pauses = []
+    host._render_timer = SimpleNamespace(StartOnce=pauses.append)
+    host._ms_to_next_step = lambda: 250  # the user moves on all the time
+    articles = [_make_article(i) for i in range(5)]
+
+    host._render_articles_list(articles)
+    mainframe.MainFrame._on_render_timer(host, None)
+    mainframe.MainFrame._on_render_timer(host, None)
+    assert host.list_ctrl.titles() == ["Title 0", "Title 1"]
+    assert pauses == [1, 250, 250]
+
+    # Without the rest the list would soon end.
+    mainframe.MainFrame._on_render_timer(host, None)
+    assert host.list_ctrl.titles() == [f"Title {i}" for i in range(4)]
+    mainframe.MainFrame._on_render_timer(host, None)
+    assert pauses == [1, 250, 250, 1, 250]
+
+
+def test_a_batch_that_did_not_wait_is_the_one_step_after_the_key(monkeypatch):
+    # Otherwise a step of the refresh could follow it before the next key.
+    _install_capturing_call_after(monkeypatch)
+    host = _RenderHost(first_chunk=2, batch_size=2)
+    host._queue_render_batch = mainframe.MainFrame._queue_render_batch.__get__(host)
+    host._ms_to_next_step = mainframe.MainFrame._ms_to_next_step.__get__(host)
+    host._render_timer = SimpleNamespace(StartOnce=lambda _ms: None)
+    monkeypatch.setattr(mainframe.time, "perf_counter", lambda: 100.3)
+
+    host._render_articles_list([_make_article(i) for i in range(5)])
+    host._last_key_at, host._stepped_after, host._render_waits = 100.2, None, 2
+    mainframe.MainFrame._on_render_timer(host, None)
+    assert host.list_ctrl.GetItemCount() == 4
+    monkeypatch.setattr(mainframe.time, "perf_counter", lambda: 100.5)
+    assert host._ms_to_next_step() == 200
+
+
+def test_a_rebuilt_list_does_not_wait_for_a_user_without_a_cursor(monkeypatch):
+    # It comes back after the last row. Each key would hold that back, and lead
+    # the user further away from the article.
+    _install_capturing_call_after(monkeypatch)
+    host = _RenderHost(first_chunk=2, batch_size=2)
+    host._queue_render_batch = mainframe.MainFrame._queue_render_batch.__get__(host)
+    pauses = []
+    host._render_timer = SimpleNamespace(StartOnce=pauses.append)
+    host._ms_to_next_step = lambda: 250  # the user moves on all the time
+
+    host._render_articles_list([_make_article(i) for i in range(5)])
+    host._defer_restore_during_render(lambda: None, cursor=False)  # a merge
+    mainframe.MainFrame._restore_list_view(host, None, None)  # the user was not in the list
+    mainframe.MainFrame._on_render_timer(host, None)
+    assert pauses == [1, 250]
+
+    mainframe.MainFrame._restore_list_view(host, "article", None)
+    mainframe.MainFrame._on_render_timer(host, None)
+    mainframe.MainFrame._on_render_timer(host, None)
+    assert host.list_ctrl.GetItemCount() == 5
+    assert pauses == [1, 250, 1]
+    assert host._cursor_lost is False
+
+
+def test_one_step_per_key_and_the_others_when_the_user_pauses(monkeypatch):
+    # A key every 450 ms must not hold back counts and new articles for good, and
+    # no step may fall between the key and the end of NVDA's questions.
+    now = [100.0]
+    monkeypatch.setattr(mainframe.time, "perf_counter", lambda: now[0])
+    host = SimpleNamespace(_last_key_at=100.0, _stepped_after=None)
+
+    def wait():
+        return mainframe.MainFrame._ms_to_next_step(host)
+
+    for _key in range(2):
+        host._last_key_at = now[0]
+        assert wait() == pytest.approx(250, abs=1)
+        now[0] += 0.2501
+        assert wait() == 0
+        assert wait() == pytest.approx(250, abs=1)
+        now[0] += 0.2
+    now[0] += 0.1
+    assert wait() == wait() == 0
+
+
+def test_all_batches_wait_on_one_timer(monkeypatch):
+    # wx cleans up after every CallLater with a CallAfter. While feeds refresh,
+    # that alone outlasted the pause, and NVDA got no answer until the end.
+    captured = _install_capturing_call_after(monkeypatch)
+    host = _RenderHost(first_chunk=2, batch_size=2)
+    host._queue_render_batch = mainframe.MainFrame._queue_render_batch.__get__(host)
+    pauses = []
+    host._render_timer = SimpleNamespace(StartOnce=pauses.append)
+    host._ms_to_next_step = lambda: 0
+    articles = [_make_article(i) for i in range(5)]
+
+    host._render_articles_list(articles)
+    mainframe.MainFrame._on_render_timer(host, None)
+    mainframe.MainFrame._on_render_timer(host, None)
+
+    assert host.list_ctrl.titles() == [a.title for a in articles]
+    assert host._article_render_inflight is False
+    assert pauses == [1, 1]
+    assert captured == []
+    # Nor may a batch use up its pause by repainting the rows that are there.
+    assert host.list_ctrl.thaws == 1
+
+
+def test_no_rows_are_added_while_a_step_in_the_feed_tree_is_pending(monkeypatch):
+    # NVDA is reading the new tree item then, and its commit drops this render.
+    captured = _install_capturing_call_after(monkeypatch)
+    host = _RenderHost(first_chunk=2, batch_size=2)
+    articles = [_make_article(i) for i in range(5)]
+    host._render_articles_list(articles)
+
+    host._tree_pending_feed_id = "feed-2"
+    callback, args, kwargs = captured.pop(0)
+    callback(*args, **kwargs)
+    assert host.list_ctrl.GetItemCount() == 2
+
+    # The user went back to the first view: its render goes on.
+    host._tree_pending_feed_id = None
+    _drain(captured)
+    assert host.list_ctrl.titles() == [a.title for a in articles]
+    assert host._article_render_inflight is False
 
 
 def test_superseded_generation_stops_stale_batches(monkeypatch):
@@ -397,17 +565,20 @@ def test_refresh_batch_uses_longer_gaps_between_native_render_chunks():
     assert host._render_batch_delay_ms() == 15
 
 
-def test_render_batches_slow_down_while_the_feed_tree_has_focus():
+def test_render_batches_slow_down_while_the_feed_tree_has_focus(monkeypatch):
     # Arrowing through the tree: each step's render is cancelled by the next
     # step, so its batches must leave NVDA room to speak the tree item.
     host = _RenderHost()
-    host.tree = object()
-    host.focus_window = host.tree
-    host._get_focused_window = lambda: host.focus_window
+    host.tree = host.focus_window = object()
 
     assert host._render_batch_delay_ms() == 60
     host._refresh_ui_batch_active = True
     assert host._render_batch_delay_ms() == 60
+
+    # During a refresh a batch would hold up the next step: none in the second after a key.
+    monkeypatch.setattr(mainframe.time, "perf_counter", lambda: 100.25)
+    host._last_key_at = 100.0
+    assert host._render_batch_delay_ms() == 750
 
     host.focus_window = host.list_ctrl
     assert host._render_batch_delay_ms() == 15
@@ -445,6 +616,13 @@ def test_incremental_plan_rejects_middle_removal():
 
 class _MergeHost(_RenderHost):
     _quick_merge_articles = mainframe.MainFrame._quick_merge_articles
+    _merge_article_rows = mainframe.MainFrame._merge_article_rows
+    _on_merge_timer = mainframe.MainFrame._on_merge_timer
+    _ms_to_next_step = mainframe.MainFrame._ms_to_next_step
+    _rows_held = False
+    _last_key_at = 0.0
+    _stepped_after = None
+    _refresh_step_pause_ms = 60
     _plan_incremental_list_update = mainframe.MainFrame._plan_incremental_list_update
     _set_base_articles = mainframe.MainFrame._set_base_articles
     _capture_top_article_for_restore = mainframe.MainFrame._capture_top_article_for_restore
@@ -459,6 +637,9 @@ class _MergeHost(_RenderHost):
         self._base_view_id = "all"
         self._updating_list = False
         self._state = {"paged_offset": 4, "total": 10}
+        self._removed_since_request = set()
+        self.merge_pauses = []
+        self._merge_timer = SimpleNamespace(StartOnce=self.merge_pauses.append)
 
     def _article_cache_id(self, article):
         return article.cache_id
@@ -511,6 +692,214 @@ def test_quick_merge_updates_capped_page_without_full_native_rebuild():
     assert host.list_ctrl.selected == 2
 
 
+def _host_with_new_articles(monkeypatch, *, old_count=4, new_count=3):
+    """A rendered _MergeHost, and a page with new articles between the old ones."""
+    captured = _install_capturing_call_after(monkeypatch)
+    host = _MergeHost()
+    host.article_page_size = old_count
+    host._state = {"paged_offset": old_count, "total": 100}
+    old = [_make_article(i) for i in range(old_count)]
+    fresh = [_make_article(100 + i) for i in range(new_count)]
+    for i, article in enumerate(old):
+        article.timestamp = 100 - 2 * i
+    for i, article in enumerate(fresh):
+        article.timestamp = 101 - 2 * i  # one above each old article
+    host._base_articles = list(old)
+    host.current_articles = list(old)
+    host._render_articles_list(host.current_articles)
+    host._add_loading_more_placeholder()
+    _drain(captured)
+    page = sorted([*old, *fresh], key=lambda a: a.timestamp, reverse=True)[:old_count]
+    host.list_ctrl.delete_all_calls = 0
+    host._render_slice_s = 0.0  # from here on, one row takes longer than a slice
+    return captured, host, page
+
+
+def _assert_rows_match_the_view(host):
+    titles = host.list_ctrl.titles()
+    assert titles == [*(a.title for a in host.current_articles), host._load_more_label]
+    # The view itself knows no article without a row, so whatever happens before
+    # the next step, that article still counts as new.
+    ids = {a.cache_id for a in host.current_articles}
+    assert {a.cache_id for a in host._base_articles} <= ids
+    assert host._state["id_set"] <= ids
+
+
+def test_many_new_articles_are_merged_in_steps(monkeypatch):
+    # A refresh after a long break can bring dozens of articles into the open view.
+    # In one callback their rows held back keys and speech while feeds refreshed.
+    _captured, host, page = _host_with_new_articles(monkeypatch)
+
+    host._quick_merge_articles(page, 1, "all")
+    steps = 1
+    while host.merge_pauses:
+        assert host.merge_pauses == [60]
+        host.merge_pauses.clear()
+        _assert_rows_match_the_view(host)
+        assert len(host.current_articles) == 4
+        host._on_merge_timer(None)
+        steps += 1
+
+    assert steps == 2  # one per new article on the page
+    _assert_rows_match_the_view(host)
+    assert host.current_articles == page
+    assert host._base_articles == page
+    assert host.list_ctrl.delete_all_calls == 0
+
+
+def test_the_article_under_the_cursor_stays_there_during_a_merge_in_steps(monkeypatch):
+    _captured, host, page = _host_with_new_articles(monkeypatch)
+    host.focus_window = host.list_ctrl
+    host.list_ctrl.focused = host.list_ctrl.selected = 1
+    title = host.list_ctrl.titles()[1]
+    host.selected_article_id = host.current_articles[1].cache_id
+
+    host._quick_merge_articles(page, 1, "all")
+    while host.merge_pauses:
+        host.merge_pauses.clear()
+        assert host.list_ctrl.titles()[host.list_ctrl.focused] == title
+        host._on_merge_timer(None)
+
+    assert host.list_ctrl.titles()[host.list_ctrl.focused] == title
+    assert host.list_ctrl.selected == host.list_ctrl.focused
+
+
+def test_a_newer_request_ends_a_merge_in_steps(monkeypatch):
+    # That request fetches the same rows again.
+    _captured, host, page = _host_with_new_articles(monkeypatch)
+    host._quick_merge_articles(page, 1, "all")
+    assert host.merge_pauses
+    host.merge_pauses.clear()
+    before = host.list_ctrl.titles()
+
+    host.current_request_id = 2
+    host._on_merge_timer(None)
+
+    assert host.list_ctrl.titles() == before
+    assert host.merge_pauses == []
+
+
+def test_a_new_render_does_not_lose_the_rest_of_a_merge(monkeypatch):
+    # Changing the sort order between two steps renders the list again, without
+    # the articles that still wait.
+    captured, host, page = _host_with_new_articles(monkeypatch)
+    host._quick_merge_articles(page, 1, "all")
+    assert host.merge_pauses
+    host.merge_pauses.clear()
+
+    host._remove_loading_more_placeholder()
+    host._render_articles_list(host.current_articles)
+    host._add_loading_more_placeholder()
+    host._on_merge_timer(None)  # the timer ends before the render does
+    _drain(captured)
+    while host.merge_pauses:
+        host.merge_pauses.clear()
+        host._on_merge_timer(None)
+
+    _assert_rows_match_the_view(host)
+    assert host.current_articles == page
+
+
+@pytest.mark.parametrize("steps_before", [0, 1])
+def test_a_merge_waits_while_the_user_has_just_moved(monkeypatch, steps_before):
+    # NVDA is reading the article the user came to.
+    _captured, host, page = _host_with_new_articles(monkeypatch)
+    host._next_merge = (page, 1, "all")
+    for _step in range(steps_before):
+        host._on_merge_timer(None)
+    before = host.list_ctrl.titles()
+    host.merge_pauses.clear()
+
+    host._last_key_at = time.perf_counter()
+    host._on_merge_timer(None)
+    assert host.list_ctrl.titles() == before
+    (wait_ms,) = host.merge_pauses
+    assert 200 < wait_ms <= 250
+
+    host._last_key_at -= 0.5
+    for _step in range(2 - steps_before):
+        host._on_merge_timer(None)
+    _assert_rows_match_the_view(host)
+    assert host.current_articles == page
+
+
+def test_no_row_moves_while_the_article_menu_is_open(monkeypatch):
+    # wx also runs timers and posted calls there, and the command that follows
+    # knows only row numbers.
+    _captured, host, page = _host_with_new_articles(monkeypatch)
+    before = host.list_ctrl.titles()
+    host._rows_held = True
+    host._quick_merge_articles(page, 1, "all")
+    host._on_merge_timer(None)
+    assert host.list_ctrl.titles() == before
+    assert host.merge_pauses == [250, 250]
+
+    host._rows_held = False
+    host._on_merge_timer(None)
+    host._on_merge_timer(None)
+    _assert_rows_match_the_view(host)
+    assert host.current_articles == page
+
+
+def test_no_new_page_is_fetched_while_articles_still_wait():
+    # That page may no longer reach the articles that wait for their row.
+    calls = []
+    host = SimpleNamespace(
+        tree=SimpleNamespace(GetSelection=lambda: object()),
+        _get_feed_id_from_tree_item=lambda _item: "all",
+        _wrap_view_id_with_filter=lambda view: view,
+        _is_search_active=lambda: False,
+        _base_view_id="all",
+        _base_articles=[object()],
+        current_feed_id="all",
+        current_articles=[object()],
+        _merge_timer=SimpleNamespace(IsRunning=lambda: True),
+        _request_article_reload=lambda: calls.append("later"),
+        _begin_articles_load=lambda *_args, **_kwargs: calls.append("now"),
+    )
+    reload = mainframe.MainFrame._reload_selected_articles
+    reload(host)
+    host._merge_timer = SimpleNamespace(IsRunning=lambda: False)
+    reload(host)
+    assert calls == ["later", "now"]
+
+
+def test_an_article_deleted_between_two_steps_does_not_come_back(monkeypatch):
+    # The page was read before the user deleted it.
+    _captured, host, page = _host_with_new_articles(monkeypatch)
+    host._quick_merge_articles(page, 1, "all")
+    assert host.merge_pauses
+    host.merge_pauses.clear()
+
+    deleted = host.current_articles[1]
+    assert deleted in page
+    mainframe.MainFrame._remove_article_from_current_list(host, 1)
+    host._on_merge_timer(None)
+
+    _assert_rows_match_the_view(host)
+    assert host.current_articles == [a for a in page if a is not deleted]
+
+
+@pytest.mark.parametrize("only_one", [False, True])
+def test_a_page_read_before_a_deletion_does_not_bring_the_article_back(monkeypatch, only_one):
+    # A deletion waits for the writes of a refresh, so a page is often read first.
+    _captured, host, page = _host_with_new_articles(monkeypatch)
+    if only_one:
+        host.current_articles = host.current_articles[:1]
+        host._base_articles = list(host.current_articles)
+        host.list_ctrl.rows = host.list_ctrl.rows[:1]
+    old_page = list(host.current_articles)
+    deleted = old_page[0]
+    host._populate_articles = lambda articles, *_args: pytest.fail(f"back again: {articles}")
+
+    mainframe.MainFrame._remove_article_from_current_list(host, 0)
+    host._quick_merge_articles(old_page, 1, "all")
+
+    assert deleted not in host.current_articles
+    assert deleted not in host._base_articles
+    assert deleted.title not in host.list_ctrl.titles()
+
+
 def _merge_host_mid_render(monkeypatch):
     """A _MergeHost whose 4-row page is still being appended in batches."""
     captured = _install_capturing_call_after(monkeypatch)
@@ -541,6 +930,9 @@ def test_quick_merge_waits_for_inflight_render_instead_of_restarting_it(monkeypa
 
     assert host.list_ctrl.delete_all_calls == 0
     assert host.list_ctrl.titles() == [old[0].title, host._load_more_label]
+    # Only the next batch is queued. A merge that polls fills the pauses
+    # between the batches, in which keys and NVDA get their turn.
+    assert len(captured) == 1
 
     _drain(captured)
 
@@ -821,6 +1213,108 @@ def test_render_applies_per_feed_override_and_reverts_for_mixed_views(monkeypatc
     host._render_articles_list([_make_article(1)])
     _drain(captured)
     assert "Media" in host.list_ctrl.columns
+
+
+def test_render_does_not_open_the_database(monkeypatch, tmp_path):
+    """Opening it on the UI thread took hundreds of milliseconds while feeds refresh."""
+    captured = _install_capturing_call_after(monkeypatch)
+    monkeypatch.setattr(db, "DB_FILE", str(tmp_path / "rss.db"))
+    db.init_db()
+    playback_state.upsert_playback_state("article:article-0", 5_000, duration_ms=60_000)
+    connections = []
+    real_get_connection = db.get_connection
+
+    def counting_get_connection():
+        connections.append(1)
+        return real_get_connection()
+
+    monkeypatch.setattr(db, "get_connection", counting_get_connection)
+    monkeypatch.setattr(playback_state, "get_connection", counting_get_connection)
+
+    host = _RenderHost(first_chunk=10, batch_size=10, feed_map={"feed-1": _FakeFeed("My Feed")})
+    host._refresh_playback_states_cache = (
+        lambda: mainframe.MainFrame._refresh_playback_states_cache(host)
+    )
+    host.current_feed_id = "feed-1"
+    host._feed_column_override("feed-1")  # what the loader thread does for each view
+    host._render_articles_list([_make_article(0)])
+    assert host._playback_states_cache["article:article-0"].position_ms == 5_000
+    connections.clear()
+
+    host._render_articles_list([_make_article(0)])
+    _drain(captured)
+    assert connections == []
+
+    # A saved position still shows at the next render.
+    playback_state.upsert_playback_state("article:article-0", 9_000, duration_ms=60_000)
+    host._render_articles_list([_make_article(0)])
+    assert host._playback_states_cache["article:article-0"].position_ms == 9_000
+
+
+def test_feed_properties_change_the_columns_at_once(monkeypatch):
+    captured = _install_capturing_call_after(monkeypatch)
+    host = _RenderHost(first_chunk=10, batch_size=10, feed_map={"feed-1": _FakeFeed("My Feed")})
+    host.current_feed_id = "feed-1"
+    host.current_articles = [_make_article(0)]
+    settings = {}
+    monkeypatch.setattr(db, "get_feed_settings", lambda _feed_id, **_kwargs: settings)
+    host._render_articles_list(host.current_articles)
+    assert "Media" in host.list_ctrl.columns
+
+    # The dialog saves the feed's own layout and then calls this.
+    settings["columns"] = article_columns.set_visible(article_columns.default_layout(), "media", False)
+    mainframe.MainFrame._refresh_article_columns(host)
+    _drain(captured)
+    assert "Media" not in host.list_ctrl.columns
+    assert host.list_ctrl.titles() == ["Title 0"]
+
+
+def test_columns_of_a_feed_come_back_after_a_failed_read(monkeypatch, tmp_path):
+    monkeypatch.setattr(db, "DB_FILE", str(tmp_path / "rss.db"))
+    db.init_db()
+    conn = db.get_connection()
+    conn.execute("INSERT INTO feeds (id, url, title) VALUES ('feed-1', 'https://example.com', 'F')")
+    conn.commit()
+    conn.close()
+    own_layout = article_columns.set_visible(article_columns.default_layout(), "media", False)
+    db.set_feed_settings("feed-1", {"columns": own_layout})
+    host = _RenderHost(feed_map={"feed-1": _FakeFeed("My Feed")})
+
+    class _LockedDatabase:
+        def cursor(self):
+            raise sqlite3.OperationalError("database is locked")
+
+        def close(self):
+            pass
+
+    with monkeypatch.context() as locked:
+        locked.setattr(db, "get_connection", _LockedDatabase)
+        assert host._feed_column_override("feed-1") is None
+    assert host._feed_column_override("feed-1") == own_layout
+
+
+@pytest.mark.parametrize("ending", ["short view", "empty view", "view left"])
+def test_what_waits_for_a_render_runs_once_however_it_ends(monkeypatch, ending):
+    # Nothing polls for the end of a render, so every way out of it must release
+    # a waiting focus restore or merge.
+    captured = _install_capturing_call_after(monkeypatch)
+    host = _RenderHost(first_chunk=2, batch_size=2)
+    host._render_articles_list([_make_article(i) for i in range(5)])
+    ran = []
+    assert host._defer_restore_during_render(lambda: ran.append(1)) is True
+
+    if ending == "view left":  # _select_view clears the list without a render
+        host.current_feed_id = "feed-9"
+        host.list_ctrl.DeleteAllItems()
+    else:
+        host._render_articles_list([_make_article(9)] if ending == "short view" else [])
+    assert ran == []  # the caller still has to add its "Load more" row
+    _drain(captured)
+    assert ran == [1]
+
+    host._render_articles_list([_make_article(9)])
+    _drain(captured)
+    assert ran == [1]
 
 
 def test_repeat_render_does_not_rebuild_unchanged_columns(monkeypatch):

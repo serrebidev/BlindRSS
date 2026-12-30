@@ -14,10 +14,11 @@ F1 arrives by two different routes on Windows, and both are needed:
   to the application at all. wxMSW turns WM_HELP into a help event carrying the
   highlighted menu item's id, which is exactly what "F1 on Import OPML" needs.
 
-Both are caught with a ``wx.EventFilter`` (the same mechanism
-``GlobalMediaKeyFilter`` uses in main.py) rather than per-window bindings,
+Both are handled by the application object (``RSSApp.OnInit`` in main.py), which
+wx asks when no window has used an event, rather than by per-window bindings,
 because a per-window binding would have to be repeated on every dialog, panel,
-and control in the application and would silently miss the next one added.
+and control in the application and would silently miss the next one added. The
+main window and the player use the key themselves, through the shortcut registry.
 
 Resolution order, most specific first:
 
@@ -54,8 +55,6 @@ _CONTEXT_MENU_TOPICS: dict = {}
 # together than this into one.
 _DUPLICATE_WINDOW_S = 0.4
 _last_shown = [0.0]
-
-_filter = None
 
 
 # --------------------------------------------------------------------------
@@ -579,7 +578,7 @@ def show_context_help(focus=None, menu_id=None, from_menu=False) -> bool:
     The context is resolved *now* — the focused window and the highlighted menu
     item are only meaningful while the F1 press is being handled — but the
     window is opened from the next event loop turn, so a modal help dialog is
-    never created from inside an event filter.
+    never created from inside a key handler.
     """
     now = time.monotonic()
     if now - _last_shown[0] < _DUPLICATE_WINDOW_S:
@@ -612,52 +611,42 @@ def _show_help_safely(topic):
 
 
 # --------------------------------------------------------------------------
-# The global filter
+# The application-wide key
 # --------------------------------------------------------------------------
 
-class HelpKeyFilter(wx.EventFilter):
-    """Catches F1 (and WM_HELP) anywhere in the application."""
+class HelpKeys:
+    """Answers F1 (and WM_HELP) for every window that leaves them unused."""
 
     def __init__(self, frame=None):
-        super().__init__()
         self.frame = frame
 
-    def FilterEvent(self, event):
+    def on_help(self, event):
+        """Handle ``wxEVT_HELP``, the only trace of F1 while a menu is open."""
+        if is_capturing_keys(_focused_window()):
+            event.Skip()
+            return
         try:
-            event_type = int(event.GetEventType())
+            menu_id = int(event.GetId())
         except Exception:
-            return wx.EventFilter.Event_Skip
+            menu_id = None
+        # Only treat the id as a menu item when it really is one: the window
+        # flavour of WM_HELP carries a window's id, which is not a menu id at all.
+        if topic_for_menu_id(menu_id) is None:
+            menu_id = None
+        show_context_help(
+            menu_id=menu_id,
+            from_menu=_native_menu_mode_supported() and _in_native_menu_mode(),
+        )
 
-        if event_type == wx.wxEVT_HELP:
-            if is_capturing_keys(_focused_window()):
-                return wx.EventFilter.Event_Skip
-            try:
-                menu_id = int(event.GetId())
-            except Exception:
-                menu_id = None
-            # Only treat the id as a menu item when it really is one: for the
-            # window flavour of WM_HELP wx walks the parent chain passing each
-            # window's id, which is not a menu id at all.
-            if topic_for_menu_id(menu_id) is None:
-                menu_id = None
-            show_context_help(
-                menu_id=menu_id,
-                from_menu=_native_menu_mode_supported() and _in_native_menu_mode(),
-            )
-            return wx.EventFilter.Event_Processed
-
-        if event_type != wx.wxEVT_CHAR_HOOK:
-            return wx.EventFilter.Event_Skip
-        if not isinstance(event, wx.KeyEvent):
-            return wx.EventFilter.Event_Skip
+    def handle(self, event) -> bool:
+        """Open the guide on the help key. False means that this event is not it."""
         if not self._is_help_key(event):
-            return wx.EventFilter.Event_Skip
-
+            return False
         focus = _focused_window()
         if is_capturing_keys(focus):
-            return wx.EventFilter.Event_Skip
+            return False
         show_context_help(focus=focus)
-        return wx.EventFilter.Event_Processed
+        return True
 
     def _is_help_key(self, event):
         """True for F1, or for whatever key ``help.user_guide`` is bound to.
@@ -683,29 +672,3 @@ class HelpKeyFilter(wx.EventFilter):
         if bound == "help.user_guide":
             return True
         return accel == "F1" and not bound
-
-
-def install(frame=None):
-    """Install the global F1 filter (idempotent)."""
-    global _filter
-    if _filter is not None:
-        _filter.frame = frame or _filter.frame
-        return _filter
-    _filter = HelpKeyFilter(frame)
-    try:
-        wx.EvtHandler.AddFilter(_filter)
-    except Exception:
-        log.exception("Could not install the F1 help filter")
-        _filter = None
-    return _filter
-
-
-def uninstall():
-    global _filter
-    if _filter is None:
-        return
-    try:
-        wx.EvtHandler.RemoveFilter(_filter)
-    except Exception:
-        log.debug("Could not remove the F1 help filter", exc_info=True)
-    _filter = None

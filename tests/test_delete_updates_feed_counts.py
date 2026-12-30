@@ -107,6 +107,7 @@ class _DeleteHost:
         self.current_feed_id = "feed1"
         self._base_view_id = "feed1"
         self.empty_state_shown = False
+        self._removed_since_request = set()
 
         feed_node = _FakeNode()
         cat_node = _FakeNode()
@@ -152,7 +153,7 @@ def _results(host, articles, ok=True):
 def test_delete_unread_articles_drops_feed_category_and_tray_counts():
     host = _DeleteHost()
     # Delete the two unread articles; the read one stays.
-    host._post_delete_articles(_results(host, host.articles[:2]), anchor_idx=0)
+    host._post_delete_articles(_results(host, host.articles[:2]))
     assert host.feed.unread_count == 1
     assert host.feed_label() == "NVDA (1)"
     assert host.cat_label() == "Tech (1)"
@@ -161,7 +162,7 @@ def test_delete_unread_articles_drops_feed_category_and_tray_counts():
 
 def test_delete_read_article_keeps_unread_count():
     host = _DeleteHost()
-    host._post_delete_articles(_results(host, host.articles[2:]), anchor_idx=2)
+    host._post_delete_articles(_results(host, host.articles[2:]))
     assert host.feed.unread_count == 3
     assert host.feed_label() == "NVDA (3)"
     assert host.cat_label() == "Tech (3)"
@@ -176,7 +177,7 @@ def test_delete_until_empty_clears_the_count_label():
     arts = host.articles[:2]
     host.current_articles = list(arts)
     host._base_articles = list(arts)
-    host._post_delete_articles(_results(host, arts), anchor_idx=0)
+    host._post_delete_articles(_results(host, arts))
     assert host.empty_state_shown is True
     assert host.feed.unread_count == 0
     assert host.feed_label() == "NVDA"
@@ -184,9 +185,20 @@ def test_delete_until_empty_clears_the_count_label():
     assert host.tray_icon.updates[-1] == 0
 
 
+def test_the_cursor_goes_to_the_row_after_the_deleted_article():
+    # A refresh may have added articles above it since the user pressed Delete.
+    host = _DeleteHost()
+    rows = []
+    host.list_ctrl.Focus = rows.append
+    new = SimpleNamespace(id="new", cache_id="new", feed_id="feed1", is_read=False, title="New")
+    host.current_articles.insert(0, new)
+    host._post_delete_articles(_results(host, host.articles[1:2]))
+    assert [host.current_articles[row].title for row in rows] == ["Three"]
+
+
 def test_move_to_category_delete_keeps_feed_count():
     host = _DeleteHost(provider=_MoveProvider())
-    host._post_delete_articles(_results(host, host.articles[:1]), anchor_idx=0)
+    host._post_delete_articles(_results(host, host.articles[:1]))
     assert host.feed.unread_count == 3
     assert host.feed_label() == "NVDA (3)"
 
@@ -194,13 +206,13 @@ def test_move_to_category_delete_keeps_feed_count():
 def test_purge_from_deleted_view_keeps_feed_count():
     host = _DeleteHost()
     host.current_feed_id = "deleted:all"
-    host._post_delete_articles(_results(host, host.articles[:2]), anchor_idx=0)
+    host._post_delete_articles(_results(host, host.articles[:2]))
     assert host.feed.unread_count == 3
     assert host.feed_label() == "NVDA (3)"
 
 
 def test_failed_deletes_keep_feed_count():
     host = _DeleteHost()
-    host._post_delete_articles(_results(host, host.articles[:2], ok=False), anchor_idx=0)
+    host._post_delete_articles(_results(host, host.articles[:2], ok=False))
     assert host.feed.unread_count == 3
     assert host.feed_label() == "NVDA (3)"

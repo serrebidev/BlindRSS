@@ -860,6 +860,9 @@ def cleanup_old_articles(days: int, keep_favorites: bool = True):
         
         deleted = c.rowcount
         conn.commit()
+        from core import playback_state  # it imports this module
+
+        playback_state.note_rows_deleted()
         if deleted > 0:
             log.info(f"Cleaned up {deleted} old articles (retention: {days} days)")
             # VACUUM is heavy, maybe just auto_vacuum handles it or do it rarely.
@@ -2301,6 +2304,16 @@ def get_feed_show_images(feed_id):
     return bool(int(row[0]))
 
 
+def get_all_feed_show_images() -> dict:
+    """Return {feed_id: override} for every feed, see get_feed_show_images."""
+    conn = get_connection()
+    try:
+        rows = conn.execute("SELECT id, show_images FROM feeds").fetchall()
+    finally:
+        conn.close()
+    return {str(feed_id): None if value is None else bool(value) for feed_id, value in rows}
+
+
 def set_feed_show_images(feed_id, value):
     """Set the per-feed image-alt override. value: None=inherit, True/False=override."""
     if not feed_id:
@@ -2321,7 +2334,7 @@ def set_feed_show_images(feed_id, value):
             pass
 
 
-def get_feed_settings(feed_id) -> dict:
+def get_feed_settings(feed_id, *, raise_errors: bool = False) -> dict:
     """Return the per-feed HTTP override settings as a dict (issue #29).
 
     Schema (all keys optional)::
@@ -2338,7 +2351,8 @@ def get_feed_settings(feed_id) -> dict:
     feed is only refreshed manually.
 
     Always returns a dict; returns {} for an unknown feed, a NULL value, or
-    malformed JSON.
+    malformed JSON. A failed read gives {} too, unless ``raise_errors`` is set:
+    a caller that keeps the answer must not keep that one.
     """
     if not feed_id:
         return {}
@@ -2348,6 +2362,8 @@ def get_feed_settings(feed_id) -> dict:
         c.execute("SELECT feed_settings FROM feeds WHERE id = ?", (str(feed_id),))
         row = c.fetchone()
     except sqlite3.Error:
+        if raise_errors:
+            raise
         return {}
     finally:
         try:

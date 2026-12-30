@@ -17,6 +17,7 @@ import os
 import sys
 import threading
 import time
+from types import SimpleNamespace
 
 import pytest
 
@@ -127,6 +128,7 @@ class _Host:
         self._refresh_progress_lock = threading.Lock()
         self._refresh_progress_pending = {}
         self._refresh_progress_flush_scheduled = False
+        self._refresh_progress_timer = SimpleNamespace(StartOnce=lambda ms: None)
         self._refresh_progress_total = 0
         self._refresh_progress_seen = set()
         self._refresh_ui_batch_active = False

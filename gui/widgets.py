@@ -13,10 +13,44 @@ wx.ListCtrl with native checkboxes is the ListView control Windows Disk
 Cleanup uses: NVDA reports the check state per item, announces changes, and
 Space toggles the focused item natively.
 """
+import functools
 import sys
+from contextlib import contextmanager
 from typing import Callable, Optional
 
 import wx
+
+if sys.platform.startswith("win"):
+    import ctypes
+    from ctypes import wintypes
+
+    # PyDLL keeps the GIL during a call, unlike ctypes.windll and wx. For a short
+    # message to a window of this thread that is much faster while feeds are
+    # refreshed: getting the GIL back takes 5 to 20 ms each time then.
+    _user32 = ctypes.PyDLL("user32")
+
+    class _LVITEMW(ctypes.Structure):
+        _fields_ = [
+            ("mask", wintypes.UINT),
+            ("iItem", ctypes.c_int),
+            ("iSubItem", ctypes.c_int),
+            ("state", wintypes.UINT),
+            ("stateMask", wintypes.UINT),
+            ("pszText", wintypes.LPCWSTR),
+            ("cchTextMax", ctypes.c_int),
+            ("iImage", ctypes.c_int),
+            ("lParam", wintypes.LPARAM),
+            ("iIndent", ctypes.c_int),
+            ("iGroupId", ctypes.c_int),
+            ("cColumns", wintypes.UINT),
+            ("puColumns", ctypes.c_void_p),
+            ("piColFmt", ctypes.c_void_p),
+            ("iGroup", ctypes.c_int),
+        ]
+
+    _send_cell = _user32["SendMessageW"]  # not .SendMessageW: with its own types
+    _send_cell.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, ctypes.POINTER(_LVITEMW)]
+    _send_cell.restype = wintypes.LPARAM
 
 # Status-bar style without any wx.STB_ELLIPSIZE_* flag (the default has END).
 # With ellipsizing, wxMSW stores a shortened copy ("Playing: Title gr...") in
@@ -40,12 +74,10 @@ def force_ltr_reading(ctrl) -> None:
     if not sys.platform.startswith("win"):
         return
     try:
-        import ctypes
-
         hwnd = int(ctrl.GetHandle())
         if not hwnd:
             return
-        user32 = ctypes.windll.user32
+        user32 = _user32
 
         # Clear WS_EX_RTLREADING / WS_EX_RIGHT / WS_EX_LEFTSCROLLBAR.
         GWL_EXSTYLE = -20
@@ -104,6 +136,87 @@ def force_ltr_reading(ctrl) -> None:
         user32.SendMessageW(hwnd, EM_SETSEL, int(start.value), int(end.value))
     except Exception:
         pass
+
+
+@contextmanager
+def no_redraw(list_ctrl):
+    """Hold back drawing while rows are added to a list; only what changed is drawn.
+
+    Freeze/Thaw does that too, but wx's Thaw then repaints every visible row,
+    which takes 30 to 100 ms. With neither, the list updates both scroll bars for
+    each row, and NVDA asks about them each time. No-op off Windows.
+    """
+    hwnd = int(list_ctrl.GetHandle()) if sys.platform.startswith("win") else 0
+    if not hwnd:
+        yield
+        return
+    WM_SETREDRAW = 0x000B
+    _user32.SendMessageW(hwnd, WM_SETREDRAW, 0, 0)
+    try:
+        yield
+    finally:
+        _user32.SendMessageW(hwnd, WM_SETREDRAW, 1, 0)
+
+
+def set_row_cells(list_ctrl, row, cells) -> None:
+    """Write ``(column, text)`` pairs into one row of a report list.
+
+    On Windows with the GIL kept. ``SetItem`` gives it up each time, so while
+    feeds were refreshed one row of the article list took 50 to 110 ms.
+    """
+    hwnd = int(list_ctrl.GetHandle()) if sys.platform.startswith("win") else 0
+    if not hwnd:
+        for col, text in cells:
+            list_ctrl.SetItem(row, col, text)
+        return
+    LVM_SETITEMTEXTW = 0x1074
+    for col, text in cells:
+        _send_cell(hwnd, LVM_SETITEMTEXTW, row, _LVITEMW(iSubItem=col, pszText=text))
+
+
+def replace_short_text(ctrl, text: str, limit: int) -> Optional[bool]:
+    """Give a text control another text, on Windows with the GIL kept.
+
+    Returns whether the text was another one before, or None if nothing was done:
+    off Windows, or if the new text has ``limit`` characters or more. ``SetValue``
+    gives the GIL up. While feeds were refreshed, writing "Loading..." into the
+    reader took 15 to 70 ms that way, for every arrow key in the article list.
+    """
+    if not sys.platform.startswith("win") or len(text) >= limit:
+        return None
+    EM_SETSEL, EM_SETMODIFY, WM_VSCROLL, SB_TOP = 0x00B1, 0x00B9, 0x0115, 6
+    try:
+        hwnd = int(ctrl.GetHandle())
+        new = text.replace("\r\n", "\n").replace("\r", "\n").replace("\n", "\r\n")
+        length = _user32.GetWindowTextLengthW(hwnd)
+        if length <= 2 * len(text):  # a line end counts twice there, an emoji too
+            old = ctypes.create_unicode_buffer(length + 1)
+            _user32.GetWindowTextW(hwnd, old, length + 1)
+            if old.value == new:
+                return False
+        _user32.SetWindowTextW(hwnd, new)
+        # As SetValue leaves it: not modified, caret and view at the start.
+        _user32.SendMessageW(hwnd, EM_SETMODIFY, 0, 0)
+        _user32.SendMessageW(hwnd, EM_SETSEL, 0, 0)
+        _user32.SendMessageW(hwnd, WM_VSCROLL, SB_TOP, 0)
+        return True
+    except Exception:
+        return None
+
+
+def call_later(timer, ms: int, function, *args):
+    """``wx.CallLater`` for a call that is put off again and again.
+
+    ``timer`` is what the last call returned, or None at first. Keep the result:
+    the call is lost with it. ``wx.CallLater`` makes a new timer each time and,
+    once that has run, removes it with a CallAfter. While feeds were refreshed,
+    this kept the UI thread busy for 10 to 40 ms more around every arrow key.
+    """
+    if timer is None:
+        timer = wx.PyTimer(None)
+    timer.notify = functools.partial(function, *args)
+    timer.StartOnce(max(1, ms))
+    return timer
 
 
 _msaa_name_api = None

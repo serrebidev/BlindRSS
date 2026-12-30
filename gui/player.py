@@ -7394,8 +7394,12 @@ class PlayerFrame(wx.Frame):
 
             handled = False
             try:
-                if getattr(self, "_media_hotkeys", None):
-                    handled = bool(self._media_hotkeys.handle_ctrl_key(event, actions))
+                hotkeys = getattr(self, "_media_hotkeys", None)
+                if self.is_audio_playing():
+                    # A held key then repeats at the main window's pace everywhere.
+                    hotkeys = getattr(self.GetParent(), "_media_hotkeys", None) or hotkeys
+                if hotkeys:
+                    handled = bool(hotkeys.handle_ctrl_key(event, actions))
             except Exception:
                 handled = False
             if handled:

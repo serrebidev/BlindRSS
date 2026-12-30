@@ -13,6 +13,7 @@ render-path helpers then serve from cache without recomputing.
 """
 import os
 import sys
+from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -190,6 +191,52 @@ def test_stale_page_is_discarded_before_precompute():
             raise AssertionError("stale page should not be precomputed")
 
     _LoadHost()._load_articles_thread("old-view", 1)
+
+
+def test_loader_reads_the_settings_of_a_page_before_it_posts_the_page(monkeypatch):
+    """Otherwise the UI thread opens the database, which is slow while feeds refresh."""
+    steps = []
+    monkeypatch.setattr(mainframe.wx, "CallAfter", lambda *_args: steps.append("page"))
+
+    class _LoadHost:
+        _load_articles_thread = mainframe.MainFrame._load_articles_thread
+        article_page_size = 400
+        provider = SimpleNamespace(
+            get_articles_page=lambda *_args, **_kwargs: ([SimpleNamespace(timestamp=1, id=1)], 1)
+        )
+        _populate_articles = None
+
+        @staticmethod
+        def _article_cache_id(article):
+            return article.id
+
+        @staticmethod
+        def _is_articles_load_current(*_args):
+            return True
+
+        @staticmethod
+        def _precompute_article_row_annotations(*_args, **_kwargs):
+            return True
+
+        @staticmethod
+        def _feed_column_override(_view_id):
+            steps.append("columns")
+
+        @staticmethod
+        def _refresh_playback_states_cache():
+            steps.append("positions")
+
+        @staticmethod
+        def _warm_show_images(_page):
+            steps.append("images")
+
+        @staticmethod
+        def _warm_first_reader_bodies(_page):
+            steps.append("texts")
+
+    _LoadHost()._load_articles_thread("view", 1)
+
+    assert steps == ["columns", "positions", "images", "page", "texts"]
 
 
 def test_live_player_duration_refreshes_visible_media_column():

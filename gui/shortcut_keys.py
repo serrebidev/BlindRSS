@@ -84,6 +84,13 @@ _MODIFIER_KEYCODES = {
 def _event_mods(event: wx.KeyEvent):
     mods = []
     try:
+        # Every call into wx gives up the GIL and has to win it back from the
+        # feed workers, so settle the usual case, an arrow key, with one call.
+        if event.GetModifiers() == wx.MOD_NONE:
+            return mods
+    except Exception:
+        pass
+    try:
         if event.ControlDown():
             mods.append("Ctrl")
     except Exception:

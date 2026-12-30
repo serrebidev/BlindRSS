@@ -231,7 +231,7 @@ def test_selecting_another_row_writes_the_deferred_title_after_the_handler(monke
     # row again; the write must wait for a posted callback.
     posted = []
     monkeypatch.setattr(mainframe.wx, "CallAfter", lambda fn, *a, **k: posted.append((fn, a, k)))
-    monkeypatch.setattr(mainframe.wx, "CallLater", lambda _ms, fn, *a, **k: posted.append((fn, a, k)))
+    monkeypatch.setattr(mainframe, "call_later", lambda _timer, _ms, fn, *a: posted.append((fn, a, {})))
     host, first, _second = _two_row_host()
     host.list_ctrl.focused = 0
     first.chapters = [{"start": 0.0, "title": "Intro"}]

@@ -51,6 +51,7 @@ from core.db import (
 from core import article_lang
 from core import smart_folders as smart_folders_mod
 from core import filters as filters_mod
+from core import playback_state
 from core.discovery import discover_feed
 from core import utils
 from core import rumble as rumble_mod
@@ -5668,6 +5669,7 @@ class LocalProvider(RSSProvider):
             c.execute("DELETE FROM feeds WHERE id = ?", (feed_id,))
             removed = int(c.rowcount or 0)
             conn.commit()
+            playback_state.note_rows_deleted()
             return removed > 0
         except Exception as e:
             try:

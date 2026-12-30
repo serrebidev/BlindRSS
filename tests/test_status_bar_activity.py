@@ -27,7 +27,10 @@ text is observable instead of hitting the real (uninitialized) wx.Frame method.
 import os
 import sys
 import threading
+import time
 from types import SimpleNamespace
+
+import pytest
 
 REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 if REPO_ROOT not in sys.path:
@@ -82,6 +85,11 @@ class _StatusBarHost:
     _auto_refresh_pause_remaining = mainframe.MainFrame._auto_refresh_pause_remaining
     _auto_refresh_pause_note = mainframe.MainFrame._auto_refresh_pause_note
     _refresh_stopped_status = mainframe.MainFrame._refresh_stopped_status
+    _ms_to_next_step = mainframe.MainFrame._ms_to_next_step
+    _render_slice_s = 60.0
+    _last_key_at = 0.0
+    _stepped_after = None
+    _refresh_step_pause_ms = 60
 
     def __init__(self):
         self.fields = {0: "", 1: ""}
@@ -361,6 +369,25 @@ def test_progress_flush_updates_native_tray_once_for_multiple_feed_states():
     assert host.tray_icon.updates == [(10, "")]
 
 
+@pytest.mark.parametrize("in_front, updates", [(True, 0), (False, 1)])
+def test_a_full_refresh_leaves_the_tray_alone_while_the_window_is_in_front(monkeypatch, in_front, updates):
+    # Until Explorer has taken a new tray text, the window answers neither keys
+    # nor NVDA. The status bar shows the same progress.
+    _sync_call_after(monkeypatch)
+    host = _StatusBarHost()
+    host._refresh_ui_batch_active = True
+    host.IsActive = lambda: in_front
+    host.feed_map = {"feed-1": SimpleNamespace(id="feed-1", title="First", category="News", unread_count=1)}
+    host._refresh_progress_pending = {"feed-1": _feed_state("feed-1", "First", unread_count=4)}
+    host._refresh_progress_flush_scheduled = True
+
+    host._flush_feed_refresh_progress()
+    assert len(host.tray_icon.updates) == updates
+
+    host._end_refresh_activity()
+    assert host.tray_icon.label == "Unread: 4"
+
+
 def test_progress_flush_announces_only_the_latest_state_in_a_chunk():
     host = _StatusBarHost()
     host._refresh_progress_pending = {
@@ -372,6 +399,117 @@ def test_progress_flush_announces_only_the_latest_state_in_a_chunk():
     host._flush_feed_refresh_progress()
 
     assert host.field_history[1] == ["Checked: Second"]
+
+
+def test_progress_flush_ends_when_its_time_is_over():
+    # While other feeds are parsed, one feed with new articles takes about 40 ms.
+    # 40 of them in one go held back keys and NVDA for more than a second.
+    host = _StatusBarHost()
+    host._refresh_ui_batch_token = 1
+    host._render_slice_s = 0
+    pauses, finished = [], []
+    host._refresh_progress_timer = SimpleNamespace(StartOnce=pauses.append)
+    host._maybe_finish_refresh_ui_batch = lambda: finished.append(True)
+    host._refresh_progress_pending = {
+        (1, f"feed-{i}"): (1, _feed_state(f"feed-{i}", f"Feed {i}")) for i in (1, 2, 3)
+    }
+    host._refresh_progress_flush_scheduled = True
+
+    host._flush_feed_refresh_progress()
+    assert host.field_history[1] == ["Checked: Feed 1"]
+    assert pauses == [60]
+
+    # A worker that reports during the pause leaves the timer alone, and its
+    # state replaces the one that still waits for the same feed.
+    host._on_feed_refresh_progress(_feed_state("feed-2", "Feed 2 again"), batch_token=1)
+    assert pauses == [60]
+
+    host._flush_feed_refresh_progress()
+    assert finished == []
+    assert host.tray_icon.updates == []
+    host._flush_feed_refresh_progress()
+    assert host.field_history[1] == ["Checked: Feed 1", "Checked: Feed 2 again", "Checked: Feed 3"]
+    assert len(host.tray_icon.updates) == 1
+    assert pauses == [60, 60]
+    assert finished == [True]  # the final tree update waits for the last chunk
+    assert host._refresh_progress_flush_scheduled is False
+
+
+def test_the_end_of_a_targeted_refresh_is_not_overwritten(monkeypatch):
+    # Its worker posts the end at once, while the last feeds still wait to be shown.
+    _sync_call_after(monkeypatch)
+    host = _StatusBarHost()
+    host._render_slice_s = 0
+    host._refresh_progress_timer = SimpleNamespace(StartOnce=lambda _ms: None)
+    host._begin_refresh_activity("Refreshing category: Tech...", total=2)
+    host._refresh_progress_pending = {
+        f"feed-{i}": _feed_state(f"feed-{i}", f"Feed {i}") for i in (1, 2)
+    }
+    host._refresh_progress_flush_scheduled = True
+
+    host._flush_feed_refresh_progress()
+    host._end_refresh_activity()
+    host._flush_feed_refresh_progress()
+
+    assert not host._refresh_progress_pending
+    assert host.fields[1] == "Refresh complete"
+    assert host.tray_icon.label == "BlindRSS"
+
+
+def test_progress_flush_waits_while_the_user_has_just_moved():
+    # NVDA asks the window about 30 questions for one key. A chunk between them
+    # holds up the rest.
+    host = _StatusBarHost()
+    pauses = []
+    host._refresh_progress_timer = SimpleNamespace(StartOnce=pauses.append)
+    host._refresh_progress_pending = {"feed-1": _feed_state("feed-1", "First")}
+    host._refresh_progress_flush_scheduled = True
+
+    host._last_key_at = time.perf_counter()
+    host._flush_feed_refresh_progress()
+    assert host.field_history[1] == []
+    assert len(pauses) == 1 and 200 < pauses[0] <= 250
+    assert host._refresh_progress_flush_scheduled is True
+
+    host._last_key_at -= 0.5
+    host._flush_feed_refresh_progress()
+    assert host.field_history[1] == ["Checked: First"]
+    assert len(pauses) == 1
+
+
+def test_full_refresh_shows_its_progress_on_a_timer(monkeypatch):
+    # Its feeds finish one by one. With one update for each, the UI thread had
+    # no time left for keys and NVDA.
+    _sync_call_after(monkeypatch)
+    host = _StatusBarHost()
+    host._refresh_ui_batch_token = 1
+    delays = []
+    host._refresh_progress_timer = SimpleNamespace(StartOnce=delays.append)
+
+    host._on_feed_refresh_progress(_feed_state("feed-1", "First"), batch_token=1)
+    host._on_feed_refresh_progress(_feed_state("feed-2", "Second"), batch_token=1)
+    assert delays == [500]
+    assert host.field_history[1] == []
+
+    host._flush_feed_refresh_progress()  # the timer
+    assert host.field_history[1] == ["Checked: Second"]
+
+    host._on_feed_refresh_progress(_feed_state("feed-3", "Third"), batch_token=1)
+    assert delays == [500, 500]
+
+
+def test_the_worker_leaves_the_progress_timer_to_the_ui_thread(monkeypatch):
+    posted, started = [], []
+    monkeypatch.setattr(mainframe.wx, "CallAfter", lambda fn, *args: posted.append((fn, args)))
+    host = _StatusBarHost()
+    host._refresh_ui_batch_token = 1
+    host._refresh_progress_timer = SimpleNamespace(StartOnce=started.append)
+
+    host._on_feed_refresh_progress(_feed_state("feed-1", "First"), batch_token=1)
+    assert started == []  # a wx.Timer cannot be started on a worker thread
+    fn, args = posted.pop()
+    fn(*args)
+    assert started == [500]
 
 
 def test_feed_metadata_change_marks_an_active_refresh_batch_dirty():

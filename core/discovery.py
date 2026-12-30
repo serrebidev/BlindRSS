@@ -58,6 +58,8 @@ _EXTRACTORS_REQUIRE_MEDIA_HINTS = {
 
 # Cache for yt-dlp extractors (loaded once in background)
 _ytdlp_extractors = None
+# (match, extractor) for each of their URL patterns, once all are compiled.
+_ytdlp_url_patterns = None
 _ytdlp_extractors_lock = threading.Lock()
 _ytdlp_extractors_loading = False
 
@@ -280,7 +282,7 @@ def _resolve_ytdlp_cli_path() -> str:
 
 def _load_ytdlp_extractors():
     """Load yt-dlp extractors in background. Called once at startup."""
-    global _ytdlp_extractors, _ytdlp_extractors_loading
+    global _ytdlp_extractors, _ytdlp_extractors_loading, _ytdlp_url_patterns
     with _ytdlp_extractors_lock:
         if _ytdlp_extractors is not None or _ytdlp_extractors_loading:
             return
@@ -294,17 +296,26 @@ def _load_ytdlp_extractors():
         # Pre-compile the extractors' URL regexes here (still on the preload
         # thread) so the first is_ytdlp_supported() call on the UI thread does
         # not pay for compiling ~2000 patterns.
-        for extractor_cls in extractors:
-            try:
-                extractor_cls.suitable("https://example.invalid/warmup")
-            except Exception:
-                pass
+        _ytdlp_url_patterns = _compile_ytdlp_url_patterns(extractors)
     except Exception:
         with _ytdlp_extractors_lock:
             _ytdlp_extractors = []
     finally:
         with _ytdlp_extractors_lock:
             _ytdlp_extractors_loading = False
+
+
+def _compile_ytdlp_url_patterns(extractors) -> list:
+    """Return (match, extractor) for each URL pattern of the *extractors*."""
+    patterns = []
+    for extractor_cls in extractors:
+        try:
+            valid_url = extractor_cls._VALID_URL or ()
+            for pattern in (valid_url,) if isinstance(valid_url, str) else valid_url:
+                patterns.append((re.compile(pattern).match, extractor_cls))
+        except Exception:
+            continue
+    return patterns
 
 
 def _get_ytdlp_extractors():
@@ -314,6 +325,20 @@ def _get_ytdlp_extractors():
         return _ytdlp_extractors
     _load_ytdlp_extractors()
     return _ytdlp_extractors or []
+
+
+def _ytdlp_extractors_for(url: str):
+    """Return the extractors that may take *url*: those with a pattern that matches.
+
+    suitable() takes about 3 microseconds even to say no, so asking all 1700
+    extractors takes 5 ms, and the article list needs the answer for every
+    article. Where an extractor has a suitable() of its own, that only narrows
+    its pattern down, so without a match the answer is no there, too.
+    """
+    extractors = _get_ytdlp_extractors()
+    if _ytdlp_url_patterns is None:
+        return extractors  # The patterns are still being compiled.
+    return (extractor_cls for match, extractor_cls in _ytdlp_url_patterns if match(url))
 
 
 def _wait_for_ytdlp_extractors(timeout_s: float = 5.0, poll_s: float = 0.05):
@@ -658,7 +683,7 @@ def is_ytdlp_supported(url: str) -> bool:
 
     # Use yt-dlp's extractor regexes (offline) and ignore Generic.
     try:
-        for extractor_cls in _get_ytdlp_extractors():
+        for extractor_cls in _ytdlp_extractors_for(url):
             try:
                 if not extractor_cls.suitable(url):
                     continue

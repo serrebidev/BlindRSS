@@ -6,6 +6,8 @@ import os
 import sys
 from types import SimpleNamespace
 
+import pytest
+
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import gui.mainframe as mainframe
@@ -35,8 +37,16 @@ class _DummyKeyEvent:
     def MetaDown(self):
         return bool(self._meta)
 
+    def GetModifiers(self):
+        wx = mainframe.wx
+        held = (self._ctrl, wx.MOD_CONTROL), (self._shift, wx.MOD_SHIFT), (self._alt, wx.MOD_ALT), (self._meta, wx.MOD_META)
+        return sum(flag for down, flag in held if down)
+
     def Skip(self):
         self.skipped = True
+
+    def DoAllowNextEvent(self):
+        self.skipped = True  # this way, too, the control gets the key
 
 
 class _DummyTreeEvent:
@@ -67,7 +77,6 @@ class _DummyTree:
 class _DummyHost:
     on_char_hook = mainframe.MainFrame.on_char_hook
     _cmd_edit_selected = mainframe.MainFrame._cmd_edit_selected
-    on_article_list_key_down = mainframe.MainFrame.on_article_list_key_down
     _is_delete_key = mainframe.MainFrame._is_delete_key
     _is_backspace_key = mainframe.MainFrame._is_backspace_key
     _is_plain_backspace_event = mainframe.MainFrame._is_plain_backspace_event
@@ -340,7 +349,7 @@ class _FakeConfig:
 
 
 class _TreeNavHost:
-    on_tree_key_down = mainframe.MainFrame.on_tree_key_down
+    on_char_hook = mainframe.MainFrame.on_char_hook
     on_tree_select = mainframe.MainFrame.on_tree_select
     _tree_selection_feed_id = mainframe.MainFrame._tree_selection_feed_id
     _wrap_view_id_with_filter = mainframe.MainFrame._wrap_view_id_with_filter
@@ -393,12 +402,18 @@ def _install_fake_call_later(monkeypatch):
         def Stop(self):
             self.stopped = True
 
-    monkeypatch.setattr(mainframe.wx, "CallLater", _FakeCallLater)
+    def call_later(timer, delay_ms, callback):
+        if timer is not None:
+            timer.Stop()
+        return _FakeCallLater(delay_ms, callback)
+
+    monkeypatch.setattr(mainframe, "call_later", call_later)
     return scheduled
 
 
 class _DeleteHost:
     on_delete_article = mainframe.MainFrame.on_delete_article
+    _purge_deleted_articles = mainframe.MainFrame._purge_deleted_articles
     _is_deleted_view = mainframe.MainFrame._is_deleted_view
     # Behavior-aware confirmation prompt (delete_behavior feature); the host has
     # no provider resolver, so it falls back to the default soft-delete wording.
@@ -484,7 +499,7 @@ def test_tree_home_end_selection_is_deferred(monkeypatch):
     host = _TreeNavHost()
 
     key_evt = _DummyKeyEvent(mainframe.wx.WXK_END)
-    host.on_tree_key_down(key_evt)
+    host.on_char_hook(key_evt)
     host.on_tree_select(_DummyTreeEvent(host.tree.GetSelection()))
 
     assert key_evt.skipped is True
@@ -508,7 +523,7 @@ def test_tree_arrow_selection_is_deferred(monkeypatch):
         host = _TreeNavHost()
 
         key_evt = _DummyKeyEvent(key)
-        host.on_tree_key_down(key_evt)
+        host.on_char_hook(key_evt)
 
         assert key_evt.skipped is True
         assert host._tree_keyboard_nav_defer_until > 0.0
@@ -541,7 +556,7 @@ def test_tree_home_end_variants_mark_selection_for_defer():
         host._tree_keyboard_nav_defer_until = 0.0
         evt = _DummyKeyEvent(key)
 
-        host.on_tree_key_down(evt)
+        host.on_char_hook(evt)
 
         assert evt.skipped is True
         assert host._is_tree_home_end_key(key) is True
@@ -571,7 +586,7 @@ def test_tree_navigation_variants_mark_selection_for_defer():
         host._tree_keyboard_nav_defer_until = 0.0
         evt = _DummyKeyEvent(key)
 
-        host.on_tree_key_down(evt)
+        host.on_char_hook(evt)
 
         assert evt.skipped is True
         assert host._is_tree_navigation_key(key) is True
@@ -579,7 +594,7 @@ def test_tree_navigation_variants_mark_selection_for_defer():
 
 
 def test_modified_tree_home_end_is_not_deferred():
-    host = _TreeNavHost()
+    host = _DummyHost()
 
     for evt in (
         _DummyKeyEvent(mainframe.wx.WXK_END, ctrl=True),
@@ -588,7 +603,7 @@ def test_modified_tree_home_end_is_not_deferred():
     ):
         host._tree_keyboard_nav_defer_until = 0.0
 
-        host.on_tree_key_down(evt)
+        host.on_char_hook(evt)
 
         assert evt.skipped is True
         assert host._tree_keyboard_nav_defer_until == 0.0
@@ -598,7 +613,7 @@ def test_tree_home_end_second_selection_cancels_first_timer(monkeypatch):
     scheduled = _install_fake_call_later(monkeypatch)
     host = _TreeNavHost()
     host.current_feed_id = "feed-start"
-    host.on_tree_key_down(_DummyKeyEvent(mainframe.wx.WXK_END))
+    host.on_char_hook(_DummyKeyEvent(mainframe.wx.WXK_END))
 
     host.feed_id_for_event = "feed-end"
     host.on_tree_select(_DummyTreeEvent(host.tree.GetSelection()))
@@ -623,11 +638,11 @@ def test_tree_rapid_arrow_navigation_commits_only_final_selection(monkeypatch):
     host = _TreeNavHost()
     host.current_feed_id = "feed-start"
 
-    host.on_tree_key_down(_DummyKeyEvent(mainframe.wx.WXK_DOWN))
+    host.on_char_hook(_DummyKeyEvent(mainframe.wx.WXK_DOWN))
     host.feed_id_for_event = "feed-a"
     host.on_tree_select(_DummyTreeEvent(host.tree.GetSelection()))
 
-    host.on_tree_key_down(_DummyKeyEvent(mainframe.wx.WXK_DOWN))
+    host.on_char_hook(_DummyKeyEvent(mainframe.wx.WXK_DOWN))
     host.feed_id_for_event = "feed-b"
     host.on_tree_select(_DummyTreeEvent(host.tree.GetSelection()))
 
@@ -644,11 +659,11 @@ def test_tree_rapid_arrow_navigation_commits_only_final_selection(monkeypatch):
 def test_tree_mouse_click_selection_commits_immediately(monkeypatch):
     # A selection with NO preceding navigation keydown (mouse click or
     # programmatic selection) never sets a defer window, so it must commit
-    # synchronously without scheduling a CallLater.
+    # synchronously without scheduling a timer.
     def _unexpected_call_later(*args, **kwargs):
-        raise AssertionError("mouse-click tree selection should not schedule CallLater")
+        raise AssertionError("mouse-click tree selection should not schedule a timer")
 
-    monkeypatch.setattr(mainframe.wx, "CallLater", _unexpected_call_later)
+    monkeypatch.setattr(mainframe, "call_later", _unexpected_call_later)
     host = _TreeNavHost()
 
     host.on_tree_select(_DummyTreeEvent(host.tree.GetSelection()))
@@ -665,7 +680,7 @@ def test_tree_arrow_keydown_before_selection_defers_commit(monkeypatch):
     scheduled = _install_fake_call_later(monkeypatch)
     host = _TreeNavHost()
 
-    host.on_tree_key_down(_DummyKeyEvent(mainframe.wx.WXK_UP))
+    host.on_char_hook(_DummyKeyEvent(mainframe.wx.WXK_UP))
     host.on_tree_select(_DummyTreeEvent(host.tree.GetSelection()))
 
     assert host.selected_views == []
@@ -678,11 +693,38 @@ def test_tree_arrow_keydown_before_selection_defers_commit(monkeypatch):
     assert host.config_manager.get("last_selected_feed") == "feed-2"
 
 
+def test_a_selection_that_comes_late_still_counts_as_keyboard(monkeypatch):
+    # While feeds are refreshed, the event can come 0.3 s after the key. Taken for
+    # a mouse click, it loaded the feed at once, before NVDA could ask about it.
+    scheduled = _install_fake_call_later(monkeypatch)
+    host = _TreeNavHost()
+    host.on_char_hook(_DummyKeyEvent(mainframe.wx.WXK_DOWN))
+
+    monotonic = mainframe.time.monotonic
+    monkeypatch.setattr(mainframe.time, "monotonic", lambda: monotonic() + 0.3)
+    host.on_tree_select(_DummyTreeEvent(host.tree.GetSelection()))
+
+    assert host.selected_views == []
+    assert len(scheduled) == 1
+
+
+def test_tab_ends_the_wait_of_the_article_rows_for_a_pause_in_the_tree():
+    # The list may be next, and with only its first rows it would soon end.
+    host = _DummyHost()
+    pauses = []
+    host._render_timer = SimpleNamespace(StartOnce=pauses.append)
+    for host._article_render_inflight in (False, True):
+        event = _DummyKeyEvent(mainframe.wx.WXK_TAB)
+        host.on_char_hook(event)
+        assert event.skipped is True
+    assert pauses == [250]
+
+
 def test_tree_pending_selection_is_not_committed_if_tree_selection_changed(monkeypatch):
     scheduled = _install_fake_call_later(monkeypatch)
     host = _TreeNavHost()
     host.feed_id_for_event = "feed-end"
-    host.on_tree_key_down(_DummyKeyEvent(mainframe.wx.WXK_END))
+    host.on_char_hook(_DummyKeyEvent(mainframe.wx.WXK_END))
     host.on_tree_select(_DummyTreeEvent(host.tree.GetSelection()))
 
     host.feed_id_for_event = "feed-home"
@@ -710,21 +752,12 @@ def test_delete_shortcut_deletes_article_when_list_focused():
     assert evt.skipped is False
 
 
-def test_article_list_key_down_deletes_article():
-    host = _DummyHost()
-    evt = _DummyKeyEvent(mainframe.wx.WXK_DELETE)
-
-    host.on_article_list_key_down(evt)
-
-    assert ("delete_article", True) in host.calls
-    assert evt.skipped is False
-
-
 def test_shift_delete_shortcut_deletes_article_without_confirmation():
     host = _DummyHost()
+    host._focus = host.list_ctrl
     evt = _DummyKeyEvent(mainframe.wx.WXK_DELETE, shift=True)
 
-    host.on_article_list_key_down(evt)
+    host.on_char_hook(evt)
 
     assert ("delete_article", False) in host.calls
     assert evt.skipped is False
@@ -732,10 +765,11 @@ def test_shift_delete_shortcut_deletes_article_without_confirmation():
 
 def test_backspace_toggles_unread_article_to_read():
     host = _DummyHost()
+    host._focus = host.list_ctrl
     host.current_articles[0].is_read = False
     evt = _DummyKeyEvent(getattr(mainframe.wx, "WXK_BACK", 8))
 
-    host.on_article_list_key_down(evt)
+    host.on_char_hook(evt)
 
     assert ("mark_read", 0) in host.calls
     assert host.current_articles[0].is_read is True
@@ -744,10 +778,11 @@ def test_backspace_toggles_unread_article_to_read():
 
 def test_backspace_toggles_read_article_to_unread():
     host = _DummyHost()
+    host._focus = host.list_ctrl
     host.current_articles[0].is_read = True
     evt = _DummyKeyEvent(getattr(mainframe.wx, "WXK_BACK", 8))
 
-    host.on_article_list_key_down(evt)
+    host.on_char_hook(evt)
 
     assert ("mark_unread", 0) in host.calls
     assert host.current_articles[0].is_read is False
@@ -793,6 +828,19 @@ def test_article_context_menu_includes_delete_for_supported_provider(monkeypatch
     assert "Mark as &Read" in labels
     assert "Mark as &Unread" in labels
     assert "View Feed Description..." in labels
+
+
+def test_no_row_moves_while_the_article_menu_is_open(monkeypatch):
+    # The commands of the menu hold the row numbers they were opened for.
+    monkeypatch.setattr(mainframe.wx, "Menu", _FakeMenu)
+    host = _DummyContextMenuHost()
+    held = []
+    host.list_ctrl.PopupMenu = lambda _menu, _pos: held.append(host._rows_held)
+
+    host.on_list_context_menu(_KeyboardContextEvent())
+
+    assert held == [True]
+    assert not host._rows_held
 
 
 def test_article_context_menu_offers_restore_and_permanent_delete_in_deleted_view(monkeypatch):
@@ -928,7 +976,7 @@ def test_delete_article_skips_confirmation_when_setting_disabled(monkeypatch):
     host.on_delete_article()
 
     assert len(started) == 1
-    assert started[0][1] == ([("article-1", "article-1", "article:0")], 0)
+    assert started[0][1] == ([("article-1", "article-1", "article:0")],)
 
 
 def test_delete_article_can_explicitly_bypass_confirmation(monkeypatch):
@@ -982,6 +1030,34 @@ def test_delete_article_keeps_confirmation_by_default(monkeypatch):
     assert not started
 
 
+@pytest.mark.parametrize("command", ["on_delete_article", "_purge_deleted_articles"])
+def test_delete_takes_the_article_chosen_before_the_prompt(monkeypatch, command):
+    # wx also runs timers while the prompt is open, so rows can move there.
+    host = _DeleteHost()
+    host._supports_purge_deleted = lambda: True
+    chosen = host.current_articles[0]
+    started = []
+
+    def message_box(*_args, **_kwargs):
+        host.current_articles.insert(0, SimpleNamespace(id="newer", feed_id="feed-1"))
+        return mainframe.wx.YES
+
+    monkeypatch.setattr(mainframe.wx, "MessageBox", message_box)
+    monkeypatch.setattr(
+        mainframe.threading,
+        "Thread",
+        lambda target, args, daemon: SimpleNamespace(start=lambda: started.append(args)),
+    )
+    host._purge_deleted_articles_thread = None
+    if command == "on_delete_article":
+        host.on_delete_article()
+    else:
+        host._purge_deleted_articles([0])
+
+    (items,), = started
+    assert [item[0] for item in items] == [chosen.id]
+
+
 def test_delete_in_deleted_view_routes_to_purge():
     # In the Deleted Articles view the Delete shortcut permanently purges the
     # tombstone snapshot instead of calling provider.delete_article (which
@@ -1031,7 +1107,7 @@ def test_delete_article_proceeds_while_refresh_is_active(monkeypatch):
         host._refresh_guard.release()
 
     assert len(started) == 1
-    assert started[0][1] == ([("article-1", "article-1", "article:0")], 0)
+    assert started[0][1] == ([("article-1", "article-1", "article:0")],)
     # Only the delete confirmation prompt fires, never a refresh-blocked message.
     assert len(prompts) == 1
     assert prompts[0][1] == "Confirm Delete"
@@ -1052,8 +1128,8 @@ def test_delete_worker_runs_while_refresh_is_active(monkeypatch):
     class Host:
         provider = Provider()
 
-        def _post_delete_articles(self, results, anchor_idx=0):
-            posted.append(("_post_delete_articles", results, anchor_idx))
+        def _post_delete_articles(self, results):
+            posted.append(("_post_delete_articles", results))
 
     host = Host()
     host._refresh_guard = mainframe.threading.Lock()
@@ -1062,7 +1138,7 @@ def test_delete_worker_runs_while_refresh_is_active(monkeypatch):
     monkeypatch.setattr(mainframe.wx, "CallAfter", call_after)
 
     try:
-        mainframe.MainFrame._delete_articles_thread(host, [("article-1", "article-1", "article:0")], 0)
+        mainframe.MainFrame._delete_articles_thread(host, [("article-1", "article-1", "article:0")])
     finally:
         host._refresh_guard.release()
 

@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import json
 
+from .widgets import replace_short_text
+
 
 LARGE_READER_TEXT_CHARS = 16_384
 # Character budget for each session reader cache (full text, rich HTML).
@@ -50,11 +52,14 @@ def replace_text_control_value(control, value: str) -> bool:
     ``TextCtrl.GetValue`` allocates a second Python string and walks the entire
     native RichEdit buffer. For transcripts and complete discussions that can
     be the most expensive UI-thread operation before ``SetValue`` even starts.
-    When either value is large, use ``ChangeValue`` (no EVT_TEXT round trip)
-    inside Freeze/Thaw and never read the old multi-megabyte buffer back.
+    A large value goes in with ``ChangeValue`` (no EVT_TEXT round trip) inside
+    Freeze/Thaw, and an old multi-megabyte buffer is never read back.
     No content is shortened or omitted.
     """
     text = str(value or "")
+    changed = replace_short_text(control, text, LARGE_READER_TEXT_CHARS)
+    if changed is not None:
+        return changed
     try:
         old_length = control.GetLastPosition()
     except Exception:

@@ -5,6 +5,7 @@
 import pytest
 import os
 import sys
+from types import SimpleNamespace
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
@@ -782,6 +783,36 @@ def test_on_char_hook_ctrl_arrows_trigger_volume_and_seek_actions():
         ("seek", -11000),
         ("seek", 15000),
     ]
+
+
+def test_on_char_hook_held_arrow_uses_the_main_windows_pace_while_playing():
+    """A held arrow repeats alike in every window as long as audio plays."""
+    class _Frame:
+        def __init__(self, playing):
+            self.playing = playing
+            self._media_hotkeys = _HotkeysStub()
+            self.main_window = SimpleNamespace(_media_hotkeys=_HotkeysStub())
+
+        def _is_focus_in_chapter_choice(self):
+            return False
+
+        def GetParent(self):
+            return self.main_window
+
+        def is_audio_playing(self):
+            return self.playing
+
+        def adjust_volume(self, delta):
+            pass
+
+    playing, paused = _Frame(True), _Frame(False)
+    PlayerFrame.on_char_hook(playing, _DummyKeyEvent(wx.WXK_UP, ctrl=True))
+    PlayerFrame.on_char_hook(paused, _DummyKeyEvent(wx.WXK_UP, ctrl=True))
+
+    assert playing.main_window._media_hotkeys.calls == [wx.WXK_UP]
+    assert playing._media_hotkeys.calls == []
+    assert paused._media_hotkeys.calls == [wx.WXK_UP]
+    assert paused.main_window._media_hotkeys.calls == []
 
 
 def test_on_char_hook_enter_commits_chapter_when_choice_has_focus():
