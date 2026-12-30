@@ -3504,18 +3504,25 @@ class LocalProvider(RSSProvider):
                                 feed_metadata_changed = True
                         # Use content instead of text to let feedparser handle encoding detection
                         xml_data = resp.content
+                        feed_content_type = str(resp.headers.get("Content-Type", "") or "")
                         if feed_encoding_override:
                             # Issue #75: the user pinned this feed's encoding. Decode
                             # here and hand feedparser text so it cannot re-guess.
                             xml_text = text_encoding.decode_bytes(
                                 resp.content,
                                 override=feed_encoding_override,
-                                content_type=str(resp.headers.get("Content-Type", "") or ""),
+                                content_type=feed_content_type,
                                 kind="xml",
                             )
                             xml_data = xml_text
                         else:
-                            xml_text = resp.text
+                            # Not resp.text alone: requests reads text/xml without a
+                            # charset as Latin-1.
+                            xml_text = text_encoding.decode_feed(
+                                resp.content, content_type=feed_content_type
+                            )
+                            if xml_text is None:
+                                xml_text = resp.text
                         status = "ok"
                         error_msg = None
                         failure_cooldown_seconds = None

@@ -123,6 +123,31 @@ def detect_encoding(data: bytes, *, content_type: str = "", kind: str = "html") 
     return "utf-8"
 
 
+# Quotation marks and dashes from Windows in ISO-8859 text.
+_C1_RE = re.compile(r"[\x80-\x9f]")
+
+
+def decode_feed(data: bytes, *, content_type: str = "") -> Optional[str]:
+    """Decode a feed as feedparser reads it, or return None if no encoding fits.
+
+    feedparser repairs two common mistakes: UTF-8 that is called ISO-8859-1, and
+    windows-1252 characters in ISO-8859 text. Text that we take from the same
+    document ourselves must be read alike, or an article gets a garbled
+    description under a correct title.
+    """
+    encodings = [detect_encoding(data, content_type=content_type, kind="xml")]
+    # Pure ASCII proves nothing: ISO-2022-JP looks like that too, so its label decides.
+    if not data.isascii():
+        encodings.insert(0, "utf-8-sig")
+    for encoding in encodings:
+        try:
+            text = data.decode(encoding).lstrip("\ufeff")
+        except (UnicodeError, LookupError):
+            continue
+        return _C1_RE.sub(lambda m: m[0].encode("latin-1").decode("cp1252", "ignore") or m[0], text)
+    return None
+
+
 def decode_bytes(
     data,
     *,

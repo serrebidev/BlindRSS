@@ -660,6 +660,51 @@ def test_local_provider_extracts_cdf_feed_when_practical(provider, monkeypatch):
     assert content == "CDF item body"
 
 
+@pytest.mark.parametrize(
+    ("declared", "actual", "text"),
+    [
+        ("utf-8", "utf-8", "Zażółć gęślą jaźń"),
+        ("windows-1250", "windows-1250", "Zażółć gęślą jaźń"),
+        # Wrong labels. feedparser reads the title right in all three.
+        ("ISO-8859-1", "utf-8", "Zażółć gęślą jaźń"),
+        ("ISO-8859-1", "windows-1252", "It’s “ready” – at last"),
+        ("ISO-8859-15", "windows-1252", "It’s “ready” – at last"),
+    ],
+)
+def test_description_is_decoded_like_the_title(provider, monkeypatch, declared, actual, text):
+    """requests reads text/xml without a charset as Latin-1, which garbled the description."""
+    response = _DummyResp(
+        f"<?xml version='1.0' encoding='{declared}'?><rss version='2.0'><channel><title>T</title>"
+        f"<item><guid>1</guid><title>{text}</title><description>{text}</description></item></channel></rss>",
+        content_type="text/xml",
+    )
+    response.content = response.text.encode(actual)
+    response.text = response.content.decode("latin-1")
+    monkeypatch.setattr(local_mod.utils, "safe_requests_get", lambda *args, **kwargs: response)
+    feed_id = _insert_feed()
+
+    assert provider.refresh_feed(feed_id) is True
+
+    assert [(a.title, a.description) for a in provider.get_articles(feed_id)] == [(text, text)]
+
+
+def test_one_broken_byte_does_not_garble_the_description(provider, monkeypatch):
+    """A text cut in the middle of a character costs that character only."""
+    response = _DummyResp(
+        "<rss version='2.0'><channel><title>T</title><item><guid>1</guid><title>Item</title>"
+        "<description>Zażółć gęślą jaźń@</description></item></channel></rss>",
+        content_type="application/rss+xml; charset=utf-8",
+    )
+    response.content = response.content.replace(b"@", b"\xc5")
+    response.text = response.content.decode("utf-8", errors="replace")
+    monkeypatch.setattr(local_mod.utils, "safe_requests_get", lambda *args, **kwargs: response)
+    feed_id = _insert_feed()
+
+    assert provider.refresh_feed(feed_id) is True
+
+    assert [a.description for a in provider.get_articles(feed_id)] == ["Zażółć gęślą jaźń\ufffd"]
+
+
 def test_local_provider_normalizes_common_extension_namespaces(provider, monkeypatch):
     feed_id = _insert_feed("https://example.com/extensions.xml")
     monkeypatch.setattr(
