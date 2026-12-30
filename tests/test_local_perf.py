@@ -187,6 +187,55 @@ def test_identical_refresh_skips_noop_existing_article_updates(provider, monkeyp
     assert not any("UPDATE articles SET date" in statement for statement in statements)
 
 
+def test_refresh_measures_each_different_body_text_once(provider, monkeypatch):
+    """Measuring visible text is the costliest step per entry, and it holds the GIL."""
+    feed = MockFeed(count=3)
+    for index, entry in enumerate(feed.entries):
+        entry["content"] = [MockDict({"value": f"<p>The whole article number {index}.</p>"})]
+        # feedparser returns one <description> under both of these names.
+        entry["summary"] = f"<p>Teaser {index}</p>"
+        entry["summary_detail"] = MockDict({"value": f"<p>Teaser {index}</p>"})
+
+    measured = []
+    visible_text = local_provider._visible_text
+
+    def recording_visible_text(html):
+        measured.append(html)
+        return visible_text(html)
+
+    monkeypatch.setattr(local_provider, "_visible_text", recording_visible_text)
+
+    with patch("core.utils.safe_requests_get") as mock_get, patch("feedparser.parse") as mock_parse:
+        mock_resp = MagicMock()
+        mock_resp.status_code = 200
+        mock_resp.content = b"xml"
+        mock_resp.text = "xml"
+        mock_resp.headers = {}
+        mock_get.return_value = mock_resp
+        mock_parse.return_value = feed
+
+        feed_id = _add_test_feed(provider)
+        provider.refresh_feed(feed_id)
+
+    assert len(measured) == 6
+    assert len(set(measured)) == 6
+    stored = {a.title: a.content for a in provider.get_articles(feed_id)}
+    assert stored == {f"Title {i}": f"<p>The whole article number {i}.</p>" for i in range(3)}
+
+
+def test_entry_content_does_not_measure_a_body_without_alternatives(monkeypatch):
+    monkeypatch.setattr(
+        local_provider,
+        "_visible_text",
+        lambda _html: (_ for _ in ()).throw(AssertionError("nothing to choose from")),
+    )
+    body = "<p>The only text this feed ships.</p>"
+
+    assert local_provider._entry_content(
+        {"summary": body, "summary_detail": {"value": body}, "description": body}
+    ) == body
+
+
 def test_progress_state_reuses_worker_unread_count_without_opening_another_connection(provider, monkeypatch):
     monkeypatch.setattr(
         local_provider,
