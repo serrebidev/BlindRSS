@@ -372,6 +372,41 @@ class YoutubeChannelFeedFallbackTests(YoutubeSearchRefreshIntegrationTests):
         self.assertEqual(rows, [("yt:video:1Cl8fSsiMJ8", "video/youtube")])
         self.assertEqual(title, "BUZZR")
 
+    def test_an_outage_of_youtube_costs_one_request_per_channel(self):
+        import requests
+
+        for status in (429, 503):
+            resp = requests.Response()
+            resp.status_code = status
+            resp.url = self.feed_url
+            resp.headers["Content-Type"] = "text/html"
+            with self.subTest(status=status), patch(
+                "providers.local.utils.safe_requests_get", return_value=resp
+            ) as get, patch.object(discovery, "fetch_youtube_channel_items") as listing, patch(
+                "providers.local.browser_feed_mod.fetch_feed"
+            ) as browser:
+                self.provider.config["browser_feed_fallback_enabled"] = True
+                self.provider.config["feed_retry_attempts"] = 1
+                self.provider.refresh(force=True)
+                self.assertEqual(get.call_count, 1)
+                listing.assert_not_called()
+                browser.assert_not_called()
+                self.assertIn(str(status), self.db.get_feed_errors()[0]["last_error"])
+
+    def test_a_reset_by_youtube_goes_to_the_listing_and_not_to_the_browser(self):
+        import requests
+
+        with patch(
+            "providers.local.utils.safe_requests_get",
+            side_effect=requests.exceptions.ConnectionError("connection reset by peer"),
+        ), patch.object(
+            discovery, "fetch_youtube_channel_items", return_value=("BUZZR", [])
+        ) as listing, patch("providers.local.browser_feed_mod.fetch_feed") as browser:
+            self.provider.config["browser_feed_fallback_enabled"] = True
+            self.provider.refresh(force=True)
+        listing.assert_called_once()
+        browser.assert_not_called()
+
     def test_fallback_failure_is_saved_in_feed_errors(self):
         import requests
 
@@ -394,6 +429,8 @@ class YoutubeChannelHistoryTests(YoutubeChannelFeedFallbackTests):
 
     test_failed_channel_feed_falls_back_to_ytdlp_listing = None
     test_fallback_failure_is_saved_in_feed_errors = None
+    test_an_outage_of_youtube_costs_one_request_per_channel = None
+    test_a_reset_by_youtube_goes_to_the_listing_and_not_to_the_browser = None
 
     def setUp(self):
         super().setUp()
@@ -505,6 +542,7 @@ class YoutubeChannelHistoryTests(YoutubeChannelFeedFallbackTests):
         date = conn.execute("SELECT date FROM articles WHERE id = 'yt:video:liveStream1'").fetchone()[0]
         conn.close()
         self.assertEqual(date, "2020-05-05 00:00:00")
+
 
 
 if __name__ == "__main__":
