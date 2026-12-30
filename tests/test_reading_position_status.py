@@ -50,6 +50,18 @@ def test_classic_reader_reports_line_of_total_and_clears_on_leave(monkeypatch):
         assert seen == {}
 
         event = SimpleNamespace(Skip=lambda: None)
+        # NVDA reads the line first.
+        calls = []
+        monkeypatch.setattr(mainframe, "call_later", lambda *args: calls.append(args) or "timer")
+        fake._update_reading_position = lambda: None
+        MF._on_content_caret_moved(fake, event)
+        MF._on_content_caret_moved(fake, event)
+        assert seen == {}
+        assert calls == [
+            (None, 150, fake._update_reading_position),
+            ("timer", 150, fake._update_reading_position),
+        ]
+
         MF._on_content_kill_focus(fake, event)
         assert seen[3] == ""
     finally:

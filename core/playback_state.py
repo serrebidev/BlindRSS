@@ -10,11 +10,17 @@ import time
 from dataclasses import dataclass
 from typing import Callable, Optional
 
-from core.db import get_connection
+from core.db import _active_db_path, get_connection
 
 LOG = logging.getLogger(__name__)
 
 _PLAYBACK_STATE_BUSY_TIMEOUT_MS = 500
+
+# What get_all_playback_states() read last, and from where: the database file and
+# how many times the table had changed. Code that changes it on its own connection
+# must call note_rows_deleted().
+_all_states: tuple = (None, {})
+_writes = 0
 
 
 def _configure_conn(conn: sqlite3.Connection) -> None:
@@ -40,7 +46,14 @@ def _is_locked_error(error: Exception) -> bool:
     return "locked" in str(error).lower()
 
 
+def note_rows_deleted() -> None:
+    """Call this after deleting rows of the table together with their articles."""
+    global _writes
+    _writes += 1
+
+
 def _execute_write_op(op_name: str, op: Callable[[sqlite3.Cursor], None]) -> bool:
+    global _writes
     conn = get_connection()
     try:
         _configure_conn(conn)
@@ -48,6 +61,7 @@ def _execute_write_op(op_name: str, op: Callable[[sqlite3.Cursor], None]) -> boo
         try:
             op(c)
             conn.commit()
+            _writes += 1
             return True
         except sqlite3.OperationalError as e:
             # Don't block the GUI thread for long if a refresh is writing.
@@ -109,7 +123,16 @@ def get_all_playback_states() -> dict[str, PlaybackState]:
     Used to annotate the article list with listened/remaining time without a
     per-row query. The table is local and small (one row per played item), so a
     single scan is cheap. Returns an empty dict if the table is locked/missing.
+
+    The list asks at every render, on the UI thread, and there even opening the
+    database can take hundreds of milliseconds while feeds refresh. So the table
+    is read again only after a write.
     """
+    global _all_states
+    source = (_active_db_path(), _writes)
+    if _all_states[0] == source:
+        return dict(_all_states[1])
+
     conn = get_connection()
     try:
         _configure_conn(conn)
@@ -134,7 +157,8 @@ def get_all_playback_states() -> dict[str, PlaybackState]:
                 )
             except Exception:
                 continue
-        return out
+        _all_states = (source, out)
+        return dict(out)
     except sqlite3.Error as e:
         LOG.debug("Could not read all playback_state rows: %s", e)
         return {}

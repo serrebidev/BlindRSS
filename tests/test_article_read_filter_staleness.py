@@ -86,6 +86,9 @@ class _FakeListCtrl:
     def GetTopItem(self):
         return self.top
 
+    def GetHandle(self):
+        return 0
+
     def Freeze(self):
         self.freeze_depth += 1
 
@@ -109,6 +112,10 @@ class _MergeHost:
 
     # Merge/render path.
     _quick_merge_articles = mainframe.MainFrame._quick_merge_articles
+    _rows_held = False
+    _ms_to_next_step = staticmethod(lambda: 0)
+    _removed_since_request = frozenset()
+    _merge_article_rows = mainframe.MainFrame._merge_article_rows
     _plan_incremental_list_update = mainframe.MainFrame._plan_incremental_list_update
     _capture_top_article_for_restore = mainframe.MainFrame._capture_top_article_for_restore
     _ensure_view_state = mainframe.MainFrame._ensure_view_state
@@ -132,6 +139,7 @@ class _MergeHost:
     _raw_article_description = mainframe.MainFrame._raw_article_description
     _get_display_title = mainframe.MainFrame._get_display_title
     _defer_restore_during_render = mainframe.MainFrame._defer_restore_during_render
+    _article_render_done = mainframe.MainFrame._article_render_done
     _reassert_load_more_placeholder_last = mainframe.MainFrame._reassert_load_more_placeholder_last
     _add_loading_more_placeholder = mainframe.MainFrame._add_loading_more_placeholder
     _remove_loading_more_placeholder = mainframe.MainFrame._remove_loading_more_placeholder
@@ -167,6 +175,10 @@ class _MergeHost:
         self._article_sort_ascending = False
         self._updating_list = False
         self._article_render_inflight = False
+        self._after_article_render = []
+        self._cursor_lost = False
+        self._render_slice_s = float("inf")
+        self._feed_column_overrides = {}
         self._refresh_ui_batch_active = False
         self._loading_more_placeholder = False
         self._load_more_label = "Load more items (Enter)"
@@ -337,6 +349,7 @@ class _RefreshEndHost:
         self._refresh_ui_batch_end_activity = False
         self._refresh_ui_batch_active = True
         self._article_refresh_dirty = False
+        self._rows_held = False
         self._refresh_progress_lock = threading.Lock()
         self._refresh_progress_pending = {}
         self._refresh_progress_flush_scheduled = False
@@ -366,6 +379,16 @@ def test_unchanged_refresh_still_rerenders_when_rows_went_stale():
     host._maybe_finish_refresh_ui_batch(batch_token=1)
 
     assert host.calls == ["rerender"]
+
+
+def test_stale_rows_stay_while_the_article_menu_is_open():
+    # Its command knows only row numbers. The reload drops the rows later.
+    host = _RefreshEndHost("unread:all", [_article(0), _article(1, read=True)])
+    host._rows_held = True
+
+    host._maybe_finish_refresh_ui_batch(batch_token=1)
+
+    assert host.calls == ["schedule_reload"]
 
 
 def test_unchanged_refresh_does_nothing_when_no_rows_are_stale():

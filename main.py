@@ -14,7 +14,6 @@ configure_runtime_environment()
 import sys
 import multiprocessing
 import logging
-import threading
 import os
 
 # Configure logging
@@ -143,8 +142,10 @@ from core.config import ConfigManager
 from core.factory import get_provider
 from core.i18n import _
 from core import updater as app_updater
+from core import utils
 from core import windows_integration
 from gui.mainframe import MainFrame
+from gui import help_context
 from gui import hotkeys as _hotkeys
 from core.stream_proxy import get_proxy
 from core.range_cache_proxy import get_range_cache_proxy
@@ -206,29 +207,22 @@ def _install_wx_log_filter():
         log.debug(f"Could not install wx log filter: {e}")
 
 
-class GlobalMediaKeyFilter(wx.EventFilter):
-    """Capture media shortcuts globally so they work in dialogs too."""
+class GlobalMediaKeys:
+    """Media shortcuts for every window that leaves them unused, dialogs included."""
 
     def __init__(self, frame: MainFrame):
-        super().__init__()
         self.frame = frame
 
-    def FilterEvent(self, event):
+    def handle(self, event) -> bool:
+        """Act on a media key. False means that this event is not one."""
         try:
+            # They all have Ctrl or Alt. Arrow keys and typing end here.
+            if not event.HasModifiers():
+                return False
+
             # Check if the frame is still alive (C++ object valid)
             if not self.frame:
-                return wx.EventFilter.Event_Skip
-
-            if not isinstance(event, wx.KeyEvent):
-                return wx.EventFilter.Event_Skip
-
-            # Only react to key-down/char events. Handling KEY_UP can cause double-seeks.
-            try:
-                et = int(event.GetEventType())
-            except Exception:
-                et = -1
-            if et not in (getattr(wx, 'wxEVT_KEY_DOWN', -1), getattr(wx, 'wxEVT_CHAR_HOOK', -1), getattr(wx, 'wxEVT_CHAR', -1)):
-                return wx.EventFilter.Event_Skip
+                return False
 
             key = int(event.GetKeyCode())
 
@@ -250,10 +244,10 @@ class GlobalMediaKeyFilter(wx.EventFilter):
                 try:
                     focus = wx.Window.FindFocus()
                     if self.frame.dispatch_shortcut(event, focus=focus, apply_text_guard=True):
-                        return wx.EventFilter.Event_Processed
+                        return True
                 except Exception as e:
                     log.debug(f"Error dispatching Ctrl+P play/pause: {e}")
-                return wx.EventFilter.Event_Skip
+                return False
 
             # Seek/volume arrows: Ctrl+Arrow everywhere, plus Alt(Option)+Arrow
             # on macOS where Ctrl+Left/Right are taken by Mission Control.
@@ -280,12 +274,12 @@ class GlobalMediaKeyFilter(wx.EventFilter):
                         if playing:
                             actions = _build_media_actions(pw)
                             if hk.handle_ctrl_key(event, actions):
-                                return wx.EventFilter.Event_Processed
+                                return True
         except Exception as e:
             # Suppress dead object errors during shutdown
             if "PyDeadObjectError" not in str(e):
-                log.debug(f"Error in GlobalMediaKeyFilter: {e}")
-        return wx.EventFilter.Event_Skip
+                log.debug(f"Error in GlobalMediaKeys: {e}")
+        return False
 
 class RSSApp(wx.App):
     def OnInit(self):
@@ -377,10 +371,10 @@ class RSSApp(wx.App):
 
         # Warm the shared libVLC instance on a background thread shortly after
         # startup so the first playback doesn't wait on the plugin scan.
-        wx.CallLater(1200, lambda: vlc_instance.warm_async(self.config_manager))
+        utils.start_later(1.2, vlc_instance.warm_async, self.config_manager)
 
         # Run dependency check after the UI is visible to reduce startup work.
-        wx.CallLater(2000, lambda: threading.Thread(target=check_and_install_dependencies, daemon=True).start())
+        utils.start_later(2.0, check_and_install_dependencies)
 
         # Watch the Downloads folder for a freshly exported YouTube cookies.txt
         # and auto-import it (Chromium App-Bound Encryption blocks reading those
@@ -401,24 +395,30 @@ class RSSApp(wx.App):
         except Exception as e:
             log.debug(f"Cookie import watcher not started: {e}")
 
-        # Install a global filter so media shortcuts work everywhere (including modal dialogs)
-        try:
-            # Keep a reference so it is not garbage-collected.
-            self._media_filter = GlobalMediaKeyFilter(self.frame)
-            wx.EvtHandler.AddFilter(self._media_filter)
-        except Exception as e:
-            log.error(f"Failed to install global media filter: {e}")
-
-        # Context-sensitive F1 everywhere: dialogs, the player, and open menus,
-        # which deliver no key events at all and are reachable only through
-        # Windows' own WM_HELP (see gui.help_context).
-        try:
-            from gui import help_context
-
-            help_context.install(self.frame)
-        except Exception as e:
-            log.error(f"Failed to install the F1 help filter: {e}")
+        self._bind_global_keys()
         return True
+
+    def _bind_global_keys(self):
+        """Make the media shortcuts and F1 work in every window, modal dialogs too.
+
+        wx offers the app each key that no window has used.
+
+        Do not use a wx.EventFilter for this. wx passes it every event of every
+        window, and a filter written in Python needs the GIL each time. One arrow
+        key in the feed tree makes about 120 events with NVDA running, so speech
+        had to wait for more than 100 turns behind the feed workers.
+        """
+        self._media_keys = GlobalMediaKeys(self.frame)
+        self._help_keys = help_context.HelpKeys(self.frame)
+        self.Bind(wx.EVT_CHAR_HOOK, self._on_unused_key)
+        # No EVT_KEY_DOWN, although wx sends nothing else while a drop-down list is
+        # open: that is one more turn for each key in every window.
+        # An open menu delivers no key events, only Windows' own WM_HELP.
+        self.Bind(wx.EVT_HELP, self._help_keys.on_help)
+
+    def _on_unused_key(self, event):
+        if not (self._help_keys.handle(event) or self._media_keys.handle(event)):
+            event.Skip()
 
     def _activate_from_relaunch(self):
         frame = getattr(self, "frame", None)
@@ -543,5 +543,15 @@ class RSSApp(wx.App):
 
 if __name__ == "__main__":
     multiprocessing.freeze_support()
+    # How long a feed worker that is busy in Python can make the UI thread wait
+    # for the GIL. With the default, 5 ms, keys and speech lag during a refresh.
+    sys.setswitchinterval(0.001)
+    if sys.platform.startswith("win"):
+        # Windows rounds that wait up to its timer tick, 15.6 ms. libVLC sets the
+        # tick to 1 ms as well, but only once it has loaded, and by then the
+        # start-up refresh is in full swing.
+        import ctypes
+
+        ctypes.windll.winmm.timeBeginPeriod(1)
     app = RSSApp()
     app.MainLoop()

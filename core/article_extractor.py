@@ -30,6 +30,9 @@ from bs4 import BeautifulSoup
 
 from core import utils
 from core import text_encoding
+# Not only when needed: the first article the user comes to needs them, on the UI
+# thread, and loading them there took up to 0.4 s while feeds were refreshed.
+from core import forum_sources, github_source, groups_io
 
 # User-facing extraction failures are translated (PR #69). Every _() call here
 # MUST run at raise time, never at module import: this module is pulled in via
@@ -1236,8 +1239,6 @@ def _is_lemmy_thread_url(url: str) -> bool:
 
 def _is_groups_io_thread_url(url: str) -> bool:
     try:
-        from core import groups_io
-
         return groups_io.is_thread_url(url)
     except Exception:
         return False
@@ -1245,8 +1246,6 @@ def _is_groups_io_thread_url(url: str) -> bool:
 
 def _is_github_page_url(url: str) -> bool:
     try:
-        from core import github_source
-
         return github_source.is_github_page_url(url)
     except Exception:
         return False
@@ -1254,8 +1253,6 @@ def _is_github_page_url(url: str) -> bool:
 
 def _is_web_forum_thread_url(url: str) -> bool:
     try:
-        from core import forum_sources
-
         return bool(
             forum_sources.is_google_groups_thread_url(url)
             or forum_sources.is_google_support_thread_url(url)
@@ -4268,8 +4265,6 @@ def _fetch_page(url: str, timeout: int = 20, encoding_override: str = "") -> _Fe
     # Each route check is strict and each decoder fails closed, so an unrelated
     # site with a similar path continues through the ordinary fetch chain.
     try:
-        from core import forum_sources
-
         forum_html = ""
         if forum_sources.is_google_groups_thread_url(url):
             forum_html = forum_sources.download_google_groups_thread_html(
@@ -4293,8 +4288,6 @@ def _fetch_page(url: str, timeout: int = 20, encoding_override: str = "") -> _Fe
     # through the API when configured and fall back to every public HTML page.
     if _is_groups_io_thread_url(url):
         try:
-            from core import groups_io
-
             groups_html = groups_io.download_thread_html(url, timeout=timeout)
         except Exception:
             LOG.debug("Groups.io topic reconstruction failed for %s", url, exc_info=True)
@@ -4308,8 +4301,6 @@ def _fetch_page(url: str, timeout: int = 20, encoding_override: str = "") -> _Fe
     # comment and every code review. Rebuild the whole page from the REST API.
     if _is_github_page_url(url):
         try:
-            from core import github_source
-
             github_html = github_source.download_page_html(url, timeout=timeout)
         except Exception:
             LOG.debug("GitHub page reconstruction failed for %s", url, exc_info=True)

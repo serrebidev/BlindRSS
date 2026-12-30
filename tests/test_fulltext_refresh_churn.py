@@ -64,6 +64,21 @@ def test_index_of_selected_article_resolves_by_id():
     assert d._index_of_selected_article() is None
 
 
+def test_the_text_comes_although_a_new_article_has_moved_the_row():
+    # The row number is 150 ms old by then. "Loading..." stayed in the reader.
+    a, new = _article("a1", "https://example.com/a1"), _article("n1", "https://example.com/n1")
+    d = _frame([new, a], selected_id="a1")
+    d._rich_view_active = lambda: False
+    d._show_images_for_feed = lambda _feed_id: False
+    d._reader_body = lambda article, **_kw: f"BODY {article.id}"
+    a.date = "2026-01-01 00:00:00"
+
+    MF._update_content_view(d, 0)
+
+    assert [article.id for article, _text in d.applied] == ["a1"]
+    assert "BODY a1" in d.applied[0][1]
+
+
 def test_apply_result_caches_and_releases_guard_when_list_mid_rebuild():
     a = _article("a1", "https://example.com/a1")
     d = _frame([a], selected=-1, selected_id=None)

@@ -22,15 +22,16 @@ ARTICLE = "https://example.com/story-{}"
 
 
 class _Clock:
-    """wx.CallLater on a virtual clock (milliseconds)."""
+    """call_later on a virtual clock (milliseconds)."""
 
     def __init__(self):
         self.now = 0
         self.pending = []
 
-    def call_later(self, ms, fn, *args):
+    def call_later(self, timer, ms, fn, *args):
+        if timer is not None:
+            timer.stopped = True
         timer = SimpleNamespace(due=self.now + int(ms), fn=fn, args=args, stopped=False)
-        timer.Stop = lambda: setattr(timer, "stopped", True)
         self.pending.append(timer)
         return timer
 
@@ -119,7 +120,7 @@ class _ViewHost(_Host):
 @pytest.fixture
 def clock(monkeypatch):
     clock = _Clock()
-    monkeypatch.setattr(mainframe.wx, "CallLater", clock.call_later)
+    monkeypatch.setattr(mainframe, "call_later", clock.call_later)
     monkeypatch.setattr(mainframe.sys, "platform", "win32")
     return clock
 

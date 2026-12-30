@@ -100,6 +100,16 @@ def test_every_command_has_a_dispatch_handler():
         assert cmd.id in mapped, f"no handler wired for {cmd.id}"
 
 
+def test_user_guide_key_opens_the_section_for_the_focus(monkeypatch):
+    """The menu item opens the guide at the front; its key is context-sensitive."""
+    shown = []
+    monkeypatch.setattr(mainframe.help_context, "show_context_help", lambda: shown.append(True))
+
+    mainframe.MainFrame._shortcut_handlers(_AnyAttr())["help.user_guide"](None)
+
+    assert shown == [True]
+
+
 def test_speed_shortcuts_dispatch_but_are_not_text_guarded():
     """Speed keys must work even while a text control is focused (e.g. reading
     an article while listening) — their combos can't hijack typing."""

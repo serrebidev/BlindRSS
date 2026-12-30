@@ -14,6 +14,9 @@ class _ListCtrl:
         self.frozen = False
         self.columns = []
 
+    def GetHandle(self):
+        return 0  # no native window
+
     def DeleteAllItems(self):
         self.rows = []
 
@@ -54,6 +57,7 @@ class _ListCtrl:
 
 class _Host:
     _render_articles_list = mainframe.MainFrame._render_articles_list
+    _article_render_done = mainframe.MainFrame._article_render_done
     _focus_first_row_if_unvisited = mainframe.MainFrame._focus_first_row_if_unvisited
     _window_is_or_child = mainframe.MainFrame._window_is_or_child
     _insert_article_row = mainframe.MainFrame._insert_article_row
@@ -76,6 +80,10 @@ class _Host:
         self._column_keys = []
         self._column_index = {}
         self._applied_column_keys = None
+        self._after_article_render = []
+        self._cursor_lost = False
+        self._render_slice_s = float("inf")
+        self._feed_column_overrides = {}
         self._apply_column_layout(self._resolve_column_layout(None))
 
     def _get_display_title(self, article):

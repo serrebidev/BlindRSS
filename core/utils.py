@@ -77,6 +77,18 @@ def _get_curl_session():
     return _transport_local.curl_session
 
 
+def start_later(seconds: float, function, *args) -> None:
+    """Call ``function`` in a background thread after ``seconds``.
+
+    For a job that needs no UI. With ``wx.CallLater`` the UI thread needs the GIL
+    about 20 times just to start such a thread. An arrow key pressed at that
+    moment of the startup refresh took 80 to 430 ms instead of 30.
+    """
+    timer = threading.Timer(seconds, function, args)
+    timer.daemon = True
+    timer.start()
+
+
 def platform_supports_notifications() -> bool:
     """True on platforms where `wx.adv.NotificationMessage` shows native banners.
 

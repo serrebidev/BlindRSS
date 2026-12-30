@@ -4,6 +4,9 @@
 
 """Arrowing the article list must not parse HTML on the UI thread twice."""
 
+import os
+import subprocess
+import sys
 from types import SimpleNamespace
 
 from core import utils
@@ -12,6 +15,8 @@ from gui import mainframe
 
 class _Host:
     _reader_body = mainframe.MainFrame._reader_body
+    _warm_first_reader_bodies = mainframe.MainFrame._warm_first_reader_bodies
+    _rich_view_enabled = mainframe.MainFrame._rich_view_enabled
     _warm_reader_bodies_worker = mainframe.MainFrame._warm_reader_bodies_worker
     _flush_deferred_status_cells = mainframe.MainFrame._flush_deferred_status_cells
     _article_cache_id = mainframe.MainFrame._article_cache_id
@@ -20,6 +25,10 @@ class _Host:
         self._fulltext_token = 0
         self.strip_calls = 0
         self.current_articles = []
+        self.config_manager = {"full_text_rich_view": False}
+
+    def _show_images_for_feed(self, _feed_id):
+        return False
 
     def _strip_html(self, html, include_images=None, url=""):
         self.strip_calls += 1
@@ -27,7 +36,7 @@ class _Host:
 
 
 def _art(aid, content="<p>Hello <b>world</b></p>"):
-    return SimpleNamespace(id=aid, content=content, url="https://example.com/" + aid)
+    return SimpleNamespace(id=aid, feed_id="feed", content=content, url="https://example.com/" + aid)
 
 
 def test_reader_body_is_memoized_across_article_objects():
@@ -39,6 +48,41 @@ def test_reader_body_is_memoized_across_article_objects():
     # Changed content is converted again.
     host._reader_body(_art("a", "<p>Edited</p>"), rich=False)
     assert host.strip_calls == 2
+
+
+def test_the_first_rows_of_a_fresh_list_are_converted_before_the_user_gets_there():
+    host = _Host()
+    rows = [_art("a"), _art("b"), _art("c")]
+    host._warm_first_reader_bodies(rows)
+    assert host.strip_calls == 2
+    for row in rows[:2]:
+        host._reader_body(row, rich=False)
+    assert host.strip_calls == 2
+
+    host.config_manager["full_text_rich_view"] = True
+    host._warm_first_reader_bodies(rows)
+    assert len(host._reader_body_cache) == 4
+    assert host.strip_calls == 2
+
+
+def test_the_first_article_text_loads_no_module():
+    # Loading one on the UI thread took up to 0.4 s while feeds were refreshed.
+    code = (
+        "import sys, types, gui.mainframe as m\n"
+        "before = set(sys.modules)\n"
+        "m.MainFrame._is_forum_thread_article(None, types.SimpleNamespace(url='https://example.com/a'))\n"
+        "print(sorted(set(sys.modules) - before))"
+    )
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    run = subprocess.run(
+        [sys.executable, "-c", code],
+        cwd=root,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+    )
+    assert run.stdout.strip().splitlines()[-1:] == ["[]"], run.stderr
 
 
 def test_warm_worker_fills_cache_and_stops_when_selection_moves():

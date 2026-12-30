@@ -70,7 +70,7 @@ from core.youtube_fulltext import run_ytdlp
 from .shortcut_keys import event_to_accel
 from .menu_mnemonics import apply_menu_mnemonics, apply_menubar_mnemonics
 from . import help_context
-from .widgets import STATUS_BAR_STYLE, force_ltr_reading, set_msaa_name
+from .widgets import STATUS_BAR_STYLE, call_later, force_ltr_reading, no_redraw, set_msaa_name, set_row_cells
 from .reader_performance import (
     LARGE_READER_TEXT_CHARS,
     READER_CACHE_MAX_CHARS,
@@ -373,7 +373,25 @@ class MainFrame(wx.Frame):
         # dispatch during a big-category load, which reads as tree/list lag
         # under a screen reader.
         self._render_batch_size = 24
+        # A chunk also ends after this many seconds. While feeds refresh, each wx
+        # call waits for the GIL, and 30 rows in one go held back keys and speech
+        # for up to 5 s. At other times a full batch takes about 35 ms.
+        self._render_slice_s = 0.04
+        self._render_timer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self._on_render_timer, self._render_timer)
         self._article_render_inflight = False
+        # New articles and finished feeds are shown in steps of the same length,
+        # with this pause in between, see _ms_to_next_step.
+        self._refresh_step_pause_ms = 60
+        self._merge_timer = wx.Timer(self)
+        self.Bind(wx.EVT_TIMER, self._on_merge_timer, self._merge_timer)
+        self._rows_held = False  # see on_list_context_menu
+        self._removed_since_request = set()  # article ids, see _quick_merge_articles
+        # Calls that wait until every row is there, see _defer_restore_during_render.
+        self._after_article_render = []
+        self._cursor_lost = False  # one of them brings the cursor back
+        # Column layouts of single feeds, see _feed_column_override.
+        self._feed_column_overrides = {}
         
         # Create player window lazily to keep startup fast.
         self.player_window = None
@@ -393,6 +411,8 @@ class MainFrame(wx.Frame):
         self._tree_selection_debounce_ms = 120
         self._tree_keyboard_nav_defer_until = 0.0
         self._tree_pending_feed_id = None
+        self._last_key_at = 0.0  # see _ms_to_next_step
+        self._stepped_after = None
         self.selected_article_id = None
         self._update_check_inflight = False
         self._update_install_inflight = False
@@ -401,6 +421,10 @@ class MainFrame(wx.Frame):
         self._refresh_progress_lock = threading.Lock()
         self._refresh_progress_pending = {}
         self._refresh_progress_flush_scheduled = False
+        self._refresh_progress_timer = wx.Timer(self)
+        self.Bind(
+            wx.EVT_TIMER, lambda _event: self._flush_feed_refresh_progress(), self._refresh_progress_timer
+        )
 
         # Global read-status filter (issues #36/#40): "all", "unread", or "read".
         # Applies to every article view and prunes the category tree to matching
@@ -510,9 +534,10 @@ class MainFrame(wx.Frame):
         wx.CallLater(1, self._start_startup_background_work)
         wx.CallAfter(self._apply_startup_window_state)
         wx.CallAfter(self._focus_default_control)
-        wx.CallLater(900, self._maybe_open_accessible_browser_for_voiceover)
+        if sys.platform == "darwin":
+            wx.CallLater(900, self._maybe_open_accessible_browser_for_voiceover)
         wx.CallLater(15000, self._maybe_auto_check_updates)
-        wx.CallLater(4000, self._check_media_dependencies)
+        utils.start_later(4.0, self._check_media_dependencies)
         # Later than the app-update check so a slow network cannot make the two
         # compete during the first seconds of a session.
         self._translation_update_inflight = False
@@ -594,7 +619,7 @@ class MainFrame(wx.Frame):
         thread: it walks PATH/Scoop/Chocolatey/portable layouts and may shell
         out to winget — measured ~0.8s warm and multiple seconds on a cold
         first launch, which froze the UI right when the user started
-        navigating (this fires via CallLater 4s after startup)."""
+        navigating (this runs 4s after startup)."""
         try:
             if not bool(self.config_manager.get("prompt_missing_dependencies_on_startup", True)):
                 return
@@ -865,7 +890,6 @@ class MainFrame(wx.Frame):
 
         self.Bind(wx.EVT_TREE_SEL_CHANGED, self.on_tree_select, self.tree)
         self.Bind(wx.EVT_CONTEXT_MENU, self.on_tree_context_menu, self.tree)
-        self.tree.Bind(wx.EVT_KEY_DOWN, self.on_tree_key_down)
         # Remember manual category expand/collapse so it survives tree rebuilds (issue #33).
         self.Bind(wx.EVT_TREE_ITEM_EXPANDED, self.on_tree_item_expanded, self.tree)
         self.Bind(wx.EVT_TREE_ITEM_COLLAPSED, self.on_tree_item_collapsed, self.tree)
@@ -873,7 +897,6 @@ class MainFrame(wx.Frame):
         self.Bind(wx.EVT_LIST_ITEM_SELECTED, self.on_article_select, self.list_ctrl)
         self.Bind(wx.EVT_LIST_ITEM_ACTIVATED, self.on_article_activate, self.list_ctrl)
         self.Bind(wx.EVT_CONTEXT_MENU, self.on_list_context_menu, self.list_ctrl)
-        self.list_ctrl.Bind(wx.EVT_KEY_DOWN, self.on_article_list_key_down)
         self.search_ctrl.Bind(wx.EVT_TEXT_ENTER, self.on_search_enter)
         self.search_ctrl.Bind(wx.EVT_SEARCHCTRL_SEARCH_BTN, self.on_search_enter)
         self.search_ctrl.Bind(wx.EVT_SEARCHCTRL_CANCEL_BTN, self.on_search_clear)
@@ -1519,7 +1542,7 @@ class MainFrame(wx.Frame):
         articles = list(articles or [])
         if not articles:
             self.list_ctrl.InsertItem(0, empty_label)
-            self._article_render_inflight = False
+            self._article_render_done()
             return
 
         # Render enough rows synchronously to fill the visible area and give NVDA
@@ -1528,25 +1551,61 @@ class MainFrame(wx.Frame):
         # of rows in one go.
         first_chunk = max(1, int(getattr(self, "_render_first_chunk", 60)))
         first_count = min(len(articles), first_chunk)
+        slice_end = time.perf_counter() + self._render_slice_s
 
         self.list_ctrl.Freeze()
         try:
             for i in range(first_count):
                 self._insert_article_row(i, articles[i])
+                if time.perf_counter() >= slice_end:
+                    first_count = i + 1
+                    break
         finally:
             self.list_ctrl.Thaw()
         self._focus_first_row_if_unvisited()
 
         if first_count < len(articles):
             self._article_render_inflight = True
-            # CallLater (not CallAfter): a CallAfter chain runs batch after
-            # batch with nothing else dispatched in between, so keyboard/NVDA
-            # events queue up behind the whole render. A short timer lets input,
-            # paint, and screen-reader events interleave between batches.
-            wx.CallLater(self._render_batch_delay_ms(), self._render_articles_batch, articles, first_count, generation, feed_id)
+            self._queue_render_batch(articles, first_count, generation, feed_id)
         else:
-            self._article_render_inflight = False
+            self._article_render_done()
             log.debug("Article list rendered rows=%d (single chunk)", len(articles))
+
+    def _queue_render_batch(self, articles, start, generation, feed_id) -> None:
+        """Run the next batch after a short pause.
+
+        A timer (not CallAfter): a CallAfter chain runs batch after batch with
+        nothing else dispatched in between, so keyboard/NVDA events queue up
+        behind the whole render. A short pause lets input, paint, and
+        screen-reader events interleave between batches.
+
+        And one wx.Timer (not CallLater): wx cleans up after every CallLater with
+        a CallAfter, about 17 GIL takes. While feeds refresh, those alone
+        outlasted the pause.
+        """
+        self._next_render_batch = (articles, start, generation, feed_id)
+        self._render_waits = 0
+        self._render_timer.StartOnce(self._render_batch_delay_ms())
+
+    def _on_render_timer(self, _event) -> None:
+        # Not while NVDA reads the row the user has just come to. But a batch waits
+        # at most twice: whoever keeps moving needs the rest of the list. And not at
+        # all in a rebuilt list, whose cursor comes back only after the last row.
+        wait_ms = 0 if self._cursor_lost else self._ms_to_next_step()
+        if wait_ms and self._render_waits < 2:
+            self._render_waits += 1
+            self._render_timer.StartOnce(wait_ms)
+        else:
+            # Counts as the one step after the last key, even if it came too early.
+            self._stepped_after = self._last_key_at
+            self._render_articles_batch(*self._next_render_batch)
+
+    def _article_render_done(self) -> None:
+        """Every row is there, or the view was left: run what waited for that."""
+        self._article_render_inflight = self._cursor_lost = False
+        waiting, self._after_article_render = self._after_article_render, []
+        for fn in waiting:
+            wx.CallAfter(fn)
 
     def _render_batch_delay_ms(self) -> int:
         # Focus in the feed tree usually means the user is arrowing through
@@ -1554,9 +1613,14 @@ class MainFrame(wx.Frame):
         # rows out so tree announcements are not stuck behind the list's
         # accessibility events; batches speed up again once focus leaves the
         # tree. Trade-off: a render with no arrowing (startup, where focus
-        # starts in the tree) also gets the gaps and finishes ~1 s later.
+        # starts in the tree) also gets the gaps and finishes ~1 s later, or
+        # several seconds later while feeds refresh.
         tree = getattr(self, "tree", None)
         if tree is not None and self._get_focused_window() is tree:
+            if getattr(self, "_refresh_ui_batch_active", False):
+                # A batch then takes up to 120 ms, and would hold up that next step.
+                # So there is none in the second after a key.
+                return max(60, 1000 - int((time.perf_counter() - self._last_key_at) * 1000))
             return 60
         # While a refresh batch is applying progress chunks the UI thread is
         # already contended; a slightly longer gap between render batches gives
@@ -1581,15 +1645,22 @@ class MainFrame(wx.Frame):
         Only a view that IS a single feed can carry an override: a category or
         "All Articles" view mixes feeds into one header row, so there is no one
         feed whose layout could apply. Those views always use the global layout.
+
+        Every render asks for this on the UI thread, so the answer is kept until
+        _refresh_article_columns. _load_articles_thread asks first, which keeps
+        the database read off the UI thread.
         """
         if not view_id or view_id not in getattr(self, "feed_map", {}):
             return None
-        try:
-            from core import db as _db
-            settings = _db.get_feed_settings(view_id)
-        except Exception:
-            return None
-        return article_columns.feed_layout_from_settings(settings)
+        known = self._feed_column_overrides
+        if view_id not in known:
+            try:
+                from core import db as _db
+                settings = _db.get_feed_settings(view_id, raise_errors=True)
+            except Exception:
+                return None
+            known[view_id] = article_columns.feed_layout_from_settings(settings)
+        return known[view_id]
 
     def _resolve_column_layout(self, view_id):
         """Layout for `view_id`: its per-feed override when set, else global."""
@@ -1638,6 +1709,7 @@ class MainFrame(wx.Frame):
         what rebuilds the columns (see _render_articles_list), so this is a
         no-op unless the visible columns actually differ.
         """
+        self._feed_column_overrides = {}
         layout = self._resolve_column_layout(getattr(self, "current_feed_id", None))
         if article_columns.visible_keys(layout) == getattr(self, "_applied_column_keys", None):
             return
@@ -1653,7 +1725,7 @@ class MainFrame(wx.Frame):
     def _insert_article_row(self, index: int, article) -> None:
         """Insert one fully-populated article row at `index`.
 
-        Only InsertItem/SetItem are used, so this never changes or steals
+        Only the text of the new row is written, so this never changes or steals
         selection/focus (critical for NVDA when appending rows asynchronously).
         """
         idx = self.list_ctrl.InsertItem(index, self._get_display_title(article))
@@ -1663,12 +1735,16 @@ class MainFrame(wx.Frame):
             if feed:
                 feed_title = feed.title or ""
 
-        self._set_col(idx, article_columns.KEY_MEDIA, self._article_media_label(article))
-        self._set_col(idx, article_columns.KEY_AUTHOR, article.author or "")
-        self._set_col(idx, article_columns.KEY_DATE, utils.humanize_article_date(article.date))
-        self._set_col(idx, article_columns.KEY_FEED, feed_title)
-        self._set_col(idx, article_columns.KEY_DESCRIPTION, self._article_description_preview(article))
-        self._set_col(idx, article_columns.KEY_STATUS, _("Read") if article.is_read else _("Unread"))
+        cells = (
+            (article_columns.KEY_MEDIA, self._article_media_label(article)),
+            (article_columns.KEY_AUTHOR, article.author or ""),
+            (article_columns.KEY_DATE, utils.humanize_article_date(article.date)),
+            (article_columns.KEY_FEED, feed_title),
+            (article_columns.KEY_DESCRIPTION, self._article_description_preview(article)),
+            (article_columns.KEY_STATUS, _("Read") if article.is_read else _("Unread")),
+        )
+        columns = ((self._col(key), text) for key, text in cells)
+        set_row_cells(self.list_ctrl, idx, [(col, text) for col, text in columns if col is not None])
 
     def _render_articles_batch(self, articles, start, generation, feed_id) -> None:
         """Append one bounded batch of article rows, then queue the next batch."""
@@ -1681,15 +1757,22 @@ class MainFrame(wx.Frame):
         # branch of _select_view, which does not bump the generation). Abandon and
         # clear our inflight flag so any deferred restore can proceed.
         if feed_id != getattr(self, "current_feed_id", None):
-            self._article_render_inflight = False
+            self._article_render_done()
+            return
+        # The user has already moved on in the feed tree, and NVDA is reading the
+        # new item. Its commit drops this render, so add no more rows meanwhile.
+        if getattr(self, "_tree_pending_feed_id", None):
+            self._queue_render_batch(articles, start, generation, feed_id)
             return
 
         total = len(articles)
         batch_size = max(1, int(getattr(self, "_render_batch_size", 60)))
         end = min(total, start + batch_size)
+        slice_end = time.perf_counter() + self._render_slice_s
 
-        self.list_ctrl.Freeze()
-        try:
+        # Not Freeze/Thaw: Thaw repaints the whole list, and after every batch
+        # that left no pause for keys and NVDA.
+        with no_redraw(self.list_ctrl):
             for i in range(start, end):
                 # Inserting at the growing article index preserves input order and
                 # naturally keeps any load-more placeholder (added by the caller
@@ -1699,15 +1782,14 @@ class MainFrame(wx.Frame):
                     self._insert_article_row(i, articles[i])
                 except Exception:
                     log.exception("Error rendering article row %d", i)
-        finally:
-            self.list_ctrl.Thaw()
+                if time.perf_counter() >= slice_end:
+                    end = i + 1
+                    break
 
         if end < total:
-            # Short timer, not CallAfter — see _render_articles_list: keeps the
-            # event loop responsive between append batches.
-            wx.CallLater(self._render_batch_delay_ms(), self._render_articles_batch, articles, end, generation, feed_id)
+            self._queue_render_batch(articles, end, generation, feed_id)
         else:
-            self._article_render_inflight = False
+            self._article_render_done()
             self._reassert_load_more_placeholder_last()
             log.debug("Article list rendered rows=%d (batched)", total)
 
@@ -1749,29 +1831,28 @@ class MainFrame(wx.Frame):
         self._loading_more_placeholder = False
         self._add_loading_more_placeholder(loading=loading_variant)
 
-    def _defer_restore_during_render(self, fn) -> bool:
-        """Re-queue `fn` behind pending render batches; return True if deferred.
+    def _defer_restore_during_render(self, fn, cursor=True) -> bool:
+        """Keep `fn` until the pending render batches are done; True if deferred.
+
+        `cursor`: `fn` brings the cursor back, so no batch waits for the user.
 
         Focus/selection/scroll restoration addresses rows by absolute index, so it
         must run only after every row exists. While _render_articles_batch is still
-        appending rows (inflight), re-queue the restore so it runs once the list is
-        complete instead of acting on a partially rendered list.
+        appending rows (inflight), `fn` waits for _article_render_done instead of
+        acting on a partially rendered list.
 
-        MUST re-queue via wx.CallLater, never wx.CallAfter: the render batches
-        advance on wx.CallLater timers, and on wxMSW a CallAfter that re-posts
-        itself keeps the posted-event queue permanently non-empty, which starves
-        timer dispatch entirely. The result was a livelock — the batch timer
-        never fired, _article_render_inflight never cleared, and this restore
-        re-posted itself at 100% duty cycle until Windows flagged the app as
-        Not Responding (the v1.90.4/5 startup freeze, caught live by py-spy:
-        main thread forever inside _restore_list_view -> CallAfter).
+        MUST wait for that call, never poll. On wxMSW a wx.CallAfter that
+        re-posts itself keeps the posted-event queue permanently non-empty, which
+        starves timer dispatch entirely, so the batches never advance (the
+        v1.90.4/5 startup freeze, caught live by py-spy). A poll with
+        wx.CallLater(15) costs about 20 GIL takes each time: while feeds refresh,
+        that filled the pauses between the batches, and NVDA got no answers until
+        the list was complete.
         """
         if not getattr(self, "_article_render_inflight", False):
             return False
-        try:
-            wx.CallLater(15, fn)
-        except Exception:
-            return False
+        self._after_article_render.append(fn)
+        self._cursor_lost = self._cursor_lost or cursor
         return True
 
     def _bind_search_tab_escape(self):
@@ -2474,6 +2555,23 @@ class MainFrame(wx.Frame):
                 pass
         return self._images_enabled_global()
 
+    def _warm_show_images(self, articles) -> None:
+        """Read the image overrides of these articles' feeds at once (loader thread).
+
+        _show_images_for_feed would open the database for one feed after the
+        other, on the UI thread, whenever the user lands on or next to an article.
+        """
+        try:
+            cache = self._feed_show_images_cache
+            if all(article.feed_id in cache for article in articles):
+                return
+            from core.db import get_all_feed_show_images
+            stored = get_all_feed_show_images()
+            for article in articles:
+                cache.setdefault(article.feed_id, stored.get(str(article.feed_id)))
+        except Exception:
+            log.debug("Could not read the image overrides of the feeds", exc_info=True)
+
     def _append_shortcut_menu_item(
         self, menu, command_id, base_label, help_text="", *, kind="normal", item_id=None
     ):
@@ -2723,7 +2821,7 @@ class MainFrame(wx.Frame):
         )
         player_menu.AppendSeparator()
         # NOTE: Do not use '\tCtrl+...' menu accelerators here.
-        # We implement Ctrl+Arrow globally via an event filter + hold-to-repeat gate.
+        # GlobalMediaKeys (main.py) handles Ctrl+Arrow in every window, with a hold-to-repeat gate.
         # Leaving these as accelerators causes double-seeks (EVT_MENU + key handlers).
         player_rewind_item = player_menu.Append(wx.ID_ANY, _("Rewind (Ctrl+Left)"), _("Rewind"))
         player_forward_item = player_menu.Append(wx.ID_ANY, _("Fast Forward (Ctrl+Right)"), _("Fast forward"))
@@ -3074,10 +3172,26 @@ class MainFrame(wx.Frame):
 
     def on_char_hook(self, event: wx.KeyEvent) -> None:
         """Global media shortcuts while the main window is focused."""
+        self._last_key_at = time.perf_counter()
         try:
             key = event.GetKeyCode()
         except Exception:
             key = None
+        if MainFrame._is_tree_navigation_key(self, key) and event.GetModifiers() == wx.MOD_NONE:
+            # No shortcut uses these keys alone. Every call into wx and every
+            # further handler may have to wait for the GIL while feeds are
+            # refreshed, 10 to 60 ms each, so an arrow key ends here: the app is
+            # not asked, and neither tree nor list binds EVT_KEY_DOWN.
+            self._tree_keyboard_nav_defer_until = time.monotonic() + 1.0
+            if sys.platform.startswith("win"):
+                event.DoAllowNextEvent()
+            else:
+                event.Skip()  # wxGTK would drop the key after DoAllowNextEvent
+            return
+        if key == wx.WXK_TAB and self._article_render_inflight:
+            # The list may be next. There the user needs the rows that have waited
+            # for a pause in the tree, see _render_batch_delay_ms.
+            self._render_timer.StartOnce(250)
         try:
             focus = self._get_focused_window()
         except Exception:
@@ -3260,31 +3374,6 @@ class MainFrame(wx.Frame):
                         return
                     except Exception:
                         pass
-        event.Skip()
-
-    def on_article_list_key_down(self, event: wx.KeyEvent) -> None:
-        try:
-            key = event.GetKeyCode()
-        except Exception:
-            key = None
-
-        if MainFrame._is_plain_backspace_event(self, event, key):
-            try:
-                self.toggle_selected_article_read_status()
-                return
-            except Exception:
-                log.exception("Error toggling article read status on Backspace")
-
-        if MainFrame._is_delete_key(self, key):
-            try:
-                if MainFrame._is_shift_delete_event(self, event, key):
-                    self.on_delete_article(confirm=False)
-                else:
-                    self.on_delete_article()
-                return
-            except Exception:
-                log.exception("Error handling article list delete shortcut")
-
         event.Skip()
 
     # -----------------------------------------------------------------
@@ -3561,7 +3650,7 @@ class MainFrame(wx.Frame):
             "tools.check_updates": self.on_check_updates,
             "tools.announce_version": self._cmd_announce_version,
 
-            "help.user_guide": self.on_user_guide,
+            "help.user_guide": lambda _event: help_context.show_context_help(),
         }
 
     # --- Registry command wrappers ------------------------------------
@@ -6069,7 +6158,14 @@ class MainFrame(wx.Frame):
 
         apply_menu_mnemonics(menu)
         help_context.register_menu_labels(menu)
-        self.list_ctrl.PopupMenu(menu, menu_pos)
+        # No row may move while the menu is open: its commands know only row numbers,
+        # wx runs timers meanwhile, and right before the command what other threads
+        # have posted. It could hit another article than the user chose.
+        self._rows_held = True
+        try:
+            self.list_ctrl.PopupMenu(menu, menu_pos)
+        finally:
+            self._rows_held = False
         help_context.clear_context_menu_topics()
         menu.Destroy()
 
@@ -6303,7 +6399,12 @@ class MainFrame(wx.Frame):
 
     def _on_content_caret_moved(self, event):
         event.Skip()
-        self._update_reading_position(event.GetEventObject())
+        # Not at once: NVDA is about to read the line, and while feeds are refreshed
+        # this takes 40 to 75 ms, nearly all of it waiting for the GIL. But before the
+        # next step of the refresh may start, see _ms_to_next_step.
+        self._reading_position_timer = call_later(
+            getattr(self, "_reading_position_timer", None), 150, self._update_reading_position
+        )
 
     def _on_content_kill_focus(self, event):
         event.Skip()
@@ -6905,6 +7006,20 @@ class MainFrame(wx.Frame):
             cache[key] = body
         return body
 
+    def _warm_first_reader_bodies(self, articles) -> None:
+        """Convert the rows where the user enters a fresh list (loader thread).
+
+        _warm_reader_bodies starts only once a text is shown, so the first one
+        would be converted on the UI thread.
+        """
+        rich = self._rich_view_enabled()
+        for article in articles[:2]:
+            try:
+                include_images = not rich and self._show_images_for_feed(article.feed_id)
+                self._reader_body(article, rich=rich, include_images=include_images)
+            except Exception:
+                log.debug("Could not convert the text of a first row", exc_info=True)
+
     def _warm_reader_bodies(self, idx: int, rich: bool) -> None:
         """Convert the rows around ``idx`` in the background for the next arrow."""
         articles = list(getattr(self, "current_articles", []) or [])
@@ -6979,15 +7094,11 @@ class MainFrame(wx.Frame):
         if cached is not None:
             self._render_rich_html(cached)
             return
-        if getattr(self, "_rich_debounce", None) is not None:
-            try:
-                self._rich_debounce.Stop()
-            except Exception:
-                pass
-            self._rich_debounce = None
         delay = 0 if force else self._fulltext_debounce_ms_for(article)
         token = int(getattr(self, "_fulltext_token", 0))
-        self._rich_debounce = wx.CallLater(delay, self._start_rich_load, idx, token)
+        self._rich_debounce = call_later(
+            getattr(self, "_rich_debounce", None), delay, self._start_rich_load, idx, token
+        )
 
     def _start_rich_load(self, idx: int, token: int) -> None:
         if token != int(getattr(self, "_fulltext_token", 0)):
@@ -8064,6 +8175,7 @@ class MainFrame(wx.Frame):
         try:
             if 0 <= idx < len(self.current_articles):
                 article_id = self._article_cache_id(self.current_articles[idx])
+                self._removed_since_request.add(article_id)
         except Exception:
             article_id = None
         try:
@@ -8144,6 +8256,14 @@ class MainFrame(wx.Frame):
             )
             return
 
+        # Snapshot identifiers up front so indices that shift during the prompt or
+        # the removal can't affect which articles get deleted.
+        items = []
+        for idx in indices:
+            article = self.current_articles[idx]
+            cache_key, _url, _aid = self._fulltext_cache_key_for_article(article, idx)
+            items.append((article.id, self._article_cache_id(article), cache_key))
+
         count = len(indices)
         if confirm is None:
             try:
@@ -8159,18 +8279,9 @@ class MainFrame(wx.Frame):
             if ok != wx.YES:
                 return
 
-        # Snapshot identifiers up front so shifting indices during removal can't
-        # affect which articles get deleted.
-        items = []
-        for idx in indices:
-            article = self.current_articles[idx]
-            cache_key, _url, _aid = self._fulltext_cache_key_for_article(article, idx)
-            items.append((article.id, self._article_cache_id(article), cache_key))
-        anchor_idx = min(indices)
-
         threading.Thread(
             target=self._delete_articles_thread,
-            args=(items, anchor_idx),
+            args=(items,),
             daemon=True,
         ).start()
 
@@ -8206,6 +8317,14 @@ class MainFrame(wx.Frame):
             )
             return
 
+        items = []
+        for idx in indices:
+            article = self.current_articles[idx]
+            cache_key, _url, _aid = self._fulltext_cache_key_for_article(article, idx)
+            items.append(
+                (article.id, getattr(article, "feed_id", None), self._article_cache_id(article), cache_key)
+            )
+
         count = len(indices)
         if confirm is None:
             try:
@@ -8225,22 +8344,13 @@ class MainFrame(wx.Frame):
             if ok != wx.YES:
                 return
 
-        items = []
-        for idx in indices:
-            article = self.current_articles[idx]
-            cache_key, _url, _aid = self._fulltext_cache_key_for_article(article, idx)
-            items.append(
-                (article.id, getattr(article, "feed_id", None), self._article_cache_id(article), cache_key)
-            )
-        anchor_idx = min(indices)
-
         threading.Thread(
             target=self._purge_deleted_articles_thread,
-            args=(items, anchor_idx),
+            args=(items,),
             daemon=True,
         ).start()
 
-    def _purge_deleted_articles_thread(self, items, anchor_idx: int) -> None:
+    def _purge_deleted_articles_thread(self, items) -> None:
         # No refresh guard needed: purging keeps the tombstone identity, so a
         # concurrent refresh can neither recreate the article nor race with it.
         results = []
@@ -8252,9 +8362,9 @@ class MainFrame(wx.Frame):
             except Exception as e:
                 err = str(e) or _("Unknown error")
             results.append((article_id, article_cache_id, cache_key, ok, err))
-        wx.CallAfter(self._post_delete_articles, results, anchor_idx)
+        wx.CallAfter(self._post_delete_articles, results)
 
-    def _delete_articles_thread(self, items, anchor_idx: int) -> None:
+    def _delete_articles_thread(self, items) -> None:
         # No refresh guard needed: delete_article() tombstones the article (so a
         # concurrent refresh can't recreate it) and uses its own short busy-timeout
         # transaction, mirroring purge (_purge_deleted_articles_thread) which
@@ -8268,10 +8378,10 @@ class MainFrame(wx.Frame):
             except Exception as e:
                 err = str(e) or _("Unknown error")
             results.append((article_id, article_cache_id, cache_key, ok, err))
-        wx.CallAfter(self._post_delete_articles, results, anchor_idx)
+        wx.CallAfter(self._post_delete_articles, results)
 
-    def _post_delete_articles(self, results, anchor_idx: int = 0) -> None:
-        deleted_any = False
+    def _post_delete_articles(self, results) -> None:
+        next_idx = None  # the row of the first deleted article
         failures = []
         # Unread removals per feed, applied after the loop so the tree label,
         # category totals and tray update in the same pass as the row removal
@@ -8284,7 +8394,6 @@ class MainFrame(wx.Frame):
             if not ok:
                 failures.append((article_id, err))
                 continue
-            deleted_any = True
             try:
                 self._fulltext_cache.pop(cache_key, None)
             except Exception:
@@ -8300,6 +8409,8 @@ class MainFrame(wx.Frame):
                     idx = i
                     break
             if idx is not None:
+                if next_idx is None:
+                    next_idx = idx
                 if not in_deleted_view:
                     removed_article = self.current_articles[idx]
                     if not getattr(removed_article, "is_read", False):
@@ -8329,11 +8440,11 @@ class MainFrame(wx.Frame):
             self._show_empty_articles_state()
             return
 
-        if not deleted_any:
+        if next_idx is None:
             return
 
         # Select the next closest item to keep navigation smooth.
-        next_idx = min(max(0, int(anchor_idx)), len(self.current_articles) - 1)
+        next_idx = min(next_idx, len(self.current_articles) - 1)
         try:
             self._clear_list_selection()
             self.list_ctrl.Select(next_idx)
@@ -8948,8 +9059,6 @@ class MainFrame(wx.Frame):
         if bool(getattr(self, "_start_in_system_tray", False)) and not self.IsShown():
             return
         self._voiceover_browser_attempted = True
-        if not sys.platform.startswith("darwin"):
-            return
         try:
             if voiceover_is_running():
                 self.on_open_accessible_browser()
@@ -9099,6 +9208,7 @@ class MainFrame(wx.Frame):
     def _end_refresh_activity(self) -> None:
         """Announce that a feed-refresh batch has finished (success, error, or
         stopped by the user via Stop Refresh)."""
+        self._refresh_activity_over = True
         if getattr(self, "_refresh_stop_requested", False):
             self._refresh_stop_requested = False
             self._post_activity_status(
@@ -9172,8 +9282,8 @@ class MainFrame(wx.Frame):
             return
         self._refresh_ui_batch_ending = True
         # Keep the caller's request, rather than snapshotting ``dirty`` here.
-        # The worker can finish while a later 40-state wx progress chunk is
-        # still queued, and that chunk may be the one that changes the model.
+        # The worker can finish while a later wx progress chunk is still
+        # queued, and that chunk may be the one that changes the model.
         self._refresh_ui_batch_refresh_tree = bool(refresh_tree)
         self._refresh_ui_batch_end_activity = True
         self._maybe_finish_refresh_ui_batch(batch_token=batch_token)
@@ -9183,7 +9293,7 @@ class MainFrame(wx.Frame):
         still queued.
 
         A full refresh can finish while `_flush_feed_refresh_progress` has
-        scheduled its next 40-state timer batch.  Starting the final tree load
+        scheduled its next chunk on a timer.  Starting the final tree load
         before those batches complete would reintroduce list churn, so wait for
         the queue to become idle rather than polling it with ``wx.CallAfter``.
         """
@@ -9234,8 +9344,12 @@ class MainFrame(wx.Frame):
             # rows the user read since the last load no longer belong in an
             # Unread Only / Read Only view, and a refresh is when they expect
             # them gone (issue #96). Re-render from the already-loaded
-            # articles; no fetch, and focus/selection are restored.
-            self._refresh_articles_for_sort_change()
+            # articles; no fetch, and focus/selection are restored. While the
+            # article menu is open no row may move, so there a reload does it.
+            if self._rows_held:
+                self._schedule_article_reload()
+            else:
+                self._refresh_articles_for_sort_change()
 
     def _on_feed_refresh_progress(self, state, batch_token: int | None = None):
         # Called from worker threads inside provider.refresh; batch and marshal to UI thread.
@@ -9255,6 +9369,7 @@ class MainFrame(wx.Frame):
             # Count before coalescing: two feeds that finish between UI chunks
             # both count, even though only the later state survives the queue.
             self._note_refresh_progress_feed(feed_id)
+            self._refresh_activity_over = False
             # Keep the latest state per feed per batch.  The token allows a
             # stale posted state from a just-finished refresh to be dropped if
             # the user starts another refresh before wx drains it.
@@ -9271,7 +9386,12 @@ class MainFrame(wx.Frame):
             self._refresh_progress_flush_scheduled = True
 
         try:
-            wx.CallAfter(self._flush_feed_refresh_progress)
+            if batch_token is None:
+                wx.CallAfter(self._flush_feed_refresh_progress)
+            else:
+                # The feeds of a full refresh finish one by one, about ten a
+                # second. Showing each at once left no time for keys and NVDA.
+                wx.CallAfter(self._refresh_progress_timer.StartOnce, 500)
         except Exception:
             # Likely during shutdown. We failed to schedule a flush.
             with self._refresh_progress_lock:
@@ -9282,19 +9402,26 @@ class MainFrame(wx.Frame):
     def _flush_feed_refresh_progress(self):
         # Drain in bounded chunks: with many feeds a refresh can complete
         # hundreds of feeds between flushes, and applying them all in one UI
-        # callback stalls input and screen-reader events. A 1ms CallLater
-        # between chunks lets keyboard/NVDA/paint events interleave (same
-        # pattern as the article-list render batches).
-        batch_limit = 40
-        with self._refresh_progress_lock:
-            keys = list(self._refresh_progress_pending.keys())[:batch_limit]
-            pending = [self._refresh_progress_pending.pop(k) for k in keys]
-            more = bool(self._refresh_progress_pending)
-            self._refresh_progress_flush_scheduled = more
-
+        # callback stalls input and screen-reader events. A pause between
+        # chunks lets keyboard/NVDA/paint events interleave. The bound is a
+        # time, not a number of feeds: a feed with new articles makes about ten
+        # wx calls, and each waits for the GIL while other feeds are parsed.
+        wait_ms = self._ms_to_next_step()
+        if wait_ms:
+            self._refresh_progress_timer.StartOnce(wait_ms)
+            return
+        chunk_end = time.perf_counter() + self._render_slice_s
         applied_any = False
         latest_applied_state = None
-        for pending_state in pending:
+        more = True
+        while more and not (applied_any and time.perf_counter() >= chunk_end):
+            with self._refresh_progress_lock:
+                key = next(iter(self._refresh_progress_pending), None)
+                pending_state = self._refresh_progress_pending.pop(key, None)
+                more = bool(self._refresh_progress_pending)
+                self._refresh_progress_flush_scheduled = more
+            if pending_state is None:
+                break
             state_token = None
             st = pending_state
             if (
@@ -9316,15 +9443,20 @@ class MainFrame(wx.Frame):
             except Exception:
                 log.debug("Failed to apply feed refresh progress update", exc_info=True)
 
-        if latest_applied_state is not None:
+        # A chunk that had to wait must not write over "Refresh complete".
+        if latest_applied_state is not None and not getattr(self, "_refresh_activity_over", False):
             try:
                 self._set_feed_activity_status(latest_applied_state)
             except Exception:
                 log.debug("Failed to update refresh activity status", exc_info=True)
 
-        # One tray/unread-total update per chunk, not per feed: the total walks
-        # every feed, so doing it per progress state is quadratic in feed count.
-        if applied_any:
+        # One tray/unread-total update after the last chunk, not per feed: the
+        # total walks every feed. None while a full refresh runs and this window is
+        # in front, where the status bar shows the same count: until Explorer has
+        # taken the new tray text, the window answers neither keys nor NVDA.
+        if applied_any and not more and not (
+            getattr(self, "_refresh_ui_batch_active", False) and self.IsActive()
+        ):
             update_tray = getattr(self, "_update_tray_status_label", None)
             if callable(update_tray):
                 try:
@@ -9334,7 +9466,7 @@ class MainFrame(wx.Frame):
 
         if more:
             try:
-                wx.CallLater(1, self._flush_feed_refresh_progress)
+                self._refresh_progress_timer.StartOnce(self._refresh_step_pause_ms)
             except Exception:
                 with self._refresh_progress_lock:
                     self._refresh_progress_pending.clear()
@@ -9405,7 +9537,7 @@ class MainFrame(wx.Frame):
                     self._update_category_unread_chain_ui(old_category, -old_unread)
                 if category and unread:
                     self._update_category_unread_chain_ui(category, unread)
-            # Tray/unread-total update happens once per flush chunk in
+            # Tray/unread-total update happens after the last chunk in
             # _flush_feed_refresh_progress; per-feed it is quadratic.
         else:
             # The initial cached-tree load can race the first refresh.  Ensure
@@ -9417,21 +9549,15 @@ class MainFrame(wx.Frame):
 
         # Update tree label if present
         node = self.feed_nodes.get(feed_id)
-        if visible_feed_changed and node and node.IsOk():
-            label = f"{title} ({unread})" if unread > 0 else title
-            try:
-                current_label = self.tree.GetItemText(node)
-            except Exception:
-                current_label = None
-            if current_label != label:
-                self.tree.SetItemText(node, label)
+        if visible_feed_changed and node:
+            self.tree.SetItemText(node, f"{title} ({unread})" if unread > 0 else title)
 
         # If the selected view is impacted, schedule article reload.  A true
         # no-op completion needs neither a list reload nor a final tree rebuild.
         if not model_changed:
             return
         sel = self.tree.GetSelection()
-        if sel and sel.IsOk():
+        if sel:
             data = self.tree.GetItemData(sel)
             if data:
                 typ = data.get("type")
@@ -10023,7 +10149,7 @@ class MainFrame(wx.Frame):
         self._reload_selected_articles()
 
     def _get_feed_id_from_tree_item(self, item):
-        if not item or not item.IsOk():
+        if not item:
             return None
         data = self.tree.GetItemData(item)
         if not data:
@@ -10074,8 +10200,9 @@ class MainFrame(wx.Frame):
         # Any plain keyboard tree navigation (arrows/paging/home/end, incl. numpad)
         # defers the article-load commit so rapid arrowing keeps the UI thread free
         # for NVDA announcements. Mouse-click/programmatic selection never routes
-        # through on_tree_key_down, so it sets no defer window and still commits now.
-        if self._is_tree_home_end_key(key):
+        # through on_char_hook, so it sets no defer window and commits now, unless
+        # such a key came within the last second.
+        if MainFrame._is_tree_home_end_key(self, key):
             return True
         keys = {
             getattr(wx, "WXK_UP", None),
@@ -10094,31 +10221,6 @@ class MainFrame(wx.Frame):
         keys.discard(None)
         return key in keys
 
-    def on_tree_key_down(self, event: wx.KeyEvent) -> None:
-        try:
-            key = event.GetKeyCode()
-        except Exception:
-            key = None
-
-        try:
-            plain = not (
-                event.ControlDown()
-                or event.ShiftDown()
-                or event.AltDown()
-                or event.MetaDown()
-            )
-        except Exception:
-            plain = True
-
-        if plain and self._is_tree_navigation_key(key):
-            try:
-                ms = int(getattr(self, "_tree_selection_debounce_ms", 120))
-            except Exception:
-                ms = 120
-            self._tree_keyboard_nav_defer_until = time.monotonic() + max(0, ms) / 1000.0
-
-        event.Skip()
-
     def _should_defer_tree_selection(self) -> bool:
         try:
             return time.monotonic() <= float(getattr(self, "_tree_keyboard_nav_defer_until", 0.0) or 0.0)
@@ -10127,25 +10229,17 @@ class MainFrame(wx.Frame):
 
     def _schedule_tree_selection_commit(self, feed_id: str) -> None:
         self._tree_pending_feed_id = feed_id
-        timer = getattr(self, "_tree_selection_debounce_timer", None)
-        if timer is not None:
-            try:
-                timer.Stop()
-            except Exception:
-                pass
         try:
             ms = int(getattr(self, "_tree_selection_debounce_ms", 120))
         except Exception:
             ms = 120
-        self._tree_selection_debounce_timer = wx.CallLater(
-            max(0, ms),
-            self._commit_pending_tree_selection,
+        self._tree_selection_debounce_timer = call_later(
+            self._tree_selection_debounce_timer, ms, self._commit_pending_tree_selection
         )
 
     def _cancel_tree_selection_commit(self) -> None:
         self._tree_pending_feed_id = None
         timer = getattr(self, "_tree_selection_debounce_timer", None)
-        self._tree_selection_debounce_timer = None
         if timer is not None:
             try:
                 timer.Stop()
@@ -10155,7 +10249,6 @@ class MainFrame(wx.Frame):
     def _commit_pending_tree_selection(self) -> None:
         feed_id = getattr(self, "_tree_pending_feed_id", None)
         self._tree_pending_feed_id = None
-        self._tree_selection_debounce_timer = None
         if not feed_id:
             return
         try:
@@ -10186,6 +10279,7 @@ class MainFrame(wx.Frame):
         generation = int(getattr(self, "_articles_request_generation", 0)) + 1
         self._articles_request_generation = generation
         self.current_request_id = generation
+        self._removed_since_request = set()
         return generation
 
     def _is_articles_load_current(self, feed_id, request_id) -> bool:
@@ -10237,6 +10331,10 @@ class MainFrame(wx.Frame):
         same_view = (feed_id == getattr(self, "current_feed_id", None))
 
         if have_articles and same_view:
+            if self._merge_timer.IsRunning():
+                # The page may no longer reach the articles that wait for their row.
+                self._request_article_reload()
+                return
             # Fast: fetch latest page and merge, do not page through history.
             self._begin_articles_load(feed_id, full_load=False, clear_list=False)
         else:
@@ -10306,6 +10404,11 @@ class MainFrame(wx.Frame):
                     (time.perf_counter() - load_started) * 1000.0,
                 )
                 return
+            # The render and the reader ask for these on the UI thread, where
+            # opening the database is slow while feeds refresh. Read them here.
+            self._feed_column_override(feed_id)
+            self._refresh_playback_states_cache()
+            self._warm_show_images(page)
             log.debug(
                 "Article page prepared view=%s rows=%d full=%s fetch_ms=%.0f "
                 "precompute_ms=%.0f total_ms=%.0f",
@@ -10322,6 +10425,7 @@ class MainFrame(wx.Frame):
                 return
 
             wx.CallAfter(self._populate_articles, page, request_id, total, page_size)
+            self._warm_first_reader_bodies(page)
 
         except Exception as e:
             print(f"Error loading articles: {e}")
@@ -10559,7 +10663,8 @@ class MainFrame(wx.Frame):
     def _restore_list_view(self, focused_id, top_id, selected_id=None):
         """Restore focus, selection, and scroll position after list rebuild."""
         if self._defer_restore_during_render(
-            lambda: self._restore_list_view(focused_id, top_id, selected_id)
+            lambda: self._restore_list_view(focused_id, top_id, selected_id),
+            cursor=bool(focused_id or selected_id),
         ):
             return
         if not self.current_articles:
@@ -10707,6 +10812,8 @@ class MainFrame(wx.Frame):
             return
         label = text or self._load_more_label
         try:
+            if self.list_ctrl.GetItemText(count - 1) == label:
+                return
             # Column 0 is the item label whatever the layout, so the placeholder
             # text always goes there (see core.article_columns).
             self.list_ctrl.SetItem(count - 1, 0, label)
@@ -10782,6 +10889,7 @@ class MainFrame(wx.Frame):
             if not prepared:
                 wx.CallAfter(self._after_load_more, [], total, request_id, page_size)
                 return
+            self._warm_show_images(page)
             wx.CallAfter(self._after_load_more, page, total, request_id, page_size)
         except Exception as e:
             wx.CallAfter(self._load_more_failed, request_id, str(e))
@@ -10830,6 +10938,49 @@ class MainFrame(wx.Frame):
         # count in the plan lets the caller avoid rebuilding all visible rows.
         return inserts, len(old_display) - j
 
+    def _ms_to_next_step(self) -> int:
+        """How long the next step of a refresh has to wait for the user, 0 for not at all.
+
+        After a key, NVDA asks the window about 30 questions, one after another, and
+        a step in between holds up the rest of them. So no step starts in the quarter
+        of a second after a key, and only one in the next quarter: the next key may
+        be due by then.
+        """
+        quiet_ms = 500 if self._stepped_after == self._last_key_at else 250
+        wait_ms = max(0, int(quiet_ms - (time.perf_counter() - self._last_key_at) * 1000))
+        if not wait_ms:
+            self._stepped_after = self._last_key_at
+        return wait_ms
+
+    def _merge_article_rows(self, shown, inserts, trim_count) -> list:
+        """Carry out a plan of _plan_incremental_list_update for one slice of time.
+
+        Returns the articles that still wait for their row. `shown` follows the
+        rows one by one, so both match whenever the slice ends. A load-more
+        placeholder stays the last row and keeps its focus.
+        """
+        slice_end = time.perf_counter() + self._render_slice_s
+
+        def drop_last_row():
+            shown.pop()
+            self.list_ctrl.DeleteItem(len(shown))
+
+        with no_redraw(self.list_ctrl):
+            for _i in range(trim_count - len(inserts)):
+                drop_last_row()
+            trim_count = min(trim_count, len(inserts))
+            for done, (idx, art) in enumerate(inserts, 1):
+                if done <= trim_count:
+                    drop_last_row()
+                self._insert_article_row(idx, art)
+                shown.insert(idx, art)
+                if time.perf_counter() >= slice_end:
+                    return [a for _idx, a in inserts[done:]]
+        return []
+
+    def _on_merge_timer(self, _event) -> None:
+        self._quick_merge_articles(*self._next_merge)
+
     def _quick_merge_articles(self, latest_page, request_id, feed_id):
         # If a newer request was started, ignore
         if not hasattr(self, 'current_request_id') or request_id != self.current_request_id:
@@ -10845,9 +10996,13 @@ class MainFrame(wx.Frame):
         # path). A newer request drops it, and that request fetches the same
         # latest rows.
         if self._defer_restore_during_render(
-            lambda: self._quick_merge_articles(latest_page, request_id, feed_id)
+            lambda: self._quick_merge_articles(latest_page, request_id, feed_id), cursor=False
         ):
             return
+        # The page may be older than a deletion and still have that article.
+        latest_page = [
+            a for a in latest_page if self._article_cache_id(a) not in self._removed_since_request
+        ]
         # Rows the user has read (or unread) since the last load no longer match
         # an active unread:/read: view and must go, even when the top-up page
         # brought nothing new -- a refresh with no new entries is exactly the
@@ -10874,6 +11029,14 @@ class MainFrame(wx.Frame):
         if not new_entries and not stale_rows:
             return
 
+        # The commands of the article menu know only row numbers, and NVDA may still
+        # be reading the row the user has just come to.
+        wait_ms = 250 if self._rows_held else self._ms_to_next_step()
+        if wait_ms:
+            self._next_merge = (latest_page, request_id, feed_id)
+            self._merge_timer.StartOnce(wait_ms)
+            return
+
         # Remember selection and focus by article id
         selected_id = getattr(self, "selected_article_id", None)
 
@@ -10894,6 +11057,7 @@ class MainFrame(wx.Frame):
 
         self._updating_list = True
         merge_path = "full"
+        waiting = []
         merge_started = time.perf_counter()
         try:
             # Combine, deduplicate, and sort
@@ -10991,19 +11155,14 @@ class MainFrame(wx.Frame):
                 merge_path = "incremental"
                 inserts, trim_count = update_plan
                 if inserts or trim_count:
-                    self.list_ctrl.Freeze()
-                    try:
-                        self._remove_loading_more_placeholder()
-                        for idx in range(
-                            len(old_display) - 1,
-                            len(old_display) - trim_count - 1,
-                            -1,
-                        ):
-                            self.list_ctrl.DeleteItem(idx)
-                        for idx, art in inserts:
-                            self._insert_article_row(idx, art)
-                    finally:
-                        self.list_ctrl.Thaw()
+                    waiting = self._merge_article_rows(old_display, inserts, trim_count)
+                    if waiting:
+                        # Not in the list yet, so they must be new again for the
+                        # next step. Until then the view does without them.
+                        waiting_ids = {self._article_cache_id(a) for a in waiting}
+                        combined = [a for a in combined if self._article_cache_id(a) not in waiting_ids]
+                        self._set_base_articles(combined, feed_id)
+                        self.current_articles = old_display
                     self._focus_first_row_if_unvisited()
                 if more:
                     self._add_loading_more_placeholder()
@@ -11046,9 +11205,10 @@ class MainFrame(wx.Frame):
             self._updating_list = False
 
         log.debug(
-            "Quick merge applied path=%s new=%d shown=%d ms=%.0f",
+            "Quick merge applied path=%s new=%d waiting=%d shown=%d ms=%.0f",
             merge_path,
-            len(new_entries),
+            len(new_entries) - len(waiting),
+            len(waiting),
             len(self.current_articles or []),
             (time.perf_counter() - merge_started) * 1000.0,
         )
@@ -11073,6 +11233,12 @@ class MainFrame(wx.Frame):
         except Exception:
             pass
 
+        if waiting:
+            # Every row takes the GIL about 14 times. A refresh can bring dozens of
+            # articles at once, and in one go they held back keys and speech.
+            self._next_merge = (waiting, request_id, feed_id)
+            self._merge_timer.StartOnce(self._refresh_step_pause_ms)
+
     def _focus_first_row_if_unvisited(self) -> None:
         """Keep row 0 the list's focused row until a row is selected.
 
@@ -11081,8 +11247,8 @@ class MainFrame(wx.Frame):
         render, merge or restore): it fires no event then, and on entry the
         listview announces the row itself, right after user32's list focus
         event, so NVDA normally reads it once. (Python work between those two
-        events, e.g. the app's event filters under refresh load, can still
-        split them and cause a double read, as in v2.5.4.) Doing it in
+        events, e.g. a wx.EventFilter under refresh load, can split them and
+        cause a double read, as in v2.5.4.) Doing it in
         EVT_SET_FOCUS puts Python between them and fires a second item focus
         event; NVDA pumps every focus event at once and never drops a repeated
         list-item focus, so it reads the row twice. Only the focused state:
@@ -11154,6 +11320,11 @@ class MainFrame(wx.Frame):
             self._fulltext_loading_url = None
             self._fulltext_token += 1
             
+            # Debounce heavy operations (HTML parsing, marking read, etc.)
+            self._content_debounce = call_later(
+                getattr(self, "_content_debounce", None), 150, self._update_content_view, idx
+            )
+
             # Immediate feedback (fast). The plain reader is hidden while the
             # rich view is shown; writing it there only costs a native update
             # and an accessibility event per arrow press.
@@ -11161,19 +11332,12 @@ class MainFrame(wx.Frame):
                 replace_text_control_value(self.content_ctrl, _("Loading..."))
                 self._invalidate_reader_text_tracking()
 
-            # Debounce heavy operations (HTML parsing, marking read, etc.)
-            if getattr(self, "_content_debounce", None):
-                self._content_debounce.Stop()
-            self._content_debounce = wx.CallLater(150, self._update_content_view, idx)
-
     def _update_content_view(self, idx):
-        if idx < 0 or idx >= len(self.current_articles):
+        # Not the given row: new articles may have come in above it meanwhile.
+        idx = self._index_of_selected_article()
+        if idx is None:
             return
         article = self.current_articles[idx]
-        
-        # Verify selection hasn't changed
-        if getattr(self, "selected_article_id", None) != self._article_cache_id(article):
-            return
 
         use_rich = self._rich_view_active()
         if not use_rich:
@@ -12102,17 +12266,12 @@ class MainFrame(wx.Frame):
             except Exception:
                 pass
             return
-        if getattr(self, "_fulltext_debounce", None) is not None:
-            try:
-                self._fulltext_debounce.Stop()
-            except Exception:
-                pass
-            self._fulltext_debounce = None
-
         delay = 0 if force else self._fulltext_debounce_ms_for(article)
         token_snapshot = int(getattr(self, "_fulltext_token", 0))
 
-        self._fulltext_debounce = wx.CallLater(delay, self._start_fulltext_load, idx, token_snapshot)
+        self._fulltext_debounce = call_later(
+            getattr(self, "_fulltext_debounce", None), delay, self._start_fulltext_load, idx, token_snapshot
+        )
 
     def _fulltext_debounce_ms_for(self, article) -> int:
         """How long a selection must stay on ``article`` before its full text loads.
@@ -12574,18 +12733,12 @@ class MainFrame(wx.Frame):
 
 
     def _schedule_chapters_load(self, article):
-        # Cancel previous debounce timer.
-        if getattr(self, "_chapters_debounce", None) is not None:
-            try:
-                self._chapters_debounce.Stop()
-            except Exception:
-                pass
-            self._chapters_debounce = None
-
         delay = int(getattr(self, "_chapters_debounce_ms", 500))
         article_cache_id = self._article_cache_id(article)
 
-        self._chapters_debounce = wx.CallLater(delay, self._start_chapters_load, article_cache_id)
+        self._chapters_debounce = call_later(
+            getattr(self, "_chapters_debounce", None), delay, self._start_chapters_load, article_cache_id
+        )
 
     def _start_chapters_load(self, article_cache_id):
         try:
@@ -13011,7 +13164,7 @@ class MainFrame(wx.Frame):
             self.category_unread_totals[cat] = new_total
 
             node = self.cat_nodes.get(cat)
-            if node and node.IsOk():
+            if node:
                 base_label = self.category_base_labels.get(cat, cat)
                 label = f"{base_label} ({new_total})" if new_total > 0 else base_label
                 try:
@@ -15643,6 +15796,7 @@ class MainFrame(wx.Frame):
                         pass
                 try:
                     # Clear list/content immediately to avoid stale selection against new provider.
+                    self._next_articles_request_id()  # drops a merge that still waits
                     self.current_articles = []
                     self._set_base_articles([], None)
                     self.list_ctrl.DeleteAllItems()

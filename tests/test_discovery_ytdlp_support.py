@@ -4,11 +4,23 @@
 
 import os
 import sys
+import time
 import unittest
+from types import SimpleNamespace
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
+from core import discovery
 from core.discovery import is_ytdlp_supported
+
+
+def setUpModule() -> None:
+    # The import of core.discovery loads the extractors and compiles their URL
+    # patterns in a thread. The tests need both.
+    deadline = time.monotonic() + 60
+    while discovery._ytdlp_url_patterns is None and time.monotonic() < deadline:
+        time.sleep(0.05)
 
 
 class YtDlpSupportDetectionTests(unittest.TestCase):
@@ -70,6 +82,66 @@ class YtDlpSupportDetectionTests(unittest.TestCase):
 
     def test_non_http_scheme_is_not_supported(self) -> None:
         self.assertFalse(is_ytdlp_supported("ftp://example.com/video"))
+
+
+class YtDlpUrlPatternTests(unittest.TestCase):
+    """The pattern list only saves suitable() calls. It must not change an answer."""
+
+    def test_only_an_extractor_whose_pattern_matches_is_asked(self) -> None:
+        asked = []
+
+        def extractor(key, valid_url):
+            return SimpleNamespace(
+                _VALID_URL=valid_url,
+                suitable=lambda _url: not asked.append(key),
+                ie_key=lambda: key,
+            )
+
+        extractors = [
+            extractor("One", r"https://one\.example/"),
+            extractor("Two", [r"https://2\.example/", r"https://two\.example/"]),
+            extractor("EmbedOnly", False),
+            extractor("Broken", "("),
+        ]
+        with (
+            patch.object(discovery, "_ytdlp_extractors", extractors),
+            patch.object(
+                discovery,
+                "_ytdlp_url_patterns",
+                discovery._compile_ytdlp_url_patterns(extractors),
+            ),
+        ):
+            supported = is_ytdlp_supported.__wrapped__
+            self.assertTrue(supported("https://two.example/x"))
+            self.assertEqual(asked, ["Two"])
+            asked.clear()
+            self.assertFalse(supported("https://three.example/x"))
+            self.assertEqual(asked, [])
+
+    def test_all_extractors_are_asked_while_the_patterns_are_compiled(self) -> None:
+        extractors = [object(), object()]
+        with (
+            patch.object(discovery, "_ytdlp_extractors", extractors),
+            patch.object(discovery, "_ytdlp_url_patterns", None),
+        ):
+            self.assertIs(discovery._ytdlp_extractors_for("https://example.com/"), extractors)
+
+    def test_no_extractor_of_ytdlp_is_missed(self) -> None:
+        self.assertGreater(len(discovery._ytdlp_url_patterns), 1000)
+        for url in (
+            "https://example.com/some/path",
+            "https://www.theverge.com/videos/123456/some-video",
+            "https://www.arte.tv/en/videos/088501-000-A/some-video/",
+            # Extractors with a suitable() of their own.
+            "https://www.youtube.com/watch?v=dQw4w9WgXcQ&list=PL1234567890",
+            "https://www.bbc.co.uk/programmes/b00yng5w",
+            "https://vimeo.com/channels/keypeele/75629013",
+            "https://wykop.pl/link/6912923/some-link",
+        ):
+            with self.subTest(url=url):
+                every = {e for e in discovery._ytdlp_extractors if e.suitable(url)}
+                found = {e for e in discovery._ytdlp_extractors_for(url) if e.suitable(url)}
+                self.assertEqual(found, every)
 
 
 if __name__ == "__main__":

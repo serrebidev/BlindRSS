@@ -34,6 +34,11 @@ class _DummyKeyEvent:
     def MetaDown(self):
         return bool(self._meta)
 
+    def GetModifiers(self):
+        wx = mainframe.wx
+        held = (self._ctrl, wx.MOD_CONTROL), (self._shift, wx.MOD_SHIFT), (self._alt, wx.MOD_ALT), (self._meta, wx.MOD_META)
+        return sum(flag for down, flag in held if down)
+
     def Skip(self):
         self.skipped = True
 
