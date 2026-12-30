@@ -7,6 +7,7 @@ import hashlib
 import json
 import time
 import uuid
+from dataclasses import replace
 import threading
 import sqlite3
 import concurrent.futures
@@ -1088,6 +1089,44 @@ def _load_current_feed_articles_for_entries(cursor, feed_id: str, base_ids) -> D
                 "description": row[6] or "",
             }
     return existing_articles
+
+
+def _with_original_youtube_titles(feed_id: str, items, retention_cutoff=None, cancelled=lambda: False):
+    """Give the new videos of a yt-dlp channel listing the titles their authors wrote.
+
+    yt-dlp asks YouTube for English, so a listing has translated titles. oEmbed has
+    the original ones, at one request per video. That is why only videos that will
+    get a new row are looked up, at most as many as the RSS feed holds, and none
+    after the first failure. The next RSS answer corrects the others."""
+    from core import discovery as _disc
+
+    items = list(items)
+    ids = ["yt:video:" + str(item.url or "").rsplit("=", 1)[-1] for item in items]
+    conn = get_connection()
+    try:
+        c = conn.cursor()
+        stored = _load_current_feed_articles_for_entries(c, feed_id, ids)
+        deleted_ids, deleted_urls = deleted_article_tombstones_for_feed(feed_id, cursor=c)
+    finally:
+        conn.close()
+    lookups = 15
+    for index, (article_id, item) in enumerate(zip(ids, items)):
+        if lookups <= 0 or cancelled():
+            break
+        scoped_id = f"{feed_id}:{article_id}"
+        if (
+            article_id in stored
+            or scoped_id in stored
+            or _article_matches_deleted_tombstone(deleted_ids, deleted_urls, article_id, scoped_id, url=item.url)
+            or article_is_outside_retention(item.published or "", retention_cutoff)
+        ):
+            continue
+        title = _disc._youtube_oembed_title(item.url)
+        if not title:
+            break
+        lookups -= 1
+        items[index] = replace(item, title=title)
+    return items
 
 
 def _url_looks_feed_like(url: str) -> bool:
@@ -3022,9 +3061,10 @@ class LocalProvider(RSSProvider):
                                 if not raw_date:
                                     date = existing_date  # keep the date RSS gave it
                                 c.execute(
-                                    "UPDATE articles SET title = ?, url = ?, date = ?, author = ?, "
-                                    "media_url = ?, media_type = ? WHERE id = ?",
-                                    (title, url, date, author, url, "video/youtube", existing_id),
+                                    "UPDATE articles SET title = CASE WHEN ? THEN title ELSE ? END, "
+                                    "url = ?, date = ?, author = ?, media_url = ?, media_type = ? WHERE id = ?",
+                                    # A channel listing has translated titles, see _with_original_youtube_titles.
+                                    (stable_video_ids, title, url, date, author, url, "video/youtube", existing_id),
                                 )
                                 if existing_date != date or i % 5 == 0 or i == total_entries - 1:
                                     conn.commit()
@@ -3671,6 +3711,9 @@ class LocalProvider(RSSProvider):
                 failure_cooldown_seconds = None
                 if yt_title:
                     final_title = yt_title
+                yt_items = _with_original_youtube_titles(
+                    feed_id, yt_items, retention_cutoff, lambda: self._refresh_cancelled(cancel_event)
+                )
                 _store_youtube_items(yt_items, stable_video_ids=True)
                 return
 
@@ -4340,6 +4383,15 @@ class LocalProvider(RSSProvider):
                                 (date, description, media_url, media_type, chapter_url, url_to_store, existing_article_id),
                             )
                             content_changed = True
+                        # Only the RSS feed of a channel has the original titles, a
+                        # yt-dlp listing stored them in English.
+                        if youtube_channel_id and title:
+                            c.execute(
+                                "UPDATE articles SET title = ? WHERE id = ? AND title IS NOT ?",
+                                (title, existing_article_id, title),
+                            )
+                            if c.rowcount > 0:
+                                content_changed = True
                         # Change history: append a version when the feed's content
                         # for this item differs from the latest recorded version.
                         try:

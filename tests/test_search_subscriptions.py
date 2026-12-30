@@ -543,6 +543,100 @@ class YoutubeChannelHistoryTests(YoutubeChannelFeedFallbackTests):
         conn.close()
         self.assertEqual(date, "2020-05-05 00:00:00")
 
+class YoutubeChannelTitleTests(YoutubeSearchRefreshIntegrationTests):
+    """yt-dlp lists a channel in English; the RSS feed and oEmbed have the original titles."""
+
+    def setUp(self):
+        super().setUp()
+        self.feed_url = "https://www.youtube.com/feeds/videos.xml?channel_id=UCNkETBwkARrGDx-G7P-jLJg"
+        conn = self.db.get_connection()
+        conn.execute("UPDATE feeds SET url = ?, title = ? WHERE id = ?", (self.feed_url, self.feed_url, self.feed_id))
+        conn.commit()
+        conn.close()
+        self.db.mark_youtube_history(self.feed_id, done=True)
+
+    test_refresh_inserts_video_articles = None
+    test_overlapping_search_feeds_keep_separate_articles_and_refresh_metadata = None
+
+    def _titles(self):
+        conn = self.db.get_connection()
+        try:
+            return dict(conn.execute("SELECT id, title FROM articles WHERE feed_id = ?", (self.feed_id,)).fetchall())
+        finally:
+            conn.close()
+
+    def _refresh_from_listing(self, items, oembed_title):
+        import requests
+
+        resp = requests.Response()
+        resp.status_code = 500
+        resp.url = self.feed_url
+        with patch("providers.local.utils.safe_requests_get", return_value=resp), patch.object(
+            discovery, "fetch_youtube_channel_items", return_value=("Kanał", items)
+        ), patch.object(discovery, "_youtube_oembed_title", side_effect=oembed_title) as lookup:
+            self.provider.refresh(force=True)
+        return lookup
+
+    def test_a_channel_listing_stores_original_titles(self):
+        """yt-dlp lists a channel in English, oEmbed has the title the author wrote."""
+        item = discovery.YoutubeSearchItem(
+            url="https://www.youtube.com/watch?v=aaaaaaaaaaa", title="Good morning", published="2026-09-23"
+        )
+        lookup = self._refresh_from_listing([item], lambda url: "Dzień dobry")
+        self.assertEqual(lookup.call_count, 1)
+        self.assertEqual(self._titles(), {"yt:video:aaaaaaaaaaa": "Dzień dobry"})
+        # The second listing neither asks again nor puts the English title back.
+        lookup = self._refresh_from_listing([item], lambda url: "")
+        lookup.assert_not_called()
+        self.assertEqual(self._titles(), {"yt:video:aaaaaaaaaaa": "Dzień dobry"})
+        # A video the user deleted stays away, so its title is not needed either.
+        self.provider.delete_article("yt:video:aaaaaaaaaaa")
+        lookup = self._refresh_from_listing([item], lambda url: "Dzień dobry")
+        lookup.assert_not_called()
+        self.assertEqual(self._titles(), {})
+
+    def test_original_titles_cost_few_requests(self):
+        items = [
+            discovery.YoutubeSearchItem(
+                url=f"https://www.youtube.com/watch?v=video{n:06d}", title=f"Video {n}", published="2026-09-23"
+            )
+            for n in range(20)
+        ]
+        self.assertEqual(self._refresh_from_listing(items, lambda url: "").call_count, 1)
+        conn = self.db.get_connection()
+        conn.execute("DELETE FROM articles")
+        conn.commit()
+        conn.close()
+        self.assertEqual(self._refresh_from_listing(items, lambda url: "Film").call_count, 15)
+        self.assertEqual(list(self._titles().values()).count("Film"), 15)
+
+    def test_channel_rss_corrects_a_translated_title(self):
+        import requests
+
+        self._refresh_from_listing(
+            [
+                discovery.YoutubeSearchItem(
+                    url="https://www.youtube.com/watch?v=aaaaaaaaaaa", title="Good morning", published="2026-09-23"
+                )
+            ],
+            lambda url: "",
+        )
+        self.assertEqual(self._titles(), {"yt:video:aaaaaaaaaaa": "Good morning"})
+        resp = requests.Response()
+        resp.status_code = 200
+        resp.url = self.feed_url
+        resp.headers["Content-Type"] = "text/xml; charset=UTF-8"
+        resp._content = (
+            '<?xml version="1.0" encoding="UTF-8"?><feed xmlns:yt="http://www.youtube.com/xml/schemas/2015" '
+            'xmlns="http://www.w3.org/2005/Atom"><title>Kanał</title><entry><id>yt:video:aaaaaaaaaaa</id>'
+            "<yt:videoId>aaaaaaaaaaa</yt:videoId><title>Dzień dobry</title>"
+            '<link rel="alternate" href="https://www.youtube.com/watch?v=aaaaaaaaaaa"/>'
+            "<published>2026-09-23T10:00:00+00:00</published></entry></feed>"
+        ).encode("utf-8")
+        with patch("providers.local.utils.safe_requests_get", return_value=resp):
+            self.provider.refresh(force=True)
+        self.assertEqual(self._titles(), {"yt:video:aaaaaaaaaaa": "Dzień dobry"})
+
 
 
 if __name__ == "__main__":
