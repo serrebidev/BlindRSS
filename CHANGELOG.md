@@ -4,6 +4,10 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.12.5 - 2027-01-01
+
+- Translate the new RSS Log messages into Polish (#175).
+
 ## v2.12.4 - 2027-01-01
 
 - Make Close buttons and RSS Log entries translatable.
