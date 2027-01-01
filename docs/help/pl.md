@@ -1,302 +1,292 @@
-# Podręcznik użytkownika BlindRSS
+# Przewodnik użytkownika BlindRSS
 
-## Podręcznik użytkownika BlindRSS {#user-guide}
+## Przewodnik użytkownika BlindRSS {#user-guide}
 
-BlindRSS to przyjazny dla czytników ekranu komputerowy klient RSS i podcastów. Odczytuje
-kanały RSS i Atom, odtwarza załączniki podcastów i filmów oraz działa samodzielnie
-lub z kontem hostowanym, takim jak Miniflux, Inoreader, The Old Reader albo
-BazQux.
+BlindRSS to klient RSS i podcastów na komputer, dostosowany do pracy z czytnikiem
+ekranu. Obsługuje kanały RSS i Atom, odtwarza dołączone do nich podcasty i filmy oraz
+działa samodzielnie lub z kontem hostowanym, takim jak Miniflux, Inoreader, The Old
+Reader albo BazQux.
 
-Ten podręcznik jest zapisany w aplikacji, dlatego działa bez połączenia z internetem
-i bez przeglądarki internetowej. Aby go otworzyć, naciśnij F1 w dowolnym miejscu
-BlindRSS. Jeżeli używana kontrolka, okno dialogowe, element menu lub okno ma własną
-sekcję, F1 otwiera podręcznik w tej sekcji, a nie na początku.
+Ten przewodnik jest zapisany w aplikacji, dlatego działa bez połączenia z internetem i
+bez przeglądarki internetowej. Aby go otworzyć, naciśnij F1 w dowolnym miejscu BlindRSS.
+Jeżeli używana kontrolka, okno dialogowe, element menu lub okno ma własną sekcję, F1
+otworzy przewodnik w tej sekcji.
 
-Wszystko opisane tutaj jest dostępne z klawiatury. Korzystaj z listy treści, aby
-przechodzić między sekcjami, albo z pola wyszukiwania, aby znaleźć słowo w dowolnym
-miejscu podręcznika.
+Wszystko opisane tutaj jest dostępne z klawiatury. Korzystaj ze spisu treści, by
+przechodzić między sekcjami, albo z pola wyszukiwania, jeśli chcesz znaleźć słowo w
+dowolnym miejscu przewodnika.
 
 ## Pierwsze kroki {#getting-started}
 
-Przy pierwszym uruchomieniu BlindRSS nie ma żadnych kanałów. Możesz dodać je na
-kilka sposobów:
+Przy pierwszym uruchomieniu BlindRSS nie ma żadnych kanałów. Możesz je dodać na kilka
+sposobów:
 
-- Naciśnij Ctrl+N, aby dodać kanał według adresu. Zobacz Dodawanie kanału.
-- Naciśnij Ctrl+Shift+F, aby wyszukać katalogi podcastów i kanałów według nazwy.
+- Naciśnij Ctrl+N, aby dodać kanał, którego adres znasz. Zobacz Dodawanie kanału.
+- Naciśnij Ctrl+Shift+F, aby przeszukać katalogi podcastów i kanałów według nazwy.
   Zobacz Wyszukiwanie podcastów i kanałów RSS.
 - Zaimportuj plik OPML wyeksportowany z innego czytnika. Zobacz Importowanie OPML.
 - Zaimportuj archiwum YouTube Takeout, aby zasubskrybować wszystkie kanały, które
   już obserwujesz. Zobacz Importowanie archiwum YouTube Takeout.
-- Zaloguj się do konta hostowanego w Narzędzia, Ustawienia, Dostawca, a BlindRSS
-  odczyta subskrypcje znajdujące się już na tym koncie. Zobacz Konta online i
-  dostawcy.
+- Zaloguj się do konta hostowanego w Narzędzia, Ustawienia, Dostawca, a BlindRSS wczyta
+  subskrypcje, które już są na tym koncie. Zobacz Konta online i dostawcy.
 
-Gdy masz już kanały, naciśnij F5, aby je odświeżyć. Nowe artykuły pojawią się na
-liście artykułów, a przy każdym kanale w drzewie będą widoczne liczby nieprzeczytanych.
+Gdy masz już kanały, naciśnij F5, aby je odświeżyć. Nowe artykuły pojawią się na liście
+artykułów, a przy kanałach w drzewie liczba nieprzeczytanych.
 
-Trzy miejsca, które warto odwiedzić na początku, to Narzędzia, Ustawienia (sposób
-działania BlindRSS), Narzędzia, Skróty klawiaturowe (każde polecenie i jego klawisz)
-oraz ten podręcznik.
+Na początku warto zajrzeć w trzy miejsca: Narzędzia, Ustawienia (sposób działania
+BlindRSS), Narzędzia, Skróty klawiszowe (każde polecenie i jego klawisz) oraz ten
+przewodnik.
 
-## Główne okno {#main-window}
+## Okno główne {#main-window}
 
-Główne okno ma cztery główne obszary oraz pasek menu i pasek stanu. Tab i
-Shift+Tab przechodzą między nimi, a F6 przełącza panele w większości menedżerów okien.
+Okno główne ma cztery obszary oraz pasek menu i pasek stanu. Tab i Shift+Tab przechodzą
+między nimi.
 
 - Drzewo kanałów i folderów po lewej stronie.
 - Pole wyszukiwania nad listą artykułów.
 - Lista artykułów.
 - Panel czytania pod listą artykułów.
 
-Pasek menu zawiera pozycje Plik, Edycja, Widok, Odtwarzacz, Narzędzia i Pomoc.
-Naciśnij Alt, aby do niego przejść, a potem używaj klawiszy strzałek. Każdy element
-menu ma klawisz dostępu w każdym języku interfejsu, a pasek menu zawija się na obu
-końcach.
+Pasek menu zawiera pozycje Plik, Kanały, Edycja, Widok, Odtwarzacz, Narzędzia i Pomoc.
+Naciśnij Alt, żeby do niego przejść, a potem używaj klawiszy strzałek. Każdy element
+menu ma klawisz dostępu w każdym języku interfejsu, a za ostatnim menu strzałka wraca do
+pierwszego i odwrotnie.
 
-Rozmiary, wybrany kanał i stan okna są pamiętane między uruchomieniami.
-„Zapamiętaj ostatnio wybrany kanał/folder podczas uruchamiania” w Ustawieniach,
-Ogólne określa, czy BlindRSS otworzy ponownie kanał, który ostatnio czytałeś.
+Opcja „Zapamiętuj ostatnio wybrany kanał/folder przy starcie” w Ustawienia, Ogólne
+określa, czy BlindRSS otworzy ponownie ostatnio czytany kanał.
 
 ## Lista kanałów i folderów {#feed-tree}
 
-Drzewo po lewej stronie zawiera kanały, grupujące je kategorie, Inteligentne
-foldery, zapisane wyszukiwania oraz wbudowane widoki (Wszystkie kanały, Ulubione,
-Usunięte artykuły i Kanały z błędami).
+Drzewo po lewej stronie zawiera kanały i ich kategorie, wirtualne foldery oraz wbudowane
+widoki (Wszystkie artykuły, Ulubione i Usunięte artykuły).
 
 - Strzałki w górę i w dół przechodzą między elementami.
 - Strzałka w prawo rozwija kategorię, strzałka w lewo ją zwija.
-- Enter lub wybranie elementu ładuje jego artykuły na listę artykułów.
+- Przejście na element wczytuje jego artykuły na listę.
 - F2 otwiera właściwości wybranego kanału lub kategorii.
-- Klawisz Applications albo Shift+F10 otwiera menu kontekstowe.
+- Klawisz kontekstowy albo Shift+F10 otwiera menu kontekstowe.
 
-Każdy kanał pokazuje liczbę nieprzeczytanych. Rozwinięte i zwinięte kategorie są
-zapamiętywane, więc drzewo wygląda tak samo przy następnym uruchomieniu.
+Przy kanale z nieprzeczytanymi artykułami jest podana ich liczba. W Ustawienia, Ogólne
+wybierzesz, czy po uruchomieniu kategorie są rozwinięte, czy zwinięte.
 
-Kanały, których aktualizacja się nie powiodła, są nadal wyświetlane normalnie;
-widok Kanały z błędami zbiera je, aby kanał, który po cichu przestał działać, nie
-pozostał niezauważony.
+Kanały, których nie udało się zaktualizować, pokazuje polecenie Kanały, Wyświetl błędy
+kanałów.
 
 ## Lista artykułów {#article-list}
 
-Lista artykułów pokazuje artykuły elementu wybranego w drzewie po zastosowaniu
-bieżącego Filtru artykułów, kolejności sortowania i wyszukiwanego terminu.
+Lista artykułów pokazuje artykuły elementu wybranego w drzewie i uwzględnia bieżący
+filtr artykułów, kolejność sortowania oraz wpisane wyszukiwanie.
 
-- Strzałki w górę i w dół przechodzą między artykułami; panel czytania podąża za wyborem.
-- Enter otwiera wybrany artykuł.
-- Shift+Up i Shift+Down rozszerzają zaznaczenie, więc działania zbiorcze działają
-  na kilku artykułach naraz.
-- Backspace przełącza stan przeczytany/nieprzeczytany wybranego artykułu.
+- Strzałki w górę i w dół przechodzą między artykułami.
+- Enter otwiera albo odtwarza wybrany artykuł.
+- Shift+Strzałka w górę i Shift+Strzałka w dół rozszerzają zaznaczenie. Można więc
+  wykonać działanie na kilku artykułach jednocześnie.
+- Backspace oznacza wybrany artykuł jako przeczytany albo z powrotem jako
+  nieprzeczytany.
 - Delete usuwa wybrane artykuły; Shift+Delete usuwa je bez pytania o potwierdzenie.
 - Ctrl+D dodaje artykuł do ulubionych lub go z nich usuwa.
-- Klawisz Applications albo Shift+F10 otwiera menu kontekstowe.
+- Klawisz kontekstowy albo Shift+F10 otwiera menu kontekstowe.
 
-Kolumny, które są wyświetlane, oraz ich kolejność można konfigurować globalnie i
-osobno dla każdego kanału. Zobacz Kolumny listy artykułów.
+Wyświetlane kolumny i ich kolejność możesz ustawić globalnie i osobno dla każdego
+kanału. Zobacz Kolumny listy artykułów.
 
 ## Panel czytania {#reading-pane}
 
-Panel czytania pod listą artykułów zawiera tekst wybranego artykułu. Jest to obszar
-tekstu tylko do odczytu, więc czytnik ekranu może czytać go wiersz po wierszu,
-słowo po słowie lub znak po znaku, a tekst można zaznaczać i kopiować.
+Panel czytania pod listą artykułów zawiera tekst wybranego artykułu. Jest to pole
+tekstowe tylko do odczytu, więc czytnik ekranu może je czytać wiersz po wierszu, słowo
+po słowie lub znak po znaku, a tekst można zaznaczać i kopiować.
 
 - Ctrl+F wyszukuje w tekście artykułu.
 - F3 i Shift+F3 przechodzą do następnego i poprzedniego dopasowania.
-- Enter na łączu w tekście otwiera to łącze.
+- Enter na linku otwiera go, jeśli w Ustawienia, Kanały i artykuły włączysz pokazywanie
+  linków.
 
-Sposób prezentowania tekstu można ustawić w Ustawienia, Kanały i artykuły:
-nagłówki mogą być ogłaszane, elementy list oznaczane punktami i liczbami, cytaty
-oznaczane, łącza wyświetlane z ich adresem, tabele opisywane, a tekst alternatywny
-obrazów dołączany. Tekst alternatywny obrazów można także wymusić lub wyłączyć dla
-jednego kanału w jego menu kontekstowym.
+W Ustawienia, Kanały i artykuły możesz wybrać, jak BlindRSS przedstawia tekst: czy
+odczytuje nagłówki, oznacza elementy list punktorami i numerami, oznacza cytaty,
+pokazuje adresy linków i opisuje tabele. Tekst alternatywny obrazów włączysz w
+Ustawienia, Ogólne, a dla jednego kanału w jego menu kontekstowym.
 
 Jeżeli kanał publikuje tylko krótkie podsumowanie, BlindRSS może pobrać pełny tekst
-artykułu. Zobacz Odzyskiwanie pełnego tekstu artykułu.
+artykułu. Zobacz Odzyskiwanie pełnego tekstu artykułów.
 
 ## Okno artykułu {#article-window}
 
-Otwarcie artykułu może umieścić go w osobnym oknie zamiast w panelu czytania, co
-daje artykułowi cały ekran i utrzymuje go otwartego, gdy przechodzisz dalej po liście.
+Plik, Otwórz artykuł otwiera stronę w osobnym oknie. Zostaje ono otwarte przez cały
+czas, gdy przechodzisz dalej po liście.
 
-Okno zawiera obszar tekstu tylko do odczytu z takim samym działaniem czytania,
-zaznaczania i wyszukiwania w tekście jak panel czytania. Escape zamyka je.
+Okno zawiera pole tekstowe tylko do odczytu. Czytanie i zaznaczanie działają w nim tak
+samo jak w panelu czytania. Escape zamyka okno.
 
 ## Pole wyszukiwania {#search-field}
 
-Pole wyszukiwania nad listą artykułów filtruje bieżący widok w trakcie pisania,
-a termin zatwierdzasz klawiszem Enter.
+Pole wyszukiwania nad listą artykułów filtruje bieżący widok. Zatwierdzasz klawiszem
+Enter.
 
 - Ctrl+E przenosi fokus do pola wyszukiwania.
-- Enter stosuje termin.
-- Escape albo przycisk wyczyść opróżnia pole i przywraca pełną listę.
+- Enter potwierdza wpisane wyszukiwanie.
+- Aby przywrócić pełną listę, skasuj tekst i naciśnij Enter.
 
-Pole wyszukiwania można ukryć, jeśli nigdy z niego nie korzystasz; menu Widok
-zawiera polecenie Pokaż/ukryj pole wyszukiwania. To, czy wyszukiwanie dopasowuje
-tylko tytuły czy tytuły i tekst artykułów, ustawia się w Ustawienia, Kanały i
-artykuły, w opcji „Dopasowania wyszukiwania”.
+Jeśli nie korzystasz z pola wyszukiwania, możesz je ukryć. Służy do tego polecenie Pokaż
+pole wyszukiwania w menu Widok. Opcja „Dopasowania wyszukiwania” w Ustawienia, Ogólne
+określa, czy wyszukiwanie obejmuje tylko tytuły, czy także tekst artykułów.
 
-Wyszukiwanie, które chcesz zachować, można przekształcić w zapisane wyszukiwanie,
-które pozostanie w drzewie. Zobacz Trwałe wyszukiwania.
+Wyszukiwanie, które chcesz zachować, możesz zapisać na stałe. Zobacz Trwałe
+wyszukiwania.
 
 ## Pasek stanu {#status-bar}
 
-Pasek stanu na dole głównego okna ma trzy pola:
+Pasek stanu na dole głównego okna ma cztery pola:
 
-- Przemijające komunikaty, na przykład liczbę artykułów dopasowanych przez filtr.
-- Działanie w tle, na przykład odświeżanie kanału lub pobieranie w toku.
-- Stan odtwarzania: co jest odtwarzane oraz czas, który upłynął i pozostał.
-
-Są one celowo oddzielone, aby komunikat odświeżania nie mógł nadpisać liczby
-wyników wyszukiwania podczas jej odczytywania.
+- Krótkotrwałe komunikaty, na przykład liczba artykułów, które pasują do filtra.
+- Działania w tle, na przykład trwające odświeżanie kanału lub pobieranie.
+- Stan odtwarzania: co jest odtwarzane, ile czasu minęło i ile zostało.
+- Miejsce w tekście, gdy jesteś w panelu czytania, na przykład „Wiersz 3 z 64”.
 
 ## Menu kontekstowe {#context-menus}
 
 Drzewo kanałów i lista artykułów mają własne menu kontekstowe, otwierane klawiszem
-Applications albo Shift+F10. Zawierają one polecenia odnoszące się do wybranego
-elementu — odświeżanie, oznaczanie jako przeczytane, edytowanie, usuwanie,
-kopiowanie łączy, dodawanie multimediów do kolejki itd.
+kontekstowym albo Shift+F10. Zawierają polecenia dla wybranego elementu: odświeżanie,
+oznaczanie jako przeczytane, edytowanie, usuwanie, kopiowanie linków, dodawanie
+multimediów do kolejki itd.
 
-Menu kontekstowe również obsługuje F1: gdy element jest podświetlony, F1 otwiera
-sekcję tego podręcznika, która go objaśnia.
+F1 działa także w menu kontekstowym: otwiera sekcję tego przewodnika, która objaśnia
+bieżący element.
 
 ## Dodawanie kanału {#adding-feeds}
 
-Plik, Dodaj kanał (Ctrl+N) subskrybuje kanał według adresu.
+Menu Kanały, Dodaj kanał (Ctrl+N) subskrybuje kanał o podanym adresie.
 
-Wklej lub wpisz adres kanału albo samej witryny — gdy adres nie jest kanałem,
-BlindRSS szuka kanału na stronie. Możesz również wkleić adres kanału lub playlisty
-YouTube, profil Mastodon lub Bluesky, społeczność PieFed lub Lemmy, stronę
-SoundCloud lub Mixcloud albo adres Reddit czy Groups.io, a BlindRSS przekształci
-go w kanał.
+Wklej lub wpisz adres kanału albo samej witryny; gdy adres nie jest kanałem, BlindRSS
+szuka go sam na stronie. Możesz również wkleić adres kanału lub playlisty YouTube,
+profil Mastodon lub Bluesky, społeczność PieFed lub Lemmy, stronę SoundCloud lub
+Mixcloud albo adres Reddit czy Groups.io, a BlindRSS przekształci go w kanał.
 
-Wybierz kategorię, do której kanał ma trafić, albo pozostaw go bez kategorii.
-Opcja „Otwórz w widoku HTML” sprawia, że artykuły z tego kanału są domyślnie
-otwierane w widoku bogatym.
+Wybierz kategorię, do której kanał ma trafić, albo Bez kategorii.
 
-Jeśli nie znasz adresu, użyj zamiast tego Wyszukiwania podcastów i kanałów RSS.
+Jeśli nie znasz adresu, zobacz Wyszukiwanie podcastów i kanałów RSS.
 
 ## Wykrywanie kanałów na stronie {#detect-feeds}
 
-Plik, Wykryj kanały na stronie przyjmuje adres zwykłej strony internetowej i
-wyświetla kanały reklamowane przez tę stronę, dzięki czemu możesz je subskrybować
-bez samodzielnego szukania łącza kanału.
+Polecenie w menu Kanały, Wykryj kanały na stronie zapyta cię o adres zwykłej strony
+internetowej i wyświetli kanały, które ta strona udostępnia. Możesz je subskrybować, nie
+szukając linku do kanału.
 
-To właściwe polecenie, gdy witryna ma łącze „subskrybuj” lub „RSS”, do którego
-trudno dotrzeć, albo gdy strona oferuje kilka kanałów (wszystkie wpisy, jedna
+To przydatne polecenie szczególnie wtedy, gdy witryna ma link „subskrybuj” lub „RSS”, do
+którego trudno dotrzeć, albo gdy strona oferuje kilka kanałów (wszystkie wpisy, jedna
 kategoria, komentarze) i chcesz wybrać jeden z nich.
 
 ## Wyszukiwanie podcastów i kanałów RSS {#find-podcast}
 
-Narzędzia, Znajdź podcast lub kanał RSS (Ctrl+Shift+F) przeszukuje katalogi
-podcastów i kanałów według nazwy, tematu lub adresu witryny, dzięki czemu możesz
-subskrybować bez znajomości adresu kanału.
+Narzędzia, Znajdź podcast lub kanał RSS (Ctrl+Shift+F) przeszukuje katalogi podcastów i
+kanałów według nazwy, tematu lub adresu witryny, więc możesz subskrybować kanał, nie
+znając jego adresu.
 
-1. Wpisz w polu wyszukiwania szukaną rzecz — nazwę podcastu, temat albo adres
+1. Wpisz w polu wyszukiwania to, czego szukasz: nazwę podcastu, temat albo adres
    witryny.
 2. Wybierz źródło albo pozostaw „Wszystkie źródła”.
 3. Naciśnij Enter lub przycisk Szukaj.
-4. Przechodź strzałkami po liście wyników. Każdy wiersz pokazuje tytuł, katalog,
-   z którego pochodzi, oraz szczegóły.
+4. Przechodź strzałkami po liście wyników. Każdy wiersz pokazuje tytuł, katalog, z
+   którego pochodzi, oraz szczegóły.
 5. Naciśnij Enter na wyniku albo wybierz OK, aby go subskrybować.
 
-Wyszukiwania są wykonywane w kilku katalogach naraz, a wyniki pojawiają się w
-miarę odpowiedzi każdego z nich, więc lista rośnie podczas jej czytania. Escape
-zamyka okno dialogowe i zatrzymuje wyszukiwanie.
+Wyszukiwania są wykonywane w kilku katalogach jednocześnie. Wyniki pojawiają się, gdy
+odpowiedzą wszystkie, najpóźniej po minucie. Escape zamyka okno dialogowe.
 
 ## Katalogi podcastów i kanałów {#podcast-directories}
 
-Pole Źródło w oknie Znajdź podcast lub kanał RSS wybiera miejsce wyszukiwania.
-Oprócz „Wszystkie źródła”, „Wszystkie źródła podcastów” i „Wszystkie źródła
-kanałów RSS” poniższe katalogi są dostępne osobno:
+W polu Źródło w oknie Znajdź podcast lub kanał RSS wybierasz, gdzie szukać. Oprócz
+„Wszystkie źródła”, „Wszystkie źródła podcastów” i „Wszystkie źródła kanałów RSS”
+poniższe katalogi są dostępne osobno:
 
-- Katalogi podcastów: iTunes (Apple Podcasts), gPodder, fyyd, Podverse,
-  SoundCloud i Mixcloud.
+- Katalogi podcastów: iTunes (Apple Podcasts), gPodder, fyyd, Podverse, SoundCloud i
+  Mixcloud.
 - Katalogi kanałów: NewsBlur, Feedspot, Google News, Bing News i Feedly.
-- Wyszukiwanie witryn i społeczności: YouTube, Reddit, Groups.io i Fediverse —
-  Mastodon, Bluesky, PieFed oraz Lemmy lub Kbin, które także można wybierać osobno.
-- Wykrywanie na podstawie adresu: Feedsearch oraz własne skanowanie witryny przez
-  BlindRSS, które pobiera witrynę i szuka w niej kanałów.
+- Wyszukiwanie witryn i społeczności: YouTube, Reddit, Groups.io i Fediwersum (Mastodon,
+  Bluesky, PieFed oraz Lemmy lub Kbin, które można też wybierać osobno).
+- Wykrywanie na podstawie adresu: Feedsearch oraz skanowanie witryny, w którym BlindRSS
+  sam pobiera witrynę i szuka w niej kanałów.
 
-Nie opieramy się na pojedynczym katalogu. Wyszukanie „Wszystkie źródła” odpytuje
-łącznie grupy podcastów i RSS oraz scala wyniki, utrzymując szerokie kanały zapytań
-Google News poniżej bezpośrednich dopasowań kanałów.
+BlindRSS nie polega na jednym katalogu. Opcja „Wszystkie źródła” przeszukuje naraz
+katalogi podcastów i kanałów RSS i łączy wyniki ze wszystkich. Ogólne kanały zapytań
+Google News umieszcza poniżej bezpośrednich dopasowań. Feedly trzeba wybrać osobno.
 
 ## Subskrybowanie wyniku wyszukiwania {#subscribing}
 
-W dowolnym oknie dialogowym wyszukiwania — Znajdź podcast lub kanał RSS,
-Wyszukiwanie filmów albo przycisk znajdowania w Archiwum podcastów — naciśnięcie
-Enter na wyniku albo wybranie OK przy zaznaczonym wyniku powoduje jego subskrypcję.
+Aby subskrybować wynik w oknie Znajdź podcast lub kanał RSS, naciśnij na nim Enter albo
+zaznacz go i wybierz OK. W Wyszukiwaniu filmów użyj polecenia Subskrybuj z menu
+kontekstowego.
 
-BlindRSS najpierw rozwiązuje wynik do rzeczywistego adresu kanału, dlatego
-subskrybowanie podcastu znalezionego w katalogu, kanału YouTube lub konta Fediverse
-działa tak samo. Nowy kanał pojawia się w drzewie i jest od razu odświeżany.
+Podcasty z katalogów, kanały YouTube i konta w Fediwersum subskrybujesz tak samo. Nowy
+kanał pojawia się w drzewie i od razu się odświeża.
 
-Jeśli chcesz umieścić go w konkretnej kategorii, przenieś go później z jego menu
-kontekstowego lub z Właściwości kanału.
+BlindRSS zapyta o kategorię. Anuluj nie przerywa dodawania: kanał trafi wtedy do Bez
+kategorii.
 
 ## Archiwum podcastów {#podcast-archive}
 
-Narzędzia, Archiwum podcastów przegląda pełną historię odcinków podcastu — zarówno
-odcinki nadal znajdujące się w jego kanale, jak i starsze odzyskane przez BlindRSS —
-i pobiera je partiami.
+W Narzędzia, Archiwum podcastów przejrzysz pełną historię odcinków podcastu: te, które
+nadal są w jego kanale, i starsze, które odzyskał BlindRSS. Możesz je też pobierać
+partiami.
 
-Wiele kanałów podcastów publikuje tylko najnowsze odcinki. Odzyskiwanie archiwum
-działa automatycznie w tle; w tym oknie widzisz jego stan, możesz uruchomić je
-ręcznie ponownie i pobrać to, co znalazło.
+Wiele kanałów podcastów publikuje tylko najnowsze odcinki. Odzyskiwanie archiwum działa
+automatycznie w tle; w tym oknie widzisz jego stan, możesz ręcznie uruchomić je jeszcze
+raz i pobrać to, co znalazło.
 
 - Wybierz podcast w polu Podcast.
 - Filtruj odcinki zawęża listę podczas pisania.
-- Przeskanuj archiwum ponownie uruchamia odzyskiwanie dla tego podcastu.
-- Znajdź lub dodaj podcast otwiera wyszukiwanie kanałów, aby można było
+- Skanuj archiwum ponownie powtarza odzyskiwanie dla tego podcastu.
+- Znajdź lub dodaj podcast otwiera wyszukiwanie kanałów. Przydaje się, gdy chcesz
   zarchiwizować podcast, którego jeszcze nie subskrybujesz.
-- Odtwórz odtwarza wybrany odcinek, Pobierz zaznaczone go pobiera, a Pobierz
-  wszystko pobiera całą widoczną listę.
-- Anuluj pobieranie zatrzymuje trwające pobieranie wsadowe.
+- Odtwórz odtwarza wybrany odcinek, Pobierz zaznaczone go pobiera, a Pobierz wszystkie
+  pobiera wszystkie odcinki podcastu, także ukryte przez filtr.
+- Anuluj pobieranie zatrzymuje pobieranie po bieżącym odcinku.
 
 Okno pozostaje otwarte podczas pobierania partii, więc możesz dalej czytać.
 
 ## Wyszukiwanie filmów {#video-search}
 
-Narzędzia, Wyszukiwanie filmów przeszukuje za jednym razem każdą witrynę, którą
-może odpytać yt-dlp, i pozwala odtwarzać, kolejkować albo subskrybować znalezione elementy.
+Narzędzia, Wyszukiwanie filmów przeszukuje za jednym razem wszystkie witryny, w których
+może szukać yt-dlp. Enter odtwarza wynik, a Subskrybuj w menu kontekstowym dodaje jego
+kanał.
 
-- Wpisz wyszukiwany termin i naciśnij Enter albo przycisk Szukaj.
-- Pole zakresu ogranicza wyszukiwanie do jednej witryny; domyślnie przeszukiwane są wszystkie.
-- Wyniki przychodzą w miarę odpowiedzi witryn, najpierw z popularnych witryn. Tytuły
-  przychodzące jako symbole zastępcze są uzupełniane po ich rozwiązaniu.
+- Wpisz wyszukiwany tytuł i naciśnij Enter albo przycisk Szukaj.
+- Pole Witryny wyszukiwania ogranicza wyszukiwanie do jednej witryny; domyślnie
+  przeszukiwane są wszystkie.
+- Wyniki pojawiają się w miarę odpowiedzi witryn, najpierw z tych popularnych. Niektóre
+  tytuły uzupełniają się dopiero po chwili.
 - Wczytaj więcej wyników pobiera kolejną partię z każdej witryny.
 - Sortowanie według nagłówka kolumny zmienia kolejność otrzymanych wyników.
 
-Identyczne filmy znalezione w kilku witrynach są scalane w jeden wiersz. Witryny
-dla dorosłych są wykluczone, chyba że w Ustawienia, Zaawansowane włączysz opcję
-„Włącz witryny dla dorosłych w wyszukiwaniu filmów”.
+Ten sam film znaleziony w kilku witrynach zajmuje jeden wiersz. Witryny dla dorosłych są
+wykluczone. Aby w nich szukać, włącz w Ustawienia, Zaawansowane opcję „Włącz strony dla
+dorosłych w wyszukiwaniu wideo”, a potem wybierz je w polu Witryny wyszukiwania.
 
-## Otwieranie artykułu według adresu URL {#open-article-url}
+## Otwieranie artykułu z adresu URL {#open-article-url}
 
-Plik, Otwórz artykuł przyjmuje adres dowolnej strony internetowej i czyta go w
-BlindRSS jak artykuł — jako wyodrębniony tekst w panelu czytania, z tymi samymi
-opcjami czytania co wszystkie pozostałe elementy.
+Plik, Otwórz artykuł. Program poprosi o adres dowolnej strony internetowej i otworzy jej
+tekst w osobnym oknie BlindRSS. Zobacz Okno artykułu.
 
-Użyj go dla pojedynczej strony, którą ktoś ci przesłał, bez subskrybowania
-czegokolwiek. Jeżeli strona jest wątkiem forum lub dyskusji, BlindRSS odczyta cały
-wątek. Zobacz Wątki forów i dyskusji.
+To polecenie przydaje się, gdy ktoś przysłał ci pojedynczą stronę i nie chcesz niczego
+subskrybować. Jeżeli strona jest wątkiem forum lub dyskusji, BlindRSS wczyta cały wątek.
+Zobacz Fora i wątki dyskusyjne.
 
 ## Otwieranie adresu URL multimediów {#open-media-url}
 
-Plik, Otwórz adres URL multimediów odtwarza dźwięk lub wideo spod adresu we
-wbudowanym odtwarzaczu bez subskrybowania czegokolwiek.
+Plik, Otwórz adres URL multimediów odtwarza albo pobiera dźwięk lub wideo z podanego
+adresu.
 
-Przyjmuje bezpośrednie łącza do multimediów i adresy stron, które może rozwiązać
-yt-dlp — YouTube, Rumble, Odysee, SoundCloud i wiele innych. Wynik jest odtwarzany
-jak każdy inny element i można dodać go do kolejki odtwarzania.
+Możesz podać bezpośredni link do multimediów albo adres strony z serwisu obsługiwanego
+przez yt-dlp, na przykład YouTube, Rumble, Odysee albo SoundCloud. W polu Akcja
+wybierasz, czy nagranie odtworzyć, czy pobrać.
 
 ## Usuwanie kanału {#removing-feeds}
 
-Plik, Usuń kanał anuluje subskrypcję wybranego kanału. To samo polecenie znajduje
+Menu Kanały, Usuń kanał anuluje subskrypcję wybranego kanału. To samo polecenie znajduje
 się w menu kontekstowym kanału.
 
-Usunięcie kanału usuwa jego artykuły z bazy danych. Nie wpływa na nic, co zostało
-już pobrane na dysk. Jeżeli używasz dostawcy hostowanego, anulowanie subskrypcji
-jest także wysyłane do tego konta.
+Razem z kanałem znikają jego artykuły. Pliki pobrane wcześniej na dysk zostają. Jeżeli
+używasz dostawcy hostowanego, BlindRSS anuluje subskrypcję także na koncie u tego
+dostawcy.
 
 Aby usunąć całą kategorię wraz ze wszystkim, co zawiera, użyj Usuń kategorię i
 kanały z menu kontekstowego kategorii. Zobacz Kategorie i podkategorie.
@@ -305,123 +295,133 @@ kanały z menu kontekstowego kategorii. Zobacz Kategorie i podkategorie.
 
 F2 albo Edytuj kanał w menu kontekstowym otwiera właściwości wybranego kanału.
 
-- Jego tytuł, który możesz zastąpić; „Przywróć domyślny tytuł kanału” w menu
-  kontekstowym przywraca własny tytuł kanału.
-- Jego adres i kategorię, do której należy.
-- To, czy nowe artykuły z niego wywołują powiadomienie.
-- To, czy otwiera się w bogatym widoku HTML.
-- Własny układ kolumn listy artykułów na karcie Nagłówki listy, zastępujący układ globalny.
+- Tytuł, który możesz zmienić; „Przywróć domyślny tytuł kanału” w menu kontekstowym
+  przywraca tytuł nadany przez sam kanał.
+- Adres i kategoria, do której kanał należy.
+- Interwał odświeżania tego kanału.
+- Co się dzieje po usunięciu artykułu z tego kanału.
+- Własny układ kolumn listy artykułów na karcie Nagłówki list, zastępujący układ
+  globalny.
 
-Wyświetl opis kanału w menu kontekstowym listy artykułów pokazuje opis publikowany
-przez sam kanał.
+Wyświetl opis kanału w menu kontekstowym listy artykułów pokazuje opis wybranego
+artykułu.
 
 ## Kategorie i podkategorie {#categories}
 
 Kategorie grupują kanały w drzewie i mogą być zagnieżdżone: kategoria może zawierać
-zarówno kanały, jak i dalsze podkategorie.
+kanały i kolejne podkategorie.
 
 - Plik, Dodaj kategorię tworzy kategorię.
 - Dodaj podkategorię w menu kontekstowym kategorii tworzy ją wewnątrz tej kategorii.
 - Edytuj kategorię zmienia jej nazwę lub ją przenosi. Zobacz Właściwości kategorii.
 - Usuń kategorię usuwa kategorię, lecz zachowuje jej kanały.
-- Usuń kategorię i kanały usuwa kategorię i anuluje subskrypcję wszystkiego,
-  co się w niej znajduje.
-- Importuj OPML tutaj importuje plik bezpośrednio do tej kategorii.
+- Usuń kategorię i kanały usuwa kategorię i anuluje subskrypcję wszystkiego, co się w
+  niej znajduje.
+- Importuj tutaj OPML importuje plik bezpośrednio do tej kategorii.
 - Eksportuj kategorię do OPML eksportuje tylko tę gałąź.
 
-Niektórzy dostawcy hostowani przechowują kategorie na jednej płaskiej liście. Gdy
-tak jest, BlindRSS informuje o tym, a opcje „przenieś do elementu nadrzędnego” są niedostępne.
+Niektórzy dostawcy hostowani przechowują kategorie na jednej płaskiej liście, bez
+podkategorii. BlindRSS informuje wtedy o tym, a opcje przenoszenia do kategorii
+nadrzędnej są niedostępne.
 
 ## Właściwości kategorii {#category-properties}
 
 Edytuj kategorię otwiera właściwości kategorii: jej nazwę i kategorię nadrzędną,
 w której się znajduje.
 
-Zmiana nazwy kategorii zachowuje wszystkie jej kanały. Przeniesienie jej przenosi
-całą gałąź, włącznie z podkategoriami.
+Gdy przenosisz kategorię, przenoszą się wraz z nią także jej podkategorie i kanały.
 
 ## Odświeżanie kanałów {#refreshing}
 
-- F5 odświeża każdy kanał.
-- Ctrl+F5 odświeża tylko wybrany kanał lub kategorię.
+- F5 odświeża wszystkie kanały.
+- Ctrl+F5 odświeża tylko wybrany kanał.
 - Shift+F5 zatrzymuje trwające odświeżanie.
 - Odśwież kategorię w menu kontekstowym kategorii odświeża tę gałąź.
 
-Tylko jedno z poleceń Odśwież kanały i Zatrzymaj odświeżanie jest dostępne w
-danym momencie, więc polecenie klawiaturowe odpowiada temu, co oferuje menu.
 Postęp pojawia się w drugim polu paska stanu.
 
-Automatyczne odświeżanie konfiguruje się w Ustawienia, Kanały i artykuły: interwał,
-liczbę kanałów odświeżanych naraz, liczbę połączeń na hosta, limit czasu dla kanału
-i liczbę ponawiania nieudanego kanału. „Automatycznie odśwież kanały przy
-uruchamianiu” odświeża wszystko przy starcie, a opcja obciążenia uruchamiania pozwala
-wybrać między użyciem pamięci podręcznej a wymuszeniem pełnego odświeżenia.
+Automatyczne odświeżanie konfigurujesz w Ustawienia, Kanały i artykuły. Możesz tam podać
+interwał, liczbę kanałów odświeżanych w jednym momencie, liczbę połączeń na host, limit
+czasu dla kanału i liczbę ponownych prób po nieudanym odświeżeniu kanału. Opcja
+„Automatycznie odświeżaj kanały po uruchomieniu” odświeża wszystko przy starcie, a
+„Automatyczne odświeżanie kanałów dodanych w programie” pozwala wybrać, czy BlindRSS ma
+użyć pamięci podręcznej, czy wymusić pełne odświeżenie.
 
 ## Kanały z błędami {#feed-errors}
 
-Widok Kanały z błędami oraz Plik, Wyświetl błędy kanałów zawierają listę kanałów,
-których ostatnia aktualizacja się nie powiodła, wraz z przyczyną.
+Menu Kanały, Wyświetl błędy kanałów otwiera okno Kanały z błędami. Są w nim kanały,
+których ostatnio nie udało się zaktualizować, i przyczyny.
 
-Kanał, który po cichu przestał działać, wygląda dokładnie jak kanał bez nowych
-artykułów, dlatego ten widok istnieje. Możesz z niego:
+Kanał, który przestał działać, wygląda w drzewie jak kanał bez nowych artykułów, więc
+warto zaglądać do tego okna. Masz do dyspozycji:
 
-- Odświeżyć zaznaczone, aby spróbować ponownie teraz.
-- Skopiować szczegóły, aby umieścić tekst błędu w schowku.
-- Otworzyć właściwości kanału, aby poprawić adres.
-- Usunąć kanał, gdy zniknął na dobre.
+- Odśwież zaznaczone, aby od razu spróbować ponownie.
+- Kopiuj szczegóły, aby umieścić tekst błędu w schowku.
+- Właściwości kanału, aby poprawić adres.
+- Usuń kanał, gdy kanał zniknął na dobre.
 
 Typowe przyczyny to przeniesiony lub wycofany kanał, witryna wymagająca teraz
-sprawdzenia przeglądarki (zobacz Importowanie ciasteczek witryny) oraz tymczasowa
+weryfikacji przeglądarki (zobacz Importowanie plików cookie witryn) oraz tymczasowa
 awaria serwera.
 
-## RSS Log {#rss-log}
+## Dziennik RSS {#rss-log}
 
-Tools, RSS Log shows the history behind the import and update results: what
-each OPML import added, skipped as already present, or failed on, and local
-feed updates that failed, newest first. Feeds with Errors shows only the
-current state; the RSS Log is the record of what happened.
+Narzędzia, Dziennik RSS pokazuje historię importów i aktualizacji: co każdy
+import OPML dodał, co pominął, bo już było, a czego nie udało się dodać, oraz
+nieudane aktualizacje kanałów dodanych w programie, od najnowszych. Kanały
+z błędami pokazują tylko stan bieżący; dziennik RSS zapisuje, co się działo.
 
-Filter by category, read the full details for an entry, copy one entry or the
-whole list, export the log as a text file, or clear the log. Clearing it
-affects only this history, never Feeds with Errors or the debug log. The log
-keeps at most 500 entries for 30 days, and feed addresses in it never carry
-passwords or sign-in tokens.
+Możesz filtrować wpisy według kategorii, przeczytać szczegóły wpisu, skopiować jeden
+wpis lub całą listę, wyeksportować dziennik do pliku tekstowego albo go wyczyścić.
+Dziennik przechowuje najwyżej 500 wpisów przez 30 dni.
 
-After an OPML import, the completion message ("X imported, Y failed") points
-here for the per-feed details. A Miniflux bulk import only reports that the
-server accepted or rejected the file, because Miniflux does not send
-per-feed results.
+Po imporcie OPML komunikat końcowy („zaimportowane: X, nieudane: Y”) odsyła tutaj po
+szczegóły dla poszczególnych kanałów. Przy zbiorczym imporcie do Miniflux dziennik
+podaje tylko, czy serwer przyjął plik.
 
 ## Importowanie OPML {#import-opml}
 
-OPML to standardowy format pliku z listą subskrypcji kanałów. Każdy czytnik
-kanałów może taki plik eksportować, dlatego przez OPML przenosisz subskrypcje z
-innego czytnika do BlindRSS bez dodawania ich pojedynczo.
+OPML to standardowy format pliku z listą subskrypcji kanałów. Każdy czytnik kanałów
+potrafi taki plik wyeksportować, więc dzięki OPML przeniesiesz subskrypcje z innego
+czytnika do BlindRSS bez dodawania ich pojedynczo.
 
-Plik, Importuj OPML prosi o plik i dodaje wszystkie kanały z niego, zachowując
+Menu Kanały, Importuj OPML umożliwia dodanie wszystkich kanałów z pliku OPML, zachowując
 opisaną w nim strukturę kategorii. Kanały, które już subskrybujesz, nie są dublowane.
 
-Importuj OPML tutaj w menu kontekstowym kategorii umieszcza cały import w tej
-kategorii zamiast na najwyższym poziomie.
+Importuj tutaj OPML w menu kontekstowym kategorii umieszcza cały import w tej kategorii
+zamiast na najwyższym poziomie.
 
 Aby uzyskać plik OPML z innego czytnika, poszukaj w jego ustawieniach opcji
 „Eksportuj”, „Kopia zapasowa” albo „Subskrypcje”.
 
 ## Eksportowanie OPML {#export-opml}
 
-Plik, Eksportuj OPML zapisuje wszystkie twoje subskrypcje wraz z kategoriami do
+Menu Kanały, Eksportuj OPML zapisuje wszystkie twoje subskrypcje wraz z kategoriami do
 pliku OPML.
 
-Użyj go do utworzenia kopii zapasowej subskrypcji, przeniesienia ich do innego
-czytnika lub na inną maszynę albo udostępnienia zestawu kanałów komuś innemu.
-Eksportuj kategorię do OPML w menu kontekstowym kategorii eksportuje tylko tę gałąź.
+Możesz w ten sposób zrobić kopię zapasową subskrypcji, przenieść je do innego czytnika
+lub na inny komputer albo udostępnić komuś zestaw kanałów. Eksportuj kategorię do OPML w
+menu kontekstowym kategorii eksportuje tylko tę gałąź.
+
+OPML zawiera tylko subskrypcje. Plik, Utwórz kopię zapasową danych zapisuje też
+całą resztę: ustawienia, subskrypcje, stan przeczytania i ulubione, reguły
+filtrowania, wirtualne foldery, pozycje odtwarzania i zapisane pliki cookie
+witryn, wszystko w jednym pliku ZIP. Kopia zawiera hasła, klucze API i pliki
+cookie, więc nie udostępniaj jej nikomu.
+
+Plik, Przywróć dane zastępuje dane programu danymi z kopii zapasowej. BlindRSS najpierw
+pyta o zgodę, a potem uruchamia się ponownie.
+
+W Ustawienia, Ogólne możesz też włączyć automatyczną kopię zapasową raz
+dziennie. BlindRSS zachowuje siedem ostatnich kopii automatycznych w folderze
+Backups obok danych, chyba że wybierzesz inny folder.
 
 ## Importowanie archiwum YouTube Takeout {#import-youtube-takeout}
 
-Google Takeout to usługa eksportu danych Google. Archiwum YouTube Takeout to plik
-ZIP zawierający dane YouTube, w tym listę subskrybowanych kanałów. Plik, Importuj
-YouTube Takeout odczytuje ten ZIP i subskrybuje te kanały jako kanały RSS, dzięki
-czemu nowe filmy każdego kanału trafiają jako artykuły.
+Google Takeout to usługa eksportu danych Google. Archiwum YouTube Takeout to plik ZIP
+zawierający dane YouTube, w tym listę subskrybowanych kanałów. Menu Kanały, Importuj
+YouTube Takeout odczytuje ten ZIP i subskrybuje te kanały jako kanały RSS, dzięki czemu
+nowe filmy z każdego kanału pojawiają się jako artykuły.
 
 Aby uzyskać archiwum:
 
@@ -429,325 +429,338 @@ Aby uzyskać archiwum:
    subskrypcje YouTube.
 2. Wybierz „Odznacz wszystko”, a następnie zaznacz tylko YouTube i YouTube Music.
 3. W „Uwzględniono wszystkie dane YouTube” pozostaw co najmniej „subskrypcje”;
-   „historia” i „playlisty” są opcjonalne, a BlindRSS także może ich użyć.
-4. Wyeksportuj dane jeden raz jako plik ZIP i poczekaj na wiadomość e-mail Google —
-   duże archiwum może wymagać wielu godzin.
-5. Pobierz ZIP i wskaż go temu poleceniu.
+   „historia” i „playlisty” są opcjonalne, ale BlindRSS też może z nich skorzystać.
+4. Wybierz jednorazowy eksport do pliku ZIP i poczekaj na wiadomość e-mail od Google;
+   przygotowanie dużego archiwum może zająć wiele godzin.
+5. Pobierz ZIP, wybierz Kanały, Importuj YouTube Takeout i wskaż pobrany plik.
 
 BlindRSS pokazuje następnie znalezione dane pogrupowane według źródła i pozwala
 wybrać grupy do zaimportowania:
 
 - Subskrypcje: obserwowane kanały.
-- Historia: kanały, które oglądałeś, lecz których nie obserwujesz.
+- Historia: kanały z historii oglądania.
 - Twoje własne kanały.
-- Playlisty jako samodzielne kanały.
+- Playlisty, każda jako osobny kanał.
 
-Zduplikowane adresy są usuwane, więc późniejsze zaimportowanie drugiego archiwum
-dodaje tylko nowe elementy. ZIP nigdy nie jest rozpakowywany na dysk; odczytywane
-są wyłącznie małe pliki danych w nim zawarte.
+Gdy później zaimportujesz drugie archiwum, BlindRSS doda tylko to, co nowe.
+
+Zamiast archiwum Takeout możesz użyć Narzędzia, Konto YouTube: BlindRSS zaloguje się do
+twojego konta YouTube i będzie je regularnie sprawdzać. Wybierz Zaloguj się. W polu
+stanu pojawi się krótki kod. Otwórz w przeglądarce google.com/device (robi to przycisk
+Otwórz stronę logowania, a Kopiuj kod umieszcza kod w schowku), wpisz kod i zatwierdź. W
+BlindRSS nie wpisujesz hasła.
+
+Po zatwierdzeniu BlindRSS pyta, do której kategorii mają trafić kanały. Wybierz ją z
+listy albo użyj przycisku Nowa kategoria. BlindRSS doda do tej kategorii wszystkie
+kanały, które subskrybujesz w YouTube. Pojawi się w niej też jeden kanał Polecane z
+filmami ze strony głównej twojego konta YouTube. Potem, gdy program działa, BlindRSS
+aktualizuje konto co 15 minut: dodaje nowe subskrypcje i odświeża Polecane. Aktualizuj
+konto teraz sprawdza konto od razu, a Zmień kategorię pozwala wybrać inną kategorię dla
+nowych kanałów i kanału Polecane. Pole wyboru automatycznej aktualizacji włącza i
+wyłącza zarówno dodawanie subskrypcji, jak i odświeżanie Polecanych.
+
+Polecane są tylko na tym komputerze, także gdy używasz konta hostowanego. Film dodany do
+ulubionych zostaje, nawet gdy YouTube przestanie go polecać. Po wylogowaniu znikają
+Polecane, także filmy z nich dodane do ulubionych.
+
+Anulowanie subskrypcji w YouTube nie usuwa kanału z BlindRSS. Wyloguj się usuwa dane
+logowania, a dodane kanały zostawia. Aby cofnąć dostęp po stronie Google, usuń „YouTube
+TV” w sekcji „Twoje połączenia z aplikacjami i usługami innych firm” na
+myaccount.google.com.
 
 ## Trwałe wyszukiwania {#persistent-search}
 
-Trwałe wyszukiwanie to termin wyszukiwania, który pozostaje w drzewie jako własny
-element, dzięki czemu pasujące artykuły są zawsze dostępne po jednym naciśnięciu strzałki.
+Trwałe wyszukiwanie to zapisana fraza, którą BlindRSS podpowiada w polu wyszukiwania i w
+menu tego pola.
 
-Narzędzia, Konfiguruj trwałe wyszukiwanie zarządza listą: Dodaj tworzy wyszukiwanie
-z terminu, a Usuń je usuwa. Każde zapisane wyszukiwanie pojawia się w drzewie i
-jest oceniane ponownie, gdy je wybierzesz, więc zawsze odzwierciedla bieżące artykuły.
+Plik, Konfiguruj trwałe wyszukiwanie zarządza listą: Dodaj tworzy wyszukiwanie z
+wpisanej frazy, a Usuń je kasuje.
 
-Użyj go dla tematu śledzonego we wszystkich kanałach — nazwiska osoby, produktu
-albo miejsca. Dla czegokolwiek bardziej złożonego niż fraza użyj Inteligentnych folderów.
+Trwałe wyszukiwanie przydaje się, gdy śledzisz jakiś temat we wszystkich kanałach:
+nazwisko, produkt albo miejsce. Gdy sama fraza nie wystarcza, użyj wirtualnych folderów.
 
-## Inteligentne foldery {#smart-folders}
+## Wirtualne foldery {#smart-folders}
 
-Inteligentny folder to folder w drzewie, którego zawartość określa reguła, a nie
-kanał, z którego pochodzi artykuł.
+Wirtualny folder to folder w drzewie, którego zawartość określa reguła, a nie kanał, z
+którego pochodzi artykuł.
 
-Nowy inteligentny folder w menu kontekstowym drzewa otwiera edytor reguł. Reguła
-to zestaw warunków połączonych przez „dopasuj wszystkie” (i) lub „dopasuj dowolny”
-(lub), a grupy warunków mogą być zagnieżdżane, więc można wyrazić „(A i B) lub C”.
+Nowy wirtualny folder w menu kontekstowym pozycji Wirtualne foldery otwiera edytor
+reguł. Reguła to zestaw warunków połączonych opcją „Wszystkie warunki (ORAZ)” albo
+„Dowolny warunek (LUB)”.
 
 Warunki sprawdzają te pola:
 
 - Pola tak/nie: przeczytany, ulubiony, otwarty, zaktualizowany.
-- Pola tekstowe: tytuł, treść, opis, autor, kanał, url i tag — kategorie lub
+- Pola tekstowe: tytuł, treść, opis, autor, kanał, adres URL i tag, czyli kategorie lub
   tagi publikowane przez samą witrynę.
 
-Warunki tekstowe używają operatorów zawiera, nie zawiera, równa się albo zaczyna się od.
+W warunkach tekstowych wybierasz operator: zawiera, nie zawiera, jest równe albo zaczyna
+się od.
 
-Inteligentne foldery nigdy niczego nie przenoszą ani nie kopiują; są widokiem
-artykułów, które już masz. Aby zmieniać artykuły w chwili ich nadejścia, użyj Reguł filtrowania.
+Wirtualne foldery tylko pokazują artykuły, które już masz. Aby zmieniać artykuły, gdy
+tylko nadejdą, użyj reguł filtrowania.
 
 ## Reguły filtrowania {#filter-rules}
 
-Narzędzia, Reguły filtrowania to mechanizm sortowania artykułów BlindRSS. Reguły
-działają na przychodzących artykułach tak, jak filtry poczty działają na przychodzącej poczcie.
+Narzędzia, Reguły filtrowania służą do porządkowania artykułów. Reguły działają na
+przychodzące artykuły tak jak filtry poczty na przychodzące wiadomości.
 
-Każda reguła łączy warunek — ten sam edytor reguł, którego używają Inteligentne
-foldery — z zestawem działań:
+Każda reguła to warunek, który ustawiasz w tym samym edytorze reguł co w wirtualnych
+folderach, i zestaw akcji:
 
 - Przenieś artykuł do kategorii.
-- Oznacz go także kategorią, pozostawiając go w dotychczasowym miejscu.
+- Oznacz go etykietą z kategorią i zostaw w dotychczasowym miejscu.
 - Oznacz go jako przeczytany.
 - Oznacz go jako ulubiony.
-- Usuń go zgodnie ze skonfigurowanym zachowaniem usuwania.
+- Usuń go w sposób wybrany w ustawieniach.
 - Pomiń powiadomienie o nowym artykule.
 
-Reguły działają w kolejności listy, a każda włączona pasująca reguła wnosi swoje
-działania. Reguła oznaczona jako zatrzymująca kończy potok dla artykułu po dopasowaniu,
-więc późniejsze reguły go nie widzą. Przesuwaj reguły w górę i w dół, aby określić,
-która ma pierwszeństwo.
+Reguły działają w kolejności z listy. Każda włączona reguła, która pasuje do artykułu,
+wykonuje swoje akcje. Jeśli reguła ma włączoną opcję „Zatrzymaj przetwarzanie kolejnych
+reguł, gdy ta reguła pasuje”, dalsze reguły już nie działają na ten artykuł. Przesuwaj
+reguły w górę i w dół, aby określić, która ma pierwszeństwo.
 
-Reguła bez działań nic nie robi i jest odrzucana, więc niedokończona reguła nie
-może po cichu pochłaniać artykułów.
+Reguła musi mieć co najmniej jedną akcję.
 
 ## Filtr artykułów {#article-filter}
 
-Widok, Filtr artykułów ogranicza każdy widok według stanu przeczytania i tego,
-czy artykuł ma załączone multimedia. Obie grupy łączą się.
+Widok, Filtr artykułów zawęża każdy widok według tego, czy artykuł jest przeczytany i
+czy ma załączone multimedia. Filtry z obu grup działają jednocześnie.
 
 - Ctrl+1: wszystkie artykuły.
 - Ctrl+2: tylko nieprzeczytane.
 - Ctrl+3: tylko przeczytane.
-- Ctrl+4: multimedia i inne artykuły.
+- Ctrl+4: multimedia i bez multimediów.
 - Ctrl+5: tylko z multimediami.
 - Ctrl+6: tylko bez multimediów.
 
-Filtr stosuje się do każdego elementu wybranego w drzewie, w tym Inteligentnych
-folderów i zapisanych wyszukiwań, oraz jest pamiętany między uruchomieniami.
-„Tylko z multimediami” to najszybszy sposób na zamianę mieszanego kanału w listę podcastów.
+Filtr działa na każdy element wybrany w drzewie. W wirtualnych folderach i Usuniętych
+artykułach działa tylko filtr multimediów. „Tylko z multimediami” to najszybszy sposób
+na zamianę mieszanego kanału w listę podcastów.
 
 ## Sortowanie artykułów {#sorting}
 
 Widok, Sortuj według porządkuje listę artykułów według daty, nazwy, autora, opisu,
 kanału lub stanu. Rosnąco przełącza kierunek; domyślnie najnowsze są pierwsze.
 
-Sortowanie dotyczy każdego widoku i jest pamiętane między uruchomieniami. Sortowanie
-według kanału jest przydatne w widoku Wszystkie kanały i w Inteligentnych folderach,
-gdzie artykuły pochodzą z wielu źródeł naraz.
+Sortowanie działa w każdym widoku, a BlindRSS pamięta je po ponownym uruchomieniu.
+Sortowanie według kanału jest przydatne w widoku Wszystkie artykuły i w wirtualnych
+folderach, gdzie artykuły pochodzą z wielu źródeł.
 
 ## Kolumny listy artykułów {#list-headers}
 
-Kolumny na liście artykułów, ich kolejność i szerokości możesz wybrać samodzielnie.
-Ustawienia, Nagłówki listy ustawia układ globalny; karta Nagłówki listy własnego
-kanału zastępuje go dla tego kanału, a „Użyj globalnego układu kolumn” wyłącza
-to zastąpienie.
+Kolumny na liście artykułów i ich kolejność możesz wybrać samodzielnie. Tytuł jest
+zawsze pierwszy. Ustawienia, Nagłówki list ustawia układ globalny; karta Nagłówki list
+we właściwościach kanału pozwala wybrać inny układ dla tego kanału, a „Użyj globalnego
+układu kolumn” przywraca układ globalny.
 
-Mniej kolumn oznacza mniej informacji odczytywanych przez czytnik ekranu w każdym
-wierszu, więc warto usunąć wszystkie, których nigdy nie używasz.
+Im mniej kolumn, tym mniej czytnik ekranu odczytuje w każdym wierszu, więc warto usunąć
+te, których nie używasz.
 
 ## Otwieranie artykułów {#opening-articles}
 
-Enter na artykule z listy otwiera go. W zależności od artykułu i ustawień oznacza
-to panel czytania, osobne okno albo bogaty widok HTML.
+Enter na liście odtwarza wybrany artykuł, jeśli zawiera dźwięk lub film. Każdy inny
+otwiera w przeglądarce internetowej. Aby przeczytać artykuł w BlindRSS, przejdź
+klawiszem Tab do panelu czytania.
 
 - Otwórz artykuł w menu kontekstowym robi to samo.
-- Otwórz w przeglądarce przekazuje adres artykułu systemowej przeglądarce internetowej.
-- Otwórz dostępną przeglądarkę odczytuje stronę w BlindRSS. Zobacz Dostępna przeglądarka.
+- Otwórz w domyślnej przeglądarce otwiera adres artykułu w systemowej przeglądarce
+  internetowej.
 
-Otwarcie artykułu oznacza go jako przeczytany, chyba że zmieniono to zachowanie.
+Otwarcie artykułu albo przejście do panelu czytania oznacza go jako przeczytany.
 
 ## Przeczytane i nieprzeczytane artykuły {#read-status}
 
-- Backspace albo Przełącz przeczytany/nieprzeczytany zmienia stan wybranego artykułu.
-- Ctrl+Shift+R oznacza jako przeczytane wszystko w bieżącym widoku.
+- Backspace albo Przełącz przeczytane/nieprzeczytane zmienia stan wybranego artykułu.
+- Ctrl+Shift+R oznacza jako przeczytane wszystkie elementy we wszystkich kanałach, po
+  potwierdzeniu.
 - Oznacz wszystkie elementy jako przeczytane w menu kontekstowym kanału lub kategorii
   robi to samo dla tej gałęzi.
 - Oznacz jako przeczytane i Oznacz jako nieprzeczytane w menu kontekstowym listy
   artykułów działają na całym zaznaczeniu i mówią, ilu artykułów dotyczą.
 
-Liczby nieprzeczytanych pojawiają się przy każdym kanale w drzewie. Filtr artykułów
-może całkowicie ukryć przeczytane artykuły.
+Filtr artykułów może ukryć przeczytane artykuły.
 
 ## Ulubione {#favorites}
 
 Ctrl+D dodaje wybrany artykuł do Ulubionych albo usuwa go z nich, jeśli już tam jest.
-Widok Ulubione w drzewie zawiera wszystko, co oznaczyłeś.
+Widok Ulubione w drzewie zawiera wszystkie oznaczone artykuły.
 
-Ulubione pozostają mimo zasad przechowywania: oznaczony gwiazdką artykuł nie jest
-usuwany podczas czyszczenia starszych artykułów. Ulubiony może być również warunkiem
-w Inteligentnych folderach i Regułach filtrowania.
+Zasady przechowywania nie dotyczą ulubionych: gdy BlindRSS usuwa starsze artykuły,
+ulubione zostawia. To, czy artykuł jest ulubiony, może też być warunkiem w wirtualnych
+folderach i regułach filtrowania.
 
 ## Usunięte artykuły {#deleted-articles}
 
-To, co robi Delete, konfiguruje się w Ustawienia, Ogólne, w opcji „Gdy usuwam artykuł”:
+Działanie klawisza Delete ustawiasz w Ustawienia, Ogólne, w opcji „Gdy usuwam artykuł”:
 
-- Przeniesienie go do Usuniętych artykułów, skąd można go przywrócić.
-- Usunięcie go na stałe.
-- Przeniesienie go do wskazanej kategorii.
+- „Przenieś do Usuniętych artykułów (można przywrócić)”.
+- „Usuń go na stałe”.
+- „Przenieś go do kategorii”, którą wskażesz.
 
-Przy pierwszym ustawieniu widok Usunięte artykuły w drzewie zawiera usunięte elementy,
-Przywróć umieszcza artykuł z powrotem, a usunięcie go z tego widoku usuwa go na dobre.
+Przy pierwszym ustawieniu usunięte artykuły trafiają do widoku Usunięte artykuły w
+drzewie. Przywróć artykuł umieszcza go z powrotem na liście, a usunięcie z tego widoku
+kasuje go na dobre.
 
-„Potwierdź przed usunięciem artykułów” steruje monitem o potwierdzenie.
-Shift+Delete zawsze go pomija.
+„Potwierdzaj przed usunięciem artykułów” decyduje, czy BlindRSS pyta o potwierdzenie.
+Shift+Delete zawsze usuwa bez pytania.
 
-## Odzyskiwanie pełnego tekstu artykułu {#full-text}
+## Odzyskiwanie pełnego tekstu artykułów {#full-text}
 
 Wiele kanałów publikuje tylko nagłówek i jedno lub dwa zdania. BlindRSS może pobrać
 stronę artykułu i wyodrębnić właściwy tekst, dzięki czemu panel czytania pokazuje
 cały artykuł zamiast zajawki.
 
-Dzieje się to automatycznie w tle podczas przechodzenia po liście, a wynik jest
-zapisywany w pamięci podręcznej. „Buforuj pełny tekst w tle” w Ustawienia,
-Kanały i artykuły pobiera wcześniej artykuły wokół twojej pozycji, aby przejście
-w dół listy nie czekało na sieć.
+BlindRSS robi to zwykle wtedy, gdy przejdziesz do panelu czytania.
 
-Jeśli witryny w ogóle nie da się odczytać, zwykle stoi za sprawdzeniem przeglądarki.
-Zobacz Importowanie ciasteczek witryny.
+Jeśli witryny w ogóle nie da się odczytać, zwykle chroni ją weryfikacja przeglądarki.
+Zobacz Importowanie plików cookie witryn.
 
-## Bogaty widok pełnego tekstu {#rich-view}
+## Wzbogacony widok pełnego tekstu {#rich-view}
 
-Ctrl+Shift+H przełącza panel czytania na bogaty widok HTML, który renderuje artykuł
-tak jak przeglądarka, z nagłówkami, listami, tabelami i łączami jako rzeczywistymi
-elementami, po których czytnik ekranu może nawigować własnymi poleceniami strukturalnymi.
+Ctrl+Shift+H przełącza panel czytania na wzbogacony widok HTML, który pokazuje artykuł
+tak jak przeglądarka. Nagłówki, listy, tabele i linki są w nim prawdziwymi elementami
+strony, więc możesz się po nich poruszać poleceniami nawigacji czytnika ekranu.
 
-Widok zwykłego tekstu jest domyślny, ponieważ działa szybciej i nigdy nie zaskakuje.
-Bogaty widok jest wart użycia dla artykułów, których struktura niesie znaczenie.
+Domyślny jest widok zwykłego tekstu, bo działa szybciej. Wzbogacony widok przydaje się
+przy artykułach, w których struktura ma znaczenie.
 
-Kanał można ustawić tak, aby zawsze otwierał się w bogatym widoku z jego Właściwości
-kanału, a łącza w bogatym widoku otwierają się w przeglądarce systemowej, a nie wewnątrz widoku.
+Linki w tym widoku otwierają się w przeglądarce systemowej.
 
 ## Dostępna przeglądarka {#accessible-browser}
 
-Widok, Otwórz dostępną przeglądarkę otwiera stronę w BlindRSS w oknie zbudowanym
-do czytania przez czytnik ekranu, zamiast przekazywać ją systemowej przeglądarce.
+Widok, Otwórz dostępną przeglądarkę otwiera uproszczone okno BlindRSS z listą widoków,
+listą artykułów i tekstem artykułu. Powstało z myślą o czytniku VoiceOver.
 
-Jest to właściwe narzędzie dla strony, którą trzeba przeczytać, a nie obsłużyć, oraz
-dla witryn, których własny interfejs jest trudny w nawigacji. Współdzieli ustawienia
-ciasteczek i identyfikacji przeglądarki BlindRSS, więc strony za sprawdzeniem
-przeglądarki także otwierają się tutaj po zaimportowaniu dla nich ciasteczek.
+## Filmy z YouTube {#youtube}
 
-## Filmy YouTube {#youtube}
-
-Adres kanału lub playlisty YouTube można subskrybować tak jak każdy kanał. Filmy
-trafiają wtedy jako artykuły, z opisem, transkrypcją i listą rozdziałów w tekście,
+Adres kanału lub playlisty YouTube dodajesz tak jak adres każdego innego kanału. Filmy
+pojawiają się wtedy jako artykuły, z opisem, transkrypcją i listą rozdziałów w tekście,
 więc film można czytać zamiast oglądać.
 
-Odtwarzanie odbywa się przez yt-dlp. Ustawienia, YouTube nim sterują:
+BlindRSS odtwarza filmy za pomocą yt-dlp. Opcje odtwarzania znajdziesz w Ustawienia,
+YouTube:
 
-- Plik ciasteczek, który umożliwia BlindRSS oglądanie dostępnych dla ciebie filmów
-  z ograniczeniem wieku i tylko dla członków. Można go zaimportować bezpośrednio
-  z przeglądarki albo automatycznie pobierać z eksportów cookies.txt w folderze Pobrane.
-- „Odtwarzaj YouTube po uprzednim pobraniu”, co uruchamia się wolniej, ale działa
-  znacznie pewniej.
-- Folder pamięci podręcznej odtwarzania i jego maksymalny rozmiar wraz z przyciskiem
-  pozwalającym go wyczyścić.
+- Plik cookie, który daje BlindRSS dostęp do filmów z ograniczeniem wiekowym i tylko dla
+  wspierających kanał, które możesz oglądać na swoim koncie. Można go zaimportować
+  wprost z przeglądarki albo automatycznie z plików cookies.txt w folderze Pobrane.
+- „Odtwarzaj YouTube po wcześniejszym pobraniu”: wolniejszy start, ale znacznie
+  pewniejsze działanie.
+- Folder pamięci podręcznej odtwarzania, jego maksymalny rozmiar i przycisk, który go
+  czyści.
 
-Import YouTube Takeout subskrybuje wszystkie kanały, które już obserwujesz, w jednym kroku.
+Importuj YouTube Takeout za jednym razem subskrybuje wszystkie kanały, które już
+obserwujesz.
 
-## Wątki forów i dyskusji {#forums}
+## Fora i wątki dyskusyjne {#forums}
 
-Reddit, Lemmy, Groups.io i Google Groups są odczytywane jako całe wątki, a nie po
-jednym wpisie: otwarcie dyskusji daje pierwotny wpis i odpowiedzi w jednym ciągłym
-fragmencie tekstu, co jest znacznie szybsze do czytania niż śledzenie wątku w przeglądarce.
+Dyskusje z serwisów Reddit, Lemmy, Groups.io i Google Groups BlindRSS pokazuje jako całe
+wątki, a nie po jednym wpisie. Po otwarciu dyskusji masz pierwszy wpis i odpowiedzi w
+jednym ciągłym tekście, który czyta się znacznie szybciej niż wątek w przeglądarce.
 
-Subskrybowanie działa tak samo jak w przypadku każdego kanału — wklej adres subreddita,
-społeczności lub grupy. Repozytoria GitHub są obsługiwane tak samo, podobnie jak konta
-i społeczności Mastodon, Bluesky oraz PieFed.
+Subskrypcję dodajesz tak samo jak przy każdym innym kanale: wklej adres subreddita,
+społeczności lub grupy. Tak samo dodasz repozytoria GitHub oraz konta i społeczności
+Mastodon, Bluesky i PieFed.
 
-## Wytnij, kopiuj i wklej {#clipboard}
+## Wycinanie, kopiowanie i wklejanie {#clipboard}
 
-Menu Edycja zawiera standardowe polecenia schowka — Wytnij (Ctrl+X), Kopiuj
-(Ctrl+C), Wklej (Ctrl+V) i Zaznacz wszystko (Ctrl+A) — działające w każdym polu
-tekstowym i w panelu czytania.
+Menu Edycja zawiera standardowe polecenia schowka: Wytnij (Ctrl+X), Kopiuj (Ctrl+C),
+Wklej (Ctrl+V) i Zaznacz wszystko (Ctrl+A). Działają one w każdym polu tekstowym, a w
+panelu czytania tylko Kopiuj i Zaznacz wszystko.
 
-BlindRSS dodaje polecenia kopiujące znane mu elementy:
+BlindRSS ma też własne polecenia kopiowania:
 
-- Kopiuj łącze — adres artykułu.
-- Kopiuj łącze multimediów — adres jego dźwięku lub filmu.
-- Kopiuj tekst — tekst artykułu odczytywany w panelu czytania.
-- Kopiuj URL kanału — adres wybranego kanału.
-- Kopiuj łącze obrazu — przy artykule z obrazem.
+- Kopiuj link: adres artykułu.
+- Kopiuj link multimediów: adres dźwięku lub filmu z artykułu.
+- Kopiuj tekst: tekst artykułu z panelu czytania.
+- Kopiuj adres URL kanału: adres wybranego kanału.
+- Kopiuj link obrazu: przy artykule z obrazem.
 
 ## Wbudowany odtwarzacz {#player}
 
-BlindRSS sam odtwarza załączniki podcastów i filmów przez VLC, dlatego odtwarzanie
-nigdy nie opuszcza aplikacji. Ctrl+Shift+P pokazuje lub ukrywa okno odtwarzacza,
-a odtwarzanie trwa w obu przypadkach.
+BlindRSS sam, przez VLC, odtwarza podcasty i filmy dołączone do artykułów, więc nie
+musisz wychodzić z programu. Ctrl+Shift+P pokazuje lub ukrywa okno odtwarzacza i nie
+przerywa odtwarzania.
 
-Odtwarzanie jest usprawniane przez lokalny serwer proxy z pamięcią podręczną zakresów,
-dlatego przewijanie długiego odcinka jest szybkie nawet przy wolnym połączeniu.
-Strumienie wymagające rozwiązania — YouTube, Rumble, Odysee — najpierw przechodzą przez yt-dlp.
+Odtworzysz też filmy z serwisów takich jak YouTube, Rumble i Odysee.
 
-„Pokaż okno odtwarzacza podczas rozpoczynania odtwarzania” w Ustawienia,
-Odtwarzacz multimediów określa, czy okno pojawia się samo po rozpoczęciu odtwarzania.
+„Pokazuj okno odtwarzacza po rozpoczęciu odtwarzania” w Ustawienia, Odtwarzacz
+multimediów określa, czy okno odtwarzacza otwiera się samo.
 
 ## Sterowanie odtwarzaczem {#player-controls}
 
-Okno odtwarzacza zawiera w kolejności tabulacji: stan odtwarzania, suwak pozycji,
-czas, który upłynął, i całkowity, przyciski przewijania wstecz i do przodu, pole
-prędkości, przycisk rozdziałów oraz suwak głośności. Każdy z nich jest dostępny
-i obsługiwalny z klawiatury oraz ogłasza bieżącą wartość.
+Klawisz Tab przechodzi w oknie odtwarzacza kolejno przez: suwak pozycji, czas, przyciski
+przewijania do tyłu, odtwarzania, zatrzymania i przewijania do przodu, przyciski
+przewijania o 60 sekund, Przejdź do czasu, pole prędkości, przyciski Przesyłaj i
+Rozdziały, suwak głośności i pole rozdziałów.
 
 - Ctrl+P odtwarza i wstrzymuje.
 - Ctrl+S zatrzymuje.
-- Ctrl+Left i Ctrl+Right przewijają wstecz i do przodu oraz powtarzają działanie
-  podczas przytrzymania. W systemie macOS Option+Left i Option+Right robią to samo,
-  ponieważ Ctrl+Left i Ctrl+Right należą tam do Mission Control.
-- Ctrl+Up i Ctrl+Down zmieniają głośność.
+- Ctrl+Strzałka w lewo i Ctrl+Strzałka w prawo przewijają do tyłu i do przodu, a
+  przytrzymane powtarzają przewijanie. W systemie macOS służą do tego Option+Strzałka w
+  lewo i Option+Strzałka w prawo.
+- Ctrl+Strzałka w górę i Ctrl+Strzałka w dół zmieniają głośność.
 
-Klawisze przewijania i głośności działają z dowolnego miejsca BlindRSS podczas
-odtwarzania, również wewnątrz okna dialogowego, więc nie trzeba szukać okna
-odtwarzacza, aby wstrzymać odtwarzanie.
+Klawisze przewijania i głośności działają podczas odtwarzania w całym BlindRSS, także w
+oknach dialogowych.
 
-## Skróty klawiaturowe odtwarzacza {#player-shortcuts}
+## Skróty klawiszowe odtwarzacza {#player-shortcuts}
 
 - Ctrl+Shift+P: pokaż lub ukryj okno odtwarzacza.
 - Ctrl+P: odtwórz albo wstrzymaj.
 - Ctrl+S: zatrzymaj.
-- Ctrl+Left i Ctrl+Right: przewiń wstecz i do przodu (Option+Left i
-  Option+Right w systemie macOS).
-- Ctrl+Up i Ctrl+Down: zwiększ i zmniejsz głośność.
+- Ctrl+Strzałka w lewo i Ctrl+Strzałka w prawo: przewiń do tyłu i do przodu
+  (Option+Strzałka w lewo i Option+Strzałka w prawo w systemie macOS).
+- Ctrl+Strzałka w górę i Ctrl+Strzałka w dół: zwiększ i zmniejsz głośność.
 - Ctrl+Shift+U, Ctrl+Shift+D, Ctrl+Shift+N: szybciej, wolniej, powrót do normalnej
   prędkości.
-- Ctrl+Shift+E: korektor.
+- Ctrl+Shift+E: korektor graficzny.
+- Ctrl+Shift+Strzałka w lewo i Ctrl+Shift+Strzałka w prawo: poprzedni i następny
+  rozdział.
 - Ctrl+Shift+C: kolejka odtwarzania.
 - Ctrl+Shift+T i Ctrl+Shift+V: następny i poprzedni element w kolejce.
 
-Wszystkie te skróty można zmienić w Narzędzia, Skróty klawiaturowe. Polecenia
-prędkości celowo domyślnie używają liter, a nie Ctrl+Shift+digit ani
-Ctrl+Shift+period, ponieważ Windows i niektóre dodatki NVDA przechwytują je,
-zanim zobaczy je jakakolwiek aplikacja.
+Te skróty, oprócz Ctrl i Ctrl+Shift ze strzałkami, można zmienić w Narzędzia, Skróty
+klawiszowe. Nie wybieraj Ctrl+Shift+cyfra ani Ctrl+Shift+kropka, bo przechwytują je
+Windows i niektóre dodatki NVDA.
 
 ## Prędkość odtwarzania {#playback-speed}
 
 Odtwarzacz, Prędkość odtwarzania zmienia tempo odtwarzania multimediów od połowy
-do trzykrotnej prędkości, z zachowaniem wysokości dźwięku.
+normalnej prędkości do trzykrotnej. Wysokość dźwięku pozostaje ta sama.
 
 - Ctrl+Shift+U przyspiesza, Ctrl+Shift+D zwalnia, Ctrl+Shift+N przywraca 1x.
 - Podmenu ma stałe kroki: 0.5x, 0.75x, 1x, 1.25x, 1.5x, 1.75x, 2x, 2.5x
   i 3x.
-- Okno odtwarzacza ma pole prędkości, które możesz ustawić bezpośrednio.
+- W oknie odtwarzacza jest pole prędkości, w którym ustawisz ją bezpośrednio.
 
-„Domyślna prędkość odtwarzania” w Ustawienia, Odtwarzacz multimediów ustawia
-prędkość, od której rozpoczyna się każde odtwarzanie.
+BlindRSS pamięta ostatnio wybraną prędkość. Możesz ją też ustawić w Ustawienia,
+Odtwarzacz multimediów, w opcji „Domyślna prędkość odtwarzania”.
 
-## Korektor {#equalizer}
+## Korektor graficzny {#equalizer}
 
-Ctrl+Shift+E albo Odtwarzacz, Korektor otwiera dziesięciopasmowy korektor z przedwzmacniaczem.
+Ctrl+Shift+E albo Odtwarzacz, Korektor graficzny otwiera dziesięciopasmowy korektor z
+przedwzmacniaczem.
 
 - „Włącz korektor” włącza i wyłącza całość.
-- Każde pasmo jest suwakiem ogłaszającym wzmocnienie podczas zmiany.
-- Zapisz jako ustawienie wstępne zapisuje bieżące pasma pod nazwą; Usuń ustawienie
-  wstępne usuwa jedno z nich.
-- Resetuj (Płasko) przywraca wszystkim pasmom wartość zero.
+- Każde pasmo to suwak, który przy zmianie podaje wzmocnienie.
+- Zapisz jako ustawienie wstępne zapisuje bieżące ustawienie pasm pod podaną nazwą; Usuń
+  ustawienie wstępne kasuje wybrane ustawienie.
+- Przywróć (płaskie) ustawia wszystkie pasma na zero.
 
-Korektor stosuje się do wszystkiego, co odtwarza BlindRSS, a jego ustawienie jest pamiętane.
+Korektor działa na wszystko, co odtwarza BlindRSS, a program pamięta jego ustawienie.
 
 ## Rozdziały {#chapters}
 
 Podcasty i filmy YouTube często zawierają rozdziały. Gdy odtwarzany element je ma,
-Odtwarzacz, Rozdziały wyświetla je, a przejście do jednego z nich przewija do niego.
+Odtwarzacz, Rozdziały pokazuje ich listę. Wybierz rozdział, aby do niego przejść.
 
-- Podmenu rozdziałów wypełnia się, gdy rozdziały elementu są znane, i mówi
-  „Brak dostępnych rozdziałów”, kiedy ich nie ma.
+- Jeśli element nie ma rozdziałów, w podmenu jest napis „Brak dostępnych rozdziałów”.
 - Okno odtwarzacza ma przycisk rozdziałów i pole rozdziałów.
-- Łącza rozdziału w menu kontekstowym listy artykułów wyświetla łącza zawarte
-  w opisie rozdziału.
+- Linki rozdziałów w menu kontekstowym listy artykułów otwierają strony przypisane do
+  rozdziałów.
 
-Rozdziały są ładowane w tle podczas przechodzenia po liście, więc zwykle są gotowe
-zanim naciśniesz odtwarzanie.
+Rozdziały wczytują się w tle, więc zwykle są gotowe, zanim włączysz odtwarzanie.
 
 ## Kolejka odtwarzania {#play-queue}
 
@@ -755,266 +768,287 @@ Kolejka odtwarzania to lista tego, co będzie odtwarzane następnie.
 
 - Ctrl+Shift+C otwiera okno kolejki.
 - Ctrl+Shift+T i Ctrl+Shift+V odtwarzają następny i poprzedni element.
-- Dodaj do kolejki odtwarzania i Usuń z kolejki odtwarzania w menu kontekstowym
-  listy artykułów ją zmieniają.
+- Kolejkę zmieniasz poleceniami z menu kontekstowego listy artykułów: Dodaj do kolejki
+  odtwarzania i Usuń z kolejki odtwarzania.
 
 W oknie kolejki Odtwórz uruchamia wybrany element, Przenieś w górę i Przenieś w dół
-zmieniają kolejność kolejki, Usuń usuwa jeden element, a Wyczyść wszystko ją opróżnia.
-Kolejka pozostaje po ponownym uruchomieniu.
+zmieniają jego miejsce, Usuń usuwa jeden element, a Wyczyść wszystko opróżnia kolejkę.
+BlindRSS pamięta kolejkę po ponownym uruchomieniu.
 
 ## Przesyłanie na inne urządzenia {#casting}
 
-BlindRSS może wysyłać odtwarzane treści do urządzenia w twojej sieci: Chromecasta, głośników AirPlay, rendererów DLNA/UPnP, głośników Sonos, odtwarzaczy Roku i Kodi. Odcinek jest kontynuowany na urządzeniu od miejsca, w którym był odtwarzany, a pauza, przewijanie i pozycja działają tam tak samo jak lokalnie (Roku nie obsługuje przewijania).
+BlindRSS może wysyłać odtwarzane treści do urządzenia w twojej sieci: Chromecasta,
+głośników AirPlay, urządzeń DLNA/UPnP, głośników Sonos, odtwarzaczy Roku i Kodi.
+Urządzenie odtwarza odcinek dalej od tego samego miejsca. Podczas przesyłania przewijasz
+tylko w oknie odtwarzacza, przyciskami lub suwakiem. Roku zaczyna od początku i nie
+obsługuje przewijania.
 
-Wybierz urządzenie w oknie przesyłania; BlindRSS przesyła strumień przez własny
-lokalny serwer proxy, więc urządzenie, które nie może samodzielnie pobrać pierwotnego
-adresu, nadal odtworzy element. Sterowanie odtwarzaniem nadal działa z BlindRSS
-podczas przesyłania.
+Przycisk Przesyłaj w oknie odtwarzacza otwiera listę urządzeń. Wybierz jedno z nich.
 
 ## Pomijanie ciszy {#silence-skipping}
 
-„Pomijanie ciszy (eksperymentalne)” w Ustawienia, Odtwarzacz multimediów wykrywa
-ciche fragmenty podczas odtwarzania i pomija je, co zauważalnie skraca podcasty
-mówione z długimi przerwami.
+„Pomijaj ciszę (eksperymentalne)” w Ustawienia, Odtwarzacz multimediów wykrywa ciche
+fragmenty podczas odtwarzania i pomija je, co zauważalnie skraca podcasty mówione z
+długimi przerwami.
 
-Analizuje dźwięk w trakcie odtwarzania, więc zużywa trochę procesora i jest oznaczone
-jako eksperymentalne. Wyłącz je, jeśli odtwarzanie nie jest płynne.
+Ta opcja trochę obciąża procesor. Wyłącz ją, jeśli odtwarzanie nie jest płynne.
 
 ## Pobieranie multimediów {#downloads}
 
-- Pobierz zapisuje dźwięk lub film wybranego artykułu w domyślnym formacie.
-- Pobierz jako pozwala najpierw wybrać format.
+- Pobierz zapisuje dźwięk lub film wybranego artykułu.
+- Pobierz jako pozwala najpierw wybrać format. Działa przy filmach z YouTube i podobnych
+  serwisów.
 
-Pobieranie musi być włączone przez „Włącz pobieranie” w Ustawieniach. Folder
-pobierania, zasady przechowywania i domyślny format pobierania filmów są ustawiane
-na tej samej stronie; domyślny folder to systemowy folder Pobrane.
+Aby pobierać, zaznacz „Włącz pobieranie” w Ustawienia, Odtwarzacz multimediów. Folder
+pobierania, zasady przechowywania i domyślny format pobierania wideo ustawisz na tej
+samej karcie. Domyślny folder to BlindRSS w systemowym folderze Pobrane, a w wersji
+przenośnej podcasts w folderze programu.
 
-Postęp pojawia się w drugim polu paska stanu, a pobrane elementy są potem
-odtwarzane z dysku zamiast przez sieć. Archiwum podcastów może pobrać całą
-historię podcastu w jednej partii.
+Postęp pojawia się w drugim polu paska stanu, a pobrane elementy BlindRSS odtwarza potem
+z dysku. Archiwum podcastów może pobrać za jednym razem wszystkie odcinki podcastu.
 
 ## Ustawienia {#settings}
 
-Narzędzia, Ustawienia (Ctrl+comma) zawierają wszystkie opcje na kartach: Ogólne,
-Kanały i artykuły, YouTube, Odtwarzacz multimediów, Dostawca, Powiadomienia,
-Tłumaczenie, Nagłówki listy, Zaawansowane i Rozwiązywanie CAPTCHA.
+W Narzędzia, Ustawienia (Ctrl+przecinek) są wszystkie opcje, podzielone na karty:
+Ogólne, Kanały i artykuły, YouTube, Odtwarzacz multimediów, Dostawca, Powiadomienia,
+Tłumaczenie, Nagłówki list, Zaawansowane i Rozwiązywanie CAPTCHA.
 
 Ctrl+Tab i Ctrl+Shift+Tab przechodzą między kartami; Tab przechodzi po kontrolkach
-bieżącej karty. OK stosuje wszystko, Anuluj odrzuca wszystko. Pozycje kart pozostają
-stabilne między wydaniami, ponieważ stają się pamięcią mięśniową.
+bieżącej karty. OK zatwierdza wszystkie zmiany, Anuluj je odrzuca.
 
-Naciśnięcie F1 na karcie otwiera sekcję tego podręcznika dotyczącą tej karty.
+F1 na dowolnej opcji otwiera sekcję przewodnika o jej karcie.
 
 ## Ustawienia: Ogólne {#settings-general}
 
-- Język interfejsu oraz to, czy BlindRSS podąża za językiem systemu. Zmiana
-  zaczyna działać po ponownym uruchomieniu. Zobacz Język interfejsu.
-- „Zapamiętaj ostatnio wybrany kanał/folder podczas uruchamiania”.
-- „Potwierdź przed usunięciem artykułów” oraz to, co robi usuwanie — przenosi do
+- Język interfejsu, wybrany z listy albo zgodny z językiem systemu. Zmiana zaczyna
+  działać po ponownym uruchomieniu. Zobacz Język interfejsu.
+- „Zapamiętuj ostatnio wybrany kanał/folder przy starcie”.
+- To, czy wyszukiwanie obejmuje tylko tytuły, czy także tekst artykułów.
+- Tekst alternatywny obrazów w artykułach.
+- „Potwierdzaj przed usunięciem artykułów” oraz to, co robi usuwanie: przenosi do
   Usuniętych artykułów, usuwa na stałe albo przenosi do wskazanej kategorii.
-- „Tryb debugowania (pokaż konsolę przy uruchamianiu)”, który zapisuje także
-  rotujący plik blindrss.log obok twoich danych.
+- „Tryb debugowania (pokaż konsolę przy starcie)”, który zapisuje też dziennik w pliku
+  blindrss.log obok twoich danych.
 - Uruchamianie i zasobnik: zamykanie do zasobnika, minimalizowanie do zasobnika,
-  uruchamianie w zasobniku, zawsze uruchamiaj zmaksymalizowane oraz sprawdzanie
-  aktualizacji przy uruchomieniu.
+  uruchamianie w zasobniku, uruchamianie zawsze w zmaksymalizowanym oknie oraz
+  sprawdzanie aktualizacji przy starcie.
+- Kopia zapasowa: automatyczna kopia danych raz dziennie i folder, w którym kopie są
+  przechowywane. Zobacz Eksportowanie OPML, aby sprawdzić, co zawiera kopia zapasowa.
 
 ## Ustawienia: Kanały i artykuły {#settings-feeds}
 
-- Interwał automatycznego odświeżania — od pięciu minut do czterech godzin.
-- To, czy wyszukiwanie dopasowuje tylko tytuły, czy tytuły i tekst artykułów.
-- Maksymalna liczba równoczesnych odświeżeń, maksymalna liczba połączeń na hosta,
-  limit czasu kanału oraz liczba ponowień nieudanego kanału.
+- Interwał automatycznego odświeżania: od 30 sekund do czterech godzin albo nigdy.
+- Maksymalna liczba równoczesnych odświeżeń, maksymalna liczba połączeń na host, limit
+  czasu kanału oraz liczba ponownych prób po nieudanym odświeżeniu kanału.
 - Maksymalna liczba widoków w pamięci podręcznej oraz „Buforuj pełny tekst w tle”.
-- „Automatycznie odśwież kanały przy uruchamianiu” i obciążenie odświeżania przy
-  uruchamianiu: użyj pamięci podręcznej, w pełni odśwież przy uruchomieniu albo
-  zawsze odświeżaj w pełni.
-- Przechowywanie artykułów, które określa, jak długo są zachowywane. Ulubione
-  nigdy nie są usuwane przez zasady przechowywania.
-- Sposób prezentacji tekstu artykułu: ogłaszaj nagłówki, oznaczaj elementy list
-  punktami i liczbami, oznaczaj cytaty, pokazuj łącza z ich adresem, opisuj
-  tabele oraz dołączaj tekst alternatywny obrazów.
+- „Automatycznie odświeżaj kanały po uruchomieniu” i „Automatyczne odświeżanie kanałów
+  dodanych w programie”: z użyciem pamięci podręcznej, w pełni po uruchomieniu albo
+  zawsze w pełni.
+- Przechowywanie artykułów, czyli to, jak długo program je zachowuje. Zasady
+  przechowywania nie obejmują ulubionych.
+- Sposób prezentacji tekstu artykułu: odczytuj nagłówki, oznaczaj elementy list
+  punktorami i numerami, oznaczaj cytaty, pokazuj linki z adresem i opisuj tabele.
 
 ## Ustawienia: YouTube {#settings-youtube}
 
-- Plik ciasteczek yt-dlp z przyciskiem Przeglądaj, przyciskiem „Importuj z
-  przeglądarki” i opcją automatycznego pobierania eksportów cookies.txt z
-  folderu Pobrane.
-- Odczytywanie ciasteczek bezpośrednio z zainstalowanej przeglądarki.
-- „Odtwarzaj YouTube po uprzednim pobraniu”, które uruchamia się wolniej, lecz
-  jest najpewniejszą opcją.
-- Folder pamięci podręcznej odtwarzania YouTube, jego maksymalny rozmiar w
-  megabajtach oraz przycisk natychmiastowego czyszczenia.
+- Plik cookie dla yt-dlp z przyciskiem Przeglądaj, przyciskiem „Importuj
+  z przeglądarki” i opcją automatycznego importowania plików cookies.txt
+  z folderu Pobrane.
+- Odczytywanie plików cookie bezpośrednio z zainstalowanej przeglądarki.
+- „Odtwarzaj YouTube po wcześniejszym pobraniu”: wolniejszy start, ale
+  najbardziej niezawodna opcja.
+- Folder pamięci podręcznej odtwarzania YouTube, jego maksymalny rozmiar w megabajtach
+  oraz przycisk „Wyczyść pamięć podręczną teraz”.
+- „Pomijaj fragmenty SponsorBlock w filmach YouTube” oraz wybór rodzajów
+  fragmentów do pomijania: sponsorzy, autopromocja, przypomnienia o subskrypcji,
+  animacje na początek, plansze końcowe, zapowiedzi, zapychacze i fragmenty bez
+  muzyki w teledyskach. Domyślnie pomijani są sponsorzy, autopromocja
+  i przypomnienia o subskrypcji.
 
-Ciasteczka umożliwiają odtwarzanie filmów z ograniczeniem wieku i tylko dla członków
-i są tym, o co pyta błąd „zaloguj się, aby potwierdzić, że nie jesteś botem”.
+SponsorBlock to bezpłatna baza prowadzona przez wolontariuszy, która wskazuje takie
+fragmenty w filmach YouTube. Gdy odtwarzanie dojdzie do jednego z nich, BlindRSS go
+przeskakuje i mówi, co pominął i jak długi był to fragment. Sposób odczytywania ustawia
+się w Ustawienia, Powiadomienia. Jeśli wrócisz do pominiętego fragmentu, zostanie
+odtworzony. SponsorBlock nie dostaje informacji, który film oglądasz. Nie każdy film ma
+zgłoszone fragmenty, a pominięcie może nastąpić odrobinę za wcześnie lub za późno.
+
+Pliki cookie pozwalają odtwarzać filmy z ograniczeniem wiekowym i filmy tylko dla
+wspierających kanał. Są też potrzebne, gdy pojawi się błąd „Sign in to confirm you're
+not a bot” (zaloguj się, aby potwierdzić, że nie jesteś botem).
 
 ## Ustawienia: Odtwarzacz multimediów {#settings-media-player}
 
 - Preferowana karta dźwiękowa albo domyślna systemowa.
-- „Pomijanie ciszy (eksperymentalne)”. Zobacz Pomijanie ciszy.
+- „Pomijaj ciszę (eksperymentalne)”. Zobacz Pomijanie ciszy.
 - Domyślna prędkość odtwarzania.
-- „Pokaż okno odtwarzacza podczas rozpoczynania odtwarzania”.
-- Rozmiar pamięci podręcznej sieci w milisekundach, który wymienia opóźnienie
-  startu na odporność przy wolnym połączeniu.
-- Ścieżki do ffmpeg, ffprobe i yt-dlp. Pozostaw pustą, aby automatycznie wykryć;
-  ustawiona ścieżka zastępuje wykrywanie, a wykryte narzędzie jest pokazane obok.
-- Pobieranie: czy jest włączone, folder pobierania, zasady przechowywania i
-  domyślny format pobierania filmów.
+- „Pokazuj okno odtwarzacza po rozpoczęciu odtwarzania”.
+- Bufor sieciowy w milisekundach: większy opóźnia start, ale lepiej znosi wolne
+  połączenie.
+- Ścieżki do ffmpeg, ffprobe i yt-dlp. Jeśli zostawisz pole puste, BlindRSS sam znajdzie
+  narzędzie. Wpisana ścieżka ma pierwszeństwo, a obok pola jest podane, co program
+  wykrył.
+- Pobieranie: czy jest włączone, folder pobierania, zasady przechowywania i domyślny
+  format pobierania wideo.
 - Dźwięki: czy BlindRSS odtwarza dźwięki powiadomień.
 
 ## Ustawienia: Dostawca {#settings-provider}
 
-Wybiera, gdzie znajdują się subskrypcje: lokalnie w BlindRSS albo na koncie
+Tu wybierasz, gdzie znajdują się subskrypcje: lokalnie w BlindRSS albo na koncie
 hostowanym. Zobacz Konta online i dostawcy, aby poznać wymagania każdego z nich.
 
-Strona pokazuje aktywnego dostawcę i jego poświadczenia — adres oraz klucz API
-Miniflux, identyfikator i klucz aplikacji Inoreader z przyciskiem Autoryzuj albo
-adres e-mail i hasło do The Old Reader lub BazQux. Wyczyść autoryzację wylogowuje
-konto Inoreader.
+Karta pokazuje aktywnego dostawcę i dane logowania do niego: adres oraz klucz API
+Miniflux, identyfikator i klucz aplikacji Inoreader z przyciskiem Autoryzuj Inoreader
+albo adres e-mail i hasło do The Old Reader lub BazQux. Przycisk Wyczyść autoryzację
+wylogowuje z konta Inoreader.
 
 Lokalny dostawca korzysta z kanałów dodawanych w aplikacji przez Dodaj kanał i
 Importuj OPML.
 
 ## Ustawienia: Powiadomienia {#settings-notifications}
 
-- „Włącz powiadomienia o nowych artykułach” oraz to, czy w tekście powiadomienia
-  pojawia się nazwa kanału.
-- Maksymalna liczba powiadomień na odświeżenie oraz to, czy po osiągnięciu limitu
-  jest pokazywane powiadomienie podsumowujące.
-- Test powiadomienia wysyła je teraz.
-- Wyklucz kanały wybiera kanały, które nigdy nie powiadamiają.
-- Ogłoszenia: zdarzenia, które BlindRSS przekazuje bezpośrednio czytnikowi ekranu,
-  dla każdego zdarzenia, z przyciskiem Test ogłoszenia wysyłającym test przez mowę i Braille'a.
+- „Włącz powiadomienia o nowych artykułach” oraz to, czy w tekście powiadomienia pojawia
+  się nazwa kanału.
+- Maksymalna liczba powiadomień na odświeżenie oraz to, czy po osiągnięciu limitu jest
+  pokazywane powiadomienie podsumowujące.
+- Przycisk Testowe powiadomienie od razu wysyła próbne powiadomienie.
+- Przycisk Wyklucz kanały pozwala wybrać kanały, z których nie dostaniesz powiadomień.
+- Komunikaty: zdarzenia, które BlindRSS przekazuje bezpośrednio czytnikowi ekranu. Każde
+  ustawia się osobno, a przycisk Komunikat testowy wysyła próbę mową i brajlem.
 
 ## Ustawienia: Tłumaczenie {#settings-translate}
 
-Włącza automatyczne tłumaczenie treści artykułów i wybiera wykonującą je usługę.
+Tu włączysz automatyczne tłumaczenie treści artykułów i wybierzesz usługę, która je
+wykonuje.
 
 - „Włącz automatyczne tłumaczenie treści artykułów”.
 - Dostawca: Grok (xAI), Groq, OpenAI, OpenRouter, Gemini albo Qwen.
-- Język docelowy, wybrany z listy lub wpisany jako kod, taki jak en, es, fr albo pt-BR.
-- Klucz API wybranego dostawcy i opcjonalnie konkretny model. W przypadku
-  OpenRouter „Wczytaj modele OpenRouter” pobiera listę dostępnych modeli.
+- Język docelowy, wybrany z listy lub wpisany jako kod, na przykład en, es, fr albo
+  pt-BR.
+- Klucz API wybranego dostawcy i opcjonalnie konkretny model. Listę modeli dostępnych w
+  OpenRouter pobiera przycisk „Wczytaj modele OpenRouter”.
 
-Grok i Groq to różne usługi o myląco podobnych nazwach: Grok należy do xAI i ma
-klucze z console.x.ai zaczynające się od „xai-”; Groq hostuje LLaMA i Mistral,
-z bezpłatnymi kluczami z console.groq.com zaczynającymi się od „gsk_”.
+Grok i Groq to różne usługi o myląco podobnych nazwach: Grok należy do xAI, a jego
+klucze z console.x.ai zaczynają się od „xai-”; Groq udostępnia modele LLaMA i Mistral, a
+jego bezpłatne klucze z console.groq.com zaczynają się od „gsk_”.
 
-To tłumaczy tekst artykułów. Aby zmienić język własnego interfejsu BlindRSS,
-zobacz Język interfejsu.
+Te ustawienia dotyczą tekstu artykułów. Aby zmienić język interfejsu BlindRSS, zobacz
+Język interfejsu.
 
-## Ustawienia: Nagłówki listy {#settings-list-headers}
+## Ustawienia: Nagłówki list {#settings-list-headers}
 
-Ustawia globalny układ kolumn listy artykułów: które kolumny się pojawiają, w
-jakiej kolejności i jakiej są szerokości. Zobacz Kolumny listy artykułów.
+Tu ustawiasz globalny układ kolumn listy artykułów: które kolumny się pojawiają i w
+jakiej kolejności. Zobacz Kolumny listy artykułów.
 
-Pojedynczy kanał może zastąpić to ustawienie we własnych Właściwościach kanału.
+Inny układ dla pojedynczego kanału ustawisz we Właściwościach kanału.
 
 ## Ustawienia: Zaawansowane {#settings-advanced}
 
-- Miejsce przechowywania danych: zachowaj bazę danych i ustawienia w folderze
-  danych użytkownika albo w folderze aplikacji; obie ścieżki są pokazane. Opcja
-  folderu aplikacji sprawia, że instalacja przenośna jest przenośna.
+- Lokalizacja przechowywania danych: baza danych i ustawienia w folderze danych
+  użytkownika albo w folderze instalacyjnym aplikacji; obie ścieżki są pokazane. Druga
+  opcja przydaje się w instalacji przenośnej.
 - Aktualizacje: „Automatycznie instaluj aktualizacje bez potwierdzenia”.
-- Identyfikacja przeglądarki: przeglądarka, za którą BlindRSS podaje się przy
-  pobieraniu kanałów, albo wpisany własny ciąg User-Agent. Obowiązujący ciąg jest
-  pokazany poniżej. Ma to znaczenie dla witryn blokujących nieznanych klientów.
-- Wyszukiwanie filmów: „Włącz witryny dla dorosłych w wyszukiwaniu filmów”,
-  domyślnie wyłączone.
+- Identyfikacja przeglądarki: przeglądarka, za którą BlindRSS podaje się przy pobieraniu
+  kanałów, albo wpisany własny ciąg User-Agent. Obowiązujący ciąg jest pokazany poniżej.
+  Ma to znaczenie przy witrynach, które blokują nieznane programy.
+- Wyszukiwanie filmów: „Włącz strony dla dorosłych w wyszukiwaniu wideo”, domyślnie
+  wyłączone.
 
 ## Ustawienia: Rozwiązywanie CAPTCHA {#settings-captcha}
 
-Opcjonalna, płatna droga ostatniej szansy dla witryn odpowiadających CAPTCHA,
-której zaimportowane ciasteczka nie potrafią ominąć.
+Opcjonalna, płatna usługa na wypadek, gdy witryna pokazuje CAPTCHA, a zaimportowane
+pliki cookie nie pomagają.
 
-„Włącz usługę rozwiązywania CAPTCHA” ją uruchamia, a pole klucza API zawiera klucz
-konta w usłudze rozwiązywania. Obowiązują opłaty za każde rozwiązanie, dlatego
-jest domyślnie wyłączona i próbowana dopiero po niepowodzeniu wszystkiego innego.
+„Włącz usługę rozwiązywania CAPTCHA” ją uruchamia, a w polu klucza API wpisz klucz
+swojego konta w tej usłudze. Każde rozwiązanie kosztuje, dlatego usługa jest domyślnie
+wyłączona, a BlindRSS sięga po nią dopiero wtedy, gdy wszystko inne zawiedzie.
 
-Najpierw spróbuj Importowania ciasteczek witryny; jest bezpłatne i rozwiązuje większość przypadków.
+Najpierw spróbuj zaimportować pliki cookie (zobacz Importowanie plików cookie witryn);
+to nic nie kosztuje i w większości przypadków wystarcza.
 
 ## Konta online i dostawcy {#providers}
 
 BlindRSS może sam przechowywać subskrypcje albo odczytywać je z konta hostowanego.
-Wybór znajduje się w Ustawienia, Dostawca.
+Wybierasz to w Ustawienia, Dostawca.
 
-- Lokalnie: subskrypcje znajdują się w bazie danych BlindRSS na tym komputerze.
-  Nic nie jest nigdzie synchronizowane.
+- Lokalnie: subskrypcje są tylko na tym komputerze.
 - Miniflux: wymaga adresu serwera Miniflux i klucza API z ustawień konta Miniflux.
 - Inoreader: wymaga identyfikatora i klucza aplikacji ze strony dla deweloperów
-  Inoreader, a potem przycisku Autoryzuj do zalogowania.
+  Inoreader. Potem zaloguj się przyciskiem Autoryzuj Inoreader.
 - The Old Reader: wymaga adresu e-mail konta i hasła.
 - BazQux: wymaga adresu e-mail konta i hasła.
 
-Przy dostawcy hostowanym stan przeczytania, subskrypcje i kategorie należą do
-konta, więc podążają za tobą na każde inne urządzenie zalogowane na to samo konto.
-Niektórzy dostawcy przechowują kategorie na jednej płaskiej liście, a BlindRSS
-informuje o tym zamiast oferować zagnieżdżanie, które by się nie zachowało.
+Przy dostawcy hostowanym stan przeczytania, subskrypcje i kategorie są zapisane na
+koncie, więc masz je na każdym urządzeniu zalogowanym na to samo konto. Niektórzy
+dostawcy przechowują kategorie na jednej płaskiej liście, bez podkategorii. BlindRSS
+informuje wtedy o tym.
 
 ## Powiadomienia {#notifications}
 
-BlindRSS wyświetla powiadomienie systemowe, gdy przychodzą nowe artykuły, zgodnie
-z Ustawienia, Powiadomienia.
+BlindRSS może wyświetlać powiadomienie systemowe, gdy przychodzą nowe artykuły, zgodnie
+z opcjami w Ustawienia, Powiadomienia.
 
-- Powiadomienia można całkowicie wyłączyć.
-- Nazwa kanału może być zawarta w tekście.
-- Limit ogranicza liczbę powiadomień przychodzących na odświeżenie, z opcjonalnym
-  powiadomieniem podsumowującym po osiągnięciu limitu.
-- Poszczególne kanały można wykluczyć w Wyklucz kanały w Ustawieniach albo przez
-  „Powiadomienia dla tego kanału” w menu kontekstowym kanału.
+- Powiadomienia są domyślnie wyłączone. Włącza je opcja „Włącz powiadomienia o nowych
+  artykułach”.
+- W tekście może być nazwa kanału.
+- Limit określa, ile powiadomień może przyjść przy jednym odświeżeniu. Po jego
+  osiągnięciu może się pojawić powiadomienie podsumowujące.
+- Poszczególne kanały można wykluczyć przyciskiem Wyklucz kanały w Ustawieniach albo
+  przez „Powiadomienia dla tego kanału” w menu kontekstowym kanału.
 - Reguła filtrowania może pominąć powiadomienie dla pasujących artykułów.
 
-Osobno Ogłoszenia przekazują wybrane zdarzenia bezpośrednio do czytnika ekranu
-przez własny interfejs NVDA lub JAWS oraz przez Braille'a, co dociera nawet wtedy,
-gdy powiadomienie systemowe nie dotrze.
+Niezależnie od tego Komunikaty przekazują wybrane zdarzenia wprost do czytnika ekranu
+(NVDA lub JAWS), mową i brajlem. Docierają nawet wtedy, gdy powiadomienie systemowe nie
+dotrze.
 
 ## Tłumaczenie artykułów {#translation}
 
-Przy włączonym tłumaczeniu w Ustawienia, Tłumaczenie tekst artykułu jest tłumaczony
-na język docelowy podczas czytania za pomocą skonfigurowanej usługi AI.
+Gdy włączysz tłumaczenie w Ustawienia, Tłumaczenie, wybrana usługa AI tłumaczy tekst
+artykułu na język docelowy podczas czytania.
 
-Tłumaczenie odbywa się na żądanie i jest buforowane, więc ponowne przeczytanie
-artykułu nie płaci za nie drugi raz. Wymaga połączenia z internetem i własnego
-klucza API wybranej usługi.
+BlindRSS pamięta tłumaczenie do zamknięcia programu. Po ponownym uruchomieniu tłumaczy
+artykuł od nowa i płacisz jeszcze raz. Tłumaczenie wymaga połączenia z internetem i
+własnego klucza API wybranej usługi.
 
-Interfejs aplikacji jest tłumaczony osobno przez własne katalogi. Zobacz Język interfejsu.
+Język samego programu ustawia się osobno. Zobacz Język interfejsu.
 
-## Importowanie ciasteczek witryny {#site-cookies}
+## Importowanie plików cookie witryn {#site-cookies}
 
-Niektóre witryny umieszczają przed treścią stronę weryfikacji przeglądarki — zwykle
-wyzwanie Cloudflare „checking your browser”. Takie witryny odpowiadają tylko sesji,
-która przeszła już wyzwanie w prawdziwej przeglądarce, więc BlindRSS nie może sam ich pobrać.
+Niektóre witryny umieszczają przed treścią stronę weryfikacji przeglądarki, zwykle test
+Cloudflare „checking your browser”. BlindRSS próbuje przejść taki test sam, ale nie
+zawsze mu się udaje. Możesz mu wtedy przekazać pliki cookie ze swojej przeglądarki.
 
-Narzędzia, Importuj ciasteczka witryny daje mu tę sesję:
+Służy do tego Narzędzia, Importuj pliki cookie witryny:
 
 1. Otwórz witrynę w przeglądarce internetowej i poczekaj, aż w pełni się załaduje.
-2. Wyeksportuj jej ciasteczka do pliku cookies.txt za pomocą rozszerzenia przeglądarki
-   cookies.txt. Dla przeglądarek opartych na Chrome okno dialogowe zawiera łącze
-   „Pobierz cookies.txt LOKALNIE”.
+2. Wyeksportuj jej pliki cookie do pliku cookies.txt za pomocą rozszerzenia przeglądarki
+   o tej samej nazwie. Dla przeglądarek opartych na Chrome okno dialogowe zawiera link
+   do rozszerzenia „Get cookies.txt LOCALLY”.
 3. Wybierz wyeksportowany plik w oknie dialogowym.
-4. Wklej ciąg User-Agent swojej przeglądarki w pole poniżej. Wyszukanie w sieci
-   „what is my user agent” go pokaże. Cloudflare wymaga dokładnie tego User-Agent,
-   dla którego wydano ciasteczko, dlatego ma to znaczenie.
+4. Wklej ciąg User-Agent swojej przeglądarki w pole poniżej. Aby go poznać, wyszukaj w
+   sieci „what is my user agent”. Cloudflare przyjmuje plik cookie tylko z tym
+   User-Agent, dla którego go wydano.
 
-Przeglądarki z rodziny Firefox mają ścieżkę jednym kliknięciem: „Importuj z
-przeglądarki” odczytuje bezpośrednio ich bazę ciasteczek. Przeglądarki oparte na
-Chromium szyfrują swoje ciasteczka, dlatego potrzebują rozszerzenia.
+W przypadku przeglądarek z rodziny Firefox wystarczy jeden przycisk: „Importuj z
+przeglądarki” odczytuje bezpośrednio ich bazę plików cookie. Przeglądarki oparte na
+Chromium potrzebują rozszerzenia. Zamiast tego możesz włączyć w Ustawienia, YouTube
+odczytywanie plików cookie z zainstalowanych przeglądarek.
 
-## Skróty klawiaturowe {#keyboard-shortcuts}
+## Skróty klawiszowe {#keyboard-shortcuts}
 
-Narzędzia, Skróty klawiaturowe wyświetla każde polecenie BlindRSS pogrupowane
-według kategorii wraz z bieżącym klawiszem i pozwala zmienić dowolne z nich.
+Narzędzia, Skróty klawiszowe wyświetla polecenia BlindRSS pogrupowane według kategorii,
+wraz z ich skrótami, i pozwala te skróty zmieniać. Nie zmienisz tylko tych z kategorii
+„Klawisze stałe”.
 
-- Wybierz polecenie i wybierz Zmień skrót. Okno przechwytywania zapisze wtedy
-  następną naciśniętą kombinację klawiszy.
-- Usuń skrót pozostawia polecenie bez przypisania; nadal działa ono z menu.
-- Przywróć wszystkie domyślne przywraca dostarczone skróty.
+- Zaznacz polecenie i wybierz Zmień skrót. W oknie, które się otworzy, naciśnij nową
+  kombinację klawiszy.
+- Usuń skrót zostawia polecenie bez skrótu; nadal działa ono z menu.
+- Przywróć wszystkie domyślne przywraca pierwotne skróty programu.
 
-Skróty są wysyłane przed akceleratorami menu i działają w całym oknie, także gdy
-fokus ma okno odtwarzacza, a ścieżka klawiaturowa ogłasza się tam, gdzie ścieżka
-menu pozostaje cicha. Zmiany są zapisywane z ustawieniami i przetrwają aktualizacje.
+Te skróty mają pierwszeństwo przed klawiszami przypisanymi w menu i działają w całym
+oknie, także gdy fokus ma okno odtwarzacza. Filtry, odświeżanie i zmiana prędkości są
+odczytywane tylko po użyciu skrótu.
 
-## Domyślne skróty klawiaturowe {#shortcuts-reference}
+## Domyślne skróty klawiszowe {#shortcuts-reference}
 
 Kanały:
 
@@ -1027,146 +1061,140 @@ Kanały:
 Artykuły i widoki:
 
 - Ctrl+D: dodaj do Ulubionych albo usuń z nich.
-- Backspace: przełącz przeczytany i nieprzeczytany. Delete: usuń. Shift+Delete:
-  usuń bez potwierdzenia.
+- Backspace: przełącz przeczytany i nieprzeczytany. Delete: usuń. Shift+Delete: usuń bez
+  potwierdzenia.
 - Ctrl+E: przenieś fokus do pola wyszukiwania.
-- Ctrl+Shift+H: bogaty widok pełnego tekstu.
-- Ctrl+1 do Ctrl+3: wszystkie, nieprzeczytane, przeczytane. Ctrl+4 do Ctrl+6:
-  multimedia i inne, z multimediami, bez multimediów.
+- Ctrl+Shift+H: wzbogacony widok pełnego tekstu.
+- Ctrl+1 do Ctrl+3: wszystkie, nieprzeczytane, przeczytane. Ctrl+4 do Ctrl+6: multimedia
+  i bez multimediów, tylko z multimediami, tylko bez multimediów.
 
 Odtwarzacz:
 
 - Ctrl+P: odtwórz albo wstrzymaj. Ctrl+S: zatrzymaj. Ctrl+Shift+P: pokaż lub ukryj odtwarzacz.
-- Ctrl+Left i Ctrl+Right: przewiń. Ctrl+Up i Ctrl+Down: głośność.
+- Ctrl+Strzałka w lewo i Ctrl+Strzałka w prawo: przewiń. Ctrl+Strzałka w górę i
+  Ctrl+Strzałka w dół: głośność.
 - Ctrl+Shift+U, Ctrl+Shift+D, Ctrl+Shift+N: przyspiesz, zwolnij, normalna prędkość.
-- Ctrl+Shift+E: korektor.
+- Ctrl+Shift+E: korektor graficzny.
+- Ctrl+Shift+Strzałka w lewo i Ctrl+Shift+Strzałka w prawo: poprzedni i następny
+  rozdział.
 - Ctrl+Shift+C: kolejka odtwarzania. Ctrl+Shift+T i Ctrl+Shift+V: następny i poprzedni.
 
 Aplikacja:
 
-- F1: ten podręcznik, otwarty w sekcji dotyczącej używanego elementu.
-- Ctrl+comma: Ustawienia.
-- Ctrl+Shift+A: ogłoś uruchomioną wersję.
+- F1: ten przewodnik, otwarty w sekcji dotyczącej używanego elementu.
+- Ctrl+przecinek: Ustawienia.
+- Ctrl+Shift+A: odczytaj uruchomioną wersję.
 - Ctrl+X, Ctrl+C, Ctrl+V, Ctrl+A: wytnij, kopiuj, wklej, zaznacz wszystko.
 
-Polecenia niewymienione tutaj są dostarczane bez przypisania i można im nadać
-dowolny klawisz w Narzędzia, Skróty klawiaturowe.
+Większość pozostałych poleceń domyślnie nie ma skrótu. Nadasz go w Narzędzia, Skróty
+klawiszowe. Skrót musi zawierać Ctrl, Alt lub Shift albo być klawiszem funkcyjnym.
 
 ## Język interfejsu {#language}
 
-Interfejs BlindRSS jest przetłumaczony na piętnaście języków. Ustawienia, Ogólne
-wybiera jeden z nich albo pozostawia język systemowy. Zmiana zaczyna działać po
-ponownym uruchomieniu.
+Interfejs BlindRSS jest przetłumaczony na szesnaście języków. W Ustawienia, Ogólne
+wybierzesz jeden z nich albo zostawisz język systemu. Zmiana zaczyna działać po ponownym
+uruchomieniu.
 
-Tłumaczenia są dostarczane pomiędzy wydaniami aplikacji, jak również wraz z nimi,
-więc poprawione tłumaczenie dociera bez czekania na nową wersję.
+Tłumaczenia przychodzą z nowymi wersjami aplikacji, ale też pomiędzy nimi, więc na
+poprawione tłumaczenie nie musisz czekać do następnej wersji.
 
-Ten podręcznik używa tego samego języka, jeśli istnieje jego przetłumaczona wersja,
-a w przeciwnym razie korzysta z angielskiego.
+Ten przewodnik wyświetla się w tym samym języku co cały program, jeśli istnieje jego
+tłumaczenie. W przeciwnym razie po angielsku.
 
-## Ikona zasobnika i klawisze multimedialne {#tray}
+## Ikona w zasobniku {#tray}
 
-BlindRSS może działać w zasobniku systemowym. Ustawienia, Ogólne określają, czy
-zamknięcie okna wysyła je do zasobnika, czy robi to minimalizacja oraz czy aplikacja
-uruchamia się tam.
+BlindRSS może działać w zasobniku systemowym. W Ustawienia, Ogólne włączysz osobno
+zamykanie do zasobnika, minimalizowanie do zasobnika i uruchamianie w zasobniku.
 
-Ikona zasobnika ma elementy sterowania odtwarzaniem i ponownie otwiera główne okno.
-Klawisze multimedialne klawiatury — odtwórz/wstrzymaj, zatrzymaj, następny, poprzedni —
-sterują odtwarzaczem BlindRSS w całym systemie.
+Ikona w zasobniku pozwala sterować odtwarzaniem i ponownie otworzyć główne okno. W
+Windows Ctrl+Alt+B pokazuje lub ukrywa BlindRSS z dowolnego programu. Ten skrót zmienisz
+w Ustawienia, Ogólne.
 
-## Dodawanie skrótów pulpitu {#desktop-shortcuts}
+## Dodawanie skrótów na pulpicie {#desktop-shortcuts}
 
-Plik, Dodaj skróty tworzy skróty do BlindRSS na pulpicie, w menu Start i na pasku
-zadań. Zaznacz wybrane elementy i wybierz OK; wynik każdego działania zostanie zgłoszony.
-
-Wpis w menu Start jest również wymagany przez Windows, zanim aplikacja będzie mogła
-wyświetlać powiadomienia, dlatego warto go mieć nawet, jeśli uruchamiasz BlindRSS inaczej.
+Plik, Dodaj skróty tworzy skróty do BlindRSS na pulpicie, w menu Start i na pasku zadań.
+Zaznacz te, które chcesz, i wybierz OK. BlindRSS poda wynik dla każdego z nich.
 
 ## Sprawdzanie aktualizacji {#updates}
 
-Pomoc, Sprawdź aktualizacje pyta, czy dostępna jest nowsza wersja, i oferuje jej
+Pomoc, Sprawdź aktualizacje sprawdza, czy dostępna jest nowsza wersja, i proponuje jej
 instalację.
 
-Każda aktualizacja jest weryfikowana przed zastosowaniem: jej SHA-256 musi pasować
-do opublikowanego manifestu, a w Windows podpis Authenticode musi być prawidłowy.
-Aktualizacja, która nie przejdzie któregokolwiek z tych sprawdzeń, nie jest instalowana.
+Przed instalacją BlindRSS sprawdza, czy pobrany plik jest autentyczny. Jeśli nie jest,
+nie zainstaluje go.
 
-„Sprawdzaj aktualizacje przy uruchomieniu” w Ustawienia, Ogólne robi to automatycznie,
-a „Automatycznie instaluj aktualizacje bez potwierdzenia” w Ustawienia, Zaawansowane
-stosuje je bez pytania. Ustawienia, baza danych i pobrania pozostają nietknięte przez aktualizację.
+„Sprawdzaj aktualizacje przy starcie” w Ustawienia, Ogólne robi to automatycznie, a
+„Automatycznie instaluj aktualizacje bez potwierdzenia” w Ustawienia, Zaawansowane
+instaluje je bez pytania.
 
-## Ogłaszanie wersji {#version}
+## Odczytywanie wersji {#version}
 
-Pomoc, Ogłoś wersję (Ctrl+Shift+A) przekazuje uruchomioną wersję BlindRSS bezpośrednio
-do czytnika ekranu.
+Pomoc, Odczytaj wersję (Ctrl+Shift+A) odczytuje numer uruchomionej wersji BlindRSS.
 
-Własne polecenie czytnika ekranu „zgłoś wersję aplikacji” odczytuje zasób wersji
-pliku wykonywalnego, co działa dla zainstalowanej wersji, lecz przy uruchomieniu
-BlindRSS ze źródła zgłasza wersję Pythona. To polecenie daje prawidłową odpowiedź
-w obu przypadkach.
+## O programie BlindRSS {#about}
 
-## O BlindRSS {#about}
+Pomoc, O programie pokazuje wersję, autora oraz linki, między innymi do profilu na
+GitHubie, repozytorium i dziennika zmian.
 
-Pomoc, O programie pokazuje wersję, licencję oraz łącza: profil GitHub,
-repozytorium i dziennik zmian.
+BlindRSS jest objęty licencją MIT: możesz go używać, zmieniać, rozpowszechniać lub
+pakować do repozytoriów dystrybucji bez pytania o zgodę.
 
-BlindRSS jest objęty licencją MIT — możesz go używać, zmieniać, rozpowszechniać
-lub pakować do repozytoriów dystrybucji bez potrzeby uzyskania pozwolenia.
+## Korzystanie z okna pomocy {#help-window}
 
-## Korzystanie z tego okna pomocy {#help-window}
+To proste okno do czytania przewodnika, w pełni obsługiwane z klawiatury.
 
-To okno jest prostym, w pełni dostępnym z klawiatury czytnikiem podręcznika.
-
-- Lista treści zawiera każdą sekcję. Przechodź po niej strzałkami; wybranie sekcji
-  przewija tekst do niej i ogłasza jej tytuł.
-- Obszar tekstu jest tylko do odczytu i można go zaznaczać, więc czytnik ekranu
-  może czytać go wiersz po wierszu, a ty możesz z niego kopiować.
-- Ctrl+F przenosi do pola wyszukiwania. Wpisz słowo i naciśnij Enter, aby przejść
-  do następnego wystąpienia.
-- F3 znajduje następne wystąpienie, Shift+F3 poprzednie. Wyszukiwanie zawija się.
-- Tab i Shift+Tab przechodzą między polem wyszukiwania, listą treści i tekstem.
+- Spis treści zawiera wszystkie sekcje. Przechodź po nim strzałkami; wybranie sekcji
+  przewija tekst do niej i odczytuje jej tytuł.
+- Tekst możesz czytać wiersz po wierszu, zaznaczać i kopiować.
+- Ctrl+F przenosi do pola wyszukiwania. Wpisz słowo i naciśnij Enter, aby przejść do
+  następnego wystąpienia.
+- F3 znajduje następne wystąpienie, Shift+F3 poprzednie. Za końcem przewodnika
+  wyszukiwanie przechodzi na początek i odwrotnie.
+- Tab i Shift+Tab przechodzą między polem wyszukiwania, spisem treści i tekstem.
 - Escape zamyka okno.
 
-F1 w dowolnym miejscu BlindRSS otwiera to okno w sekcji dotyczącej używanego elementu
-— kontrolki z fokusem, aktywnego okna dialogowego, podświetlonego elementu menu albo
-odtwarzacza. Gdy nie ma dla niego sekcji, podręcznik otwiera się na początku.
+F1 w dowolnym miejscu BlindRSS otwiera to okno w sekcji dotyczącej używanego elementu:
+kontrolki z fokusem, aktywnego okna dialogowego, podświetlonego elementu menu albo
+odtwarzacza. Gdy nie ma dla niego sekcji, przewodnik otwiera się na początku.
 
-Podręcznik jest wyświetlany w języku interfejsu BlindRSS, gdy jego tłumaczenie
-istnieje, a w przeciwnym razie po angielsku.
+Przewodnik jest wyświetlany w języku interfejsu BlindRSS, gdy jego tłumaczenie istnieje,
+a w przeciwnym razie po angielsku.
 
 ## Rozwiązywanie problemów {#troubleshooting}
 
-Kanał przestał się aktualizować. Poszukaj przyczyny w Kanałach z błędami. Przeniesiony
-kanał wymaga poprawienia adresu we Właściwościach kanału; witryna żądająca sprawdzenia
-przeglądarki wymaga Importowania ciasteczek witryny.
+Kanał przestał się aktualizować. Poszukaj przyczyny w Kanałach z błędami. Jeśli kanał
+zmienił adres, popraw go we Właściwościach kanału. Jeśli witryna żąda weryfikacji
+przeglądarki, zaimportuj jej pliki cookie (zobacz Importowanie plików cookie witryn).
 
-Film YouTube nie chce się odtworzyć. Zaimportuj ciasteczka YouTube w Ustawienia,
-YouTube i włącz „Odtwarzaj YouTube po uprzednim pobraniu”. Błąd „zaloguj się, aby
-potwierdzić, że nie jesteś botem” zawsze oznacza ciasteczka.
+Film YouTube nie chce się odtworzyć. Zaimportuj pliki cookie YouTube w Ustawienia,
+YouTube i włącz „Odtwarzaj YouTube po wcześniejszym pobraniu”. Błąd „Sign in to confirm
+you're not a bot” (zaloguj się, aby potwierdzić, że nie jesteś botem) zawsze dotyczy
+plików cookie.
 
-Odtwarzanie zacina się. Zwiększ pamięć podręczną sieci w Ustawienia, Odtwarzacz
-multimediów i wyłącz Pomijanie ciszy, które jest eksperymentalne i zużywa procesor.
+Odtwarzanie zacina się. Zwiększ bufor sieciowy w Ustawienia, Odtwarzacz multimediów i
+wyłącz opcję „Pomijaj ciszę (eksperymentalne)”, która obciąża procesor.
 
-Witryna nie zwraca niczego. Zmień identyfikację przeglądarki w Ustawienia,
-Zaawansowane; niektóre witryny wprost odrzucają nieznanych klientów.
+Z witryny nic nie przychodzi. Zmień identyfikację przeglądarki w Ustawienia,
+Zaawansowane; niektóre witryny z góry odrzucają nieznane programy.
 
-Nic nie jest mówione po uruchomieniu polecenia. Sprawdź Ogłoszenia w Ustawienia,
-Powiadomienia — każde zdarzenie można osobno włączyć lub wyłączyć, a istnieje przycisk testowy.
+Po uruchomieniu polecenia nic nie słychać. Sprawdź Komunikaty w Ustawienia,
+Powiadomienia: każde zdarzenie można osobno włączyć lub wyłączyć, jest też przycisk
+testowy.
 
 Coś zachowuje się dziwnie i chcesz to zgłosić. Włącz tryb debugowania w Ustawienia,
-Ogólne, odtwórz problem i dołącz plik blindrss.log zapisany obok ustawień i danych.
+Ogólne i uruchom BlindRSS ponownie. Potem wywołaj problem jeszcze raz i dołącz plik
+blindrss.log zapisany obok ustawień i danych.
 
-## Wsparcie i społeczność {#support}
+## Pomoc techniczna i społeczność {#support}
 
-Błędy i prośby o funkcje należy zgłaszać w śledzeniu zgłoszeń GitHub pod adresem
+Błędy i prośby o nowe funkcje zgłaszaj na GitHubie, pod adresem
 github.com/serrebidev/BlindRSS/issues.
 
-W przypadku pytań, pomocy i wiadomości o wydaniach najszybszym miejscem uzyskania
-odpowiedzi jest grupa SerrebiProjects w Telegramie pod adresem t.me/SerrebiProjects.
+Odpowiedzi na pytania, pomoc i wiadomości o nowych wersjach najszybciej znajdziesz w
+grupie SerrebiProjects na Telegramie, pod adresem t.me/SerrebiProjects.
 
-Tłumaczenia są zawsze mile widziane. Jeśli znasz jeden z obsługiwanych języków i
-coś brzmi niepoprawnie, pull request, który to poprawi, niemal na pewno zostanie
-zaakceptowany — zobacz locale/README.md w repozytorium, aby dowiedzieć się, jak są
-rozmieszczone pliki. To samo dotyczy tego podręcznika: przetłumaczona kopia należy
-do docs/help/<language>.md, z zachowaniem znaczników {#anchor} dokładnie takich,
-jak w pliku angielskim, aby pomoc zależna od kontekstu nadal działała.
+Tłumaczenia są zawsze mile widziane. Jeśli znasz jeden z obsługiwanych języków i coś
+brzmi niepoprawnie, pull request z poprawką niemal na pewno zostanie przyjęty. Układ
+plików opisuje locale/README.md w repozytorium. To samo dotyczy tego przewodnika:
+przetłumaczoną wersję zapisz jako docs/help/<language>.md, ze znacznikami {#anchor}
+dokładnie takimi jak w pliku angielskim, aby pomoc kontekstowa działała.
