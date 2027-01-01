@@ -774,6 +774,84 @@ msgstr "5 lat"
 msgid "Unlimited"
 msgstr "Bez limitu"
 
+#: core/rss_log.py:106
+msgid "Imported."
+msgstr "Zaimportowano."
+
+#: core/rss_log.py:106
+msgid "Could not read the OPML file: {reason}"
+msgstr "Nie udało się odczytać pliku OPML: {reason}"
+
+#: core/rss_log.py:106
+msgid "Could not read the OPML file with a supported encoding."
+msgstr "Nie udało się odczytać pliku OPML w żadnym z obsługiwanych kodowań."
+
+#: core/rss_log.py:107
+msgid "The OPML file has no body element, so no feeds could be imported."
+msgstr ""
+"Plik OPML nie ma elementu body, więc nie można było zaimportować żadnych "
+"kanałów."
+
+#: core/rss_log.py:107
+msgid "The OPML import failed: {reason}"
+msgstr "Import OPML nie powiódł się: {reason}"
+
+#: core/rss_log.py:107
+msgid "The provider rejected this feed (no reason reported)."
+msgstr "Dostawca odrzucił ten kanał (nie podał powodu)."
+
+#: core/rss_log.py:108
+msgid "Already present; skipped."
+msgstr "Kanał już był, pominięto."
+
+#: core/rss_log.py:108
+msgid ""
+"Import complete: {imported} imported, {failed} failed out of {total} feeds "
+"in the OPML file."
+msgstr ""
+"Import zakończony. Kanały w pliku OPML: {total}, zaimportowane: {imported}, "
+"nieudane: {failed}."
+
+#: core/rss_log.py:109
+msgid ""
+"Import complete: {imported} imported, {failed} failed, {skipped} already "
+"present."
+msgstr ""
+"Import zakończony. Zaimportowane: {imported}, nieudane: {failed}, już były: "
+"{skipped}."
+
+#: core/rss_log.py:109
+msgid "Could not prepare the OPML file for the Miniflux bulk import: {reason}"
+msgstr ""
+"Nie udało się przygotować pliku OPML do zbiorczego importu w Miniflux: "
+"{reason}"
+
+#: core/rss_log.py:110
+msgid ""
+"Miniflux accepted the bulk OPML import ({count} feed outlines sent). The "
+"server does not report per-feed results, so individual feeds were not "
+"confirmed or denied."
+msgstr ""
+"Miniflux przyjął zbiorczy import OPML (liczba wysłanych kanałów: {count}). "
+"Serwer nie podaje wyników dla poszczególnych kanałów, więc nie wiadomo, "
+"które zostały dodane."
+
+#: core/rss_log.py:110
+msgid ""
+"Miniflux rejected the bulk OPML import (HTTP {status}). {count} feed "
+"outlines were sent; the server reported no per-feed results."
+msgstr ""
+"Miniflux odrzucił zbiorczy import OPML (HTTP {status}). Liczba wysłanych "
+"kanałów: {count}. Serwer nie podał wyników dla poszczególnych kanałów."
+
+#: core/rss_log.py:111
+msgid ""
+"Miniflux rejected the bulk OPML import (no response). {count} feed outlines "
+"were sent; the server reported no per-feed results."
+msgstr ""
+"Miniflux odrzucił zbiorczy import OPML (brak odpowiedzi). Liczba wysłanych "
+"kanałów: {count}. Serwer nie podał wyników dla poszczególnych kanałów."
+
 #: core/shortcuts.py:151
 msgid "Feeds"
 msgstr "Kanały"
@@ -2751,6 +2829,11 @@ msgstr "Niepowodzenia"
 msgid "Error details"
 msgstr "Szczegóły błędu"
 
+#: gui/dialogs.py:4977 gui/dialogs.py:5307 gui/dialogs.py:5629
+#: gui/dialogs.py:7052
+msgid "Close"
+msgstr "Zamknij"
+
 #: gui/dialogs.py:5004
 msgid "No feeds reported errors during their most recent update."
 msgstr "Żaden kanał nie zgłosił błędów podczas ostatniej aktualizacji."
@@ -2839,11 +2922,6 @@ msgstr "Stan archiwum podcastu"
 #: gui/dialogs.py:5617
 msgid "Podcast episodes"
 msgstr "Odcinki podcastu"
-
-#: gui/dialogs.py:5629 gui/dialogs.py:7052 gui/dialogs.py:8629
-#: gui/dialogs.py:9523
-msgid "Close"
-msgstr "Zamknij"
 
 #: gui/dialogs.py:5887
 msgid "Starting archive rescan..."
@@ -4041,8 +4119,8 @@ msgstr ""
 "Pliki cookie są potrzebne tylko do treści z ograniczeniem wiekowym, "
 "prywatnych lub tylko dla wspierających kanał. BlindRSS odczytuje je "
 "automatycznie z zainstalowanych przeglądarek (Firefox, Chrome, Edge, Brave, "
-"Opera, Vivaldi, Chromium oraz ich wariantów beta/nightly). Eksport cookies.txt "
-"pozostaje ręczną alternatywą."
+"Opera, Vivaldi, Chromium oraz ich wariantów beta/nightly). Eksport "
+"cookies.txt pozostaje ręczną alternatywą."
 
 #: gui/dialogs.py:1533
 msgid "Import from browser..."
