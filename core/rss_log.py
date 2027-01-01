@@ -41,6 +41,76 @@ LEVEL_INFO = "info"
 LEVEL_ERROR = "error"
 LEVELS = (LEVEL_INFO, LEVEL_ERROR)
 
+# Translatable log-message templates (issue #174). Fixed log sentences are
+# stored as a ``msg_key`` (the English template below) plus ``msg_params``,
+# never as a finished English sentence, so an entry is rendered in whatever
+# language is active when it is shown -- including entries recorded before
+# a language change. The stored ``message`` stays the English rendering as
+# a fallback for old readers. Free-text reasons (exception text) travel in
+# ``msg_params`` and stay untranslated, like any other reason string.
+MSG_IMPORTED = "Imported."
+MSG_OPML_READ_ERROR = "Could not read the OPML file: {reason}"
+MSG_OPML_READ_ENCODING = "Could not read the OPML file with a supported encoding."
+MSG_OPML_NO_BODY = "The OPML file has no body element, so no feeds could be imported."
+MSG_OPML_IMPORT_FAILED = "The OPML import failed: {reason}"
+MSG_PROVIDER_REJECTED = "The provider rejected this feed (no reason reported)."
+MSG_ALREADY_PRESENT = "Already present; skipped."
+MSG_IMPORT_COMPLETE_TOTAL = (
+    "Import complete: {imported} imported, {failed} failed "
+    "out of {total} feeds in the OPML file."
+)
+MSG_IMPORT_COMPLETE_SKIPPED = (
+    "Import complete: {imported} imported, {failed} failed, "
+    "{skipped} already present."
+)
+MSG_MINIFLUX_PREPARE_ERROR = (
+    "Could not prepare the OPML file for the Miniflux bulk import: {reason}"
+)
+MSG_MINIFLUX_ACCEPTED = (
+    "Miniflux accepted the bulk OPML import ({count} feed outlines sent). "
+    "The server does not report per-feed results, so individual feeds "
+    "were not confirmed or denied."
+)
+MSG_MINIFLUX_REJECTED_HTTP = (
+    "Miniflux rejected the bulk OPML import (HTTP {status}). "
+    "{count} feed outlines were sent; the server reported no per-feed results."
+)
+MSG_MINIFLUX_REJECTED_NO_RESPONSE = (
+    "Miniflux rejected the bulk OPML import (no response). "
+    "{count} feed outlines were sent; the server reported no per-feed results."
+)
+MESSAGE_TEMPLATES = (
+    MSG_IMPORTED, MSG_OPML_READ_ERROR, MSG_OPML_READ_ENCODING, MSG_OPML_NO_BODY,
+    MSG_OPML_IMPORT_FAILED, MSG_PROVIDER_REJECTED, MSG_ALREADY_PRESENT,
+    MSG_IMPORT_COMPLETE_TOTAL, MSG_IMPORT_COMPLETE_SKIPPED,
+    MSG_MINIFLUX_PREPARE_ERROR, MSG_MINIFLUX_ACCEPTED,
+    MSG_MINIFLUX_REJECTED_HTTP, MSG_MINIFLUX_REJECTED_NO_RESPONSE,
+)
+
+
+def _(text):  # noqa: A001 - gettext-noop marker for tools/extract_strings.py
+    """Identity gettext marker, same pattern as core.announcements.
+
+    core.rss_log stays free of a live gettext import at module load; the
+    real translation happens in render_message() at display time. Listing
+    every template through this no-op records the msgids in
+    locale/blindrss.pot so translators can localize the RSS Log.
+    """
+    return text
+
+
+# Translation anchors -- rendered via real gettext in render_message().
+# Named explicitly (not a loop over MESSAGE_TEMPLATES) so
+# tools/extract_strings.py can resolve each constant into the POT.
+_POT_ANCHORS = (
+    _(MSG_IMPORTED), _(MSG_OPML_READ_ERROR), _(MSG_OPML_READ_ENCODING),
+    _(MSG_OPML_NO_BODY), _(MSG_OPML_IMPORT_FAILED), _(MSG_PROVIDER_REJECTED),
+    _(MSG_ALREADY_PRESENT), _(MSG_IMPORT_COMPLETE_TOTAL),
+    _(MSG_IMPORT_COMPLETE_SKIPPED), _(MSG_MINIFLUX_PREPARE_ERROR),
+    _(MSG_MINIFLUX_ACCEPTED), _(MSG_MINIFLUX_REJECTED_HTTP),
+    _(MSG_MINIFLUX_REJECTED_NO_RESPONSE),
+)
+
 # Query-parameter names (compared lower-cased, separators kept) that carry
 # credentials or signatures and must never be persisted. Matching is broad
 # on purpose: a dropped ordinary parameter costs nothing, a kept secret
@@ -155,7 +225,7 @@ def _sanitize_entry(entry, when=None):
     # Titles can carry pasted secrets too; scrub them like messages.
     title = _cap(scrub_text(entry.get("title") or ""), MAX_TITLE_LEN)
     message = scrub_text(entry.get("message") or "")
-    return {
+    clean = {
         "ts": ts,
         "category": category,
         "level": level,
@@ -164,6 +234,27 @@ def _sanitize_entry(entry, when=None):
         "message": message,
         "count": count,
     }
+    # Structured message (issue #174): keep only a known template key and
+    # scrubbed params; an unknown key is dropped so stored data can never
+    # smuggle an arbitrary format string into the display formatter.
+    msg_key = str(entry.get("msg_key") or "")
+    if msg_key in MESSAGE_TEMPLATES:
+        params = entry.get("msg_params")
+        clean_params = {}
+        if isinstance(params, dict):
+            for name, value in params.items():
+                name = str(name or "")[:40]
+                if not name:
+                    continue
+                if isinstance(value, bool):
+                    clean_params[name] = int(value)
+                elif isinstance(value, int):
+                    clean_params[name] = value
+                else:
+                    clean_params[name] = scrub_text(value)
+        clean["msg_key"] = msg_key
+        clean["msg_params"] = clean_params
+    return clean
 
 
 def _identity(entry):
@@ -215,6 +306,29 @@ _CATEGORY_LABELS = {
 _LEVEL_LABELS = {LEVEL_INFO: "Info", LEVEL_ERROR: "Error"}
 
 
+def render_message(entry, translate=None) -> str:
+    """An entry's message in the language active *now* (issue #174).
+
+    Entries with a ``msg_key`` are rebuilt from the template at display
+    time, so they follow a later language change; anything else (older
+    entries, free-text reasons) returns the stored message unchanged.
+    ``translate`` defaults to the installed gettext catalog, resolved
+    lazily so this module keeps loading without the i18n stack.
+    """
+    msg_key = str((entry or {}).get("msg_key") or "")
+    if msg_key not in MESSAGE_TEMPLATES:
+        return str((entry or {}).get("message") or "")
+    if translate is None:
+        try:
+            from core.i18n import _ as translate
+        except Exception:
+            translate = lambda text: text  # noqa: E731
+    try:
+        return str(translate(msg_key)).format(**dict(entry.get("msg_params") or {}))
+    except Exception:
+        return str(entry.get("message") or "")
+
+
 def format_entry(entry, category_labels=None, level_labels=None) -> str:
     """One entry as a linear, screen-reader-friendly text block."""
     cat_labels = category_labels or _CATEGORY_LABELS
@@ -228,7 +342,7 @@ def format_entry(entry, category_labels=None, level_labels=None) -> str:
         lines.append(f"Feed: {entry['title']}")
     if entry.get("url"):
         lines.append(f"URL: {entry['url']}")
-    lines.append(f"Message: {entry.get('message') or ''}")
+    lines.append(f"Message: {render_message(entry)}")
     count = int(entry.get("count") or 1)
     if count > 1:
         lines.append(f"Repeated: {count} times")
@@ -309,11 +423,16 @@ class RssLog:
         except Exception:
             return []
 
-    def record(self, category, level, title="", url="", message="", when=None) -> bool:
-        return self.record_batch([{
+    def record(self, category, level, title="", url="", message="", when=None,
+               msg_key="", msg_params=None) -> bool:
+        entry = {
             "category": category, "level": level, "title": title,
             "url": url, "message": message, "ts": when,
-        }])
+        }
+        if msg_key:
+            entry["msg_key"] = msg_key
+            entry["msg_params"] = dict(msg_params or {})
+        return self.record_batch([entry])
 
     def record_batch(self, batch, now=None) -> bool:
         """Append a batch in one write; never raises into app code."""
@@ -368,9 +487,13 @@ def set_default_log(log):
         _default_log = log
 
 
-def record_rss_log(category, level, title="", url="", message="", when=None) -> bool:
+def record_rss_log(category, level, title="", url="", message="", when=None,
+                   msg_key="", msg_params=None) -> bool:
     try:
-        return get_default_log().record(category, level, title, url, message, when=when)
+        return get_default_log().record(
+            category, level, title, url, message, when=when,
+            msg_key=msg_key, msg_params=msg_params,
+        )
     except Exception:
         return False
 

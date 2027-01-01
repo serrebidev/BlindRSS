@@ -249,3 +249,40 @@ def test_miniflux_bulk_rejected_is_honest(tmp_path, monkeypatch):
     entries = rss_log.load_rss_log(category="import")
     assert entries and entries[0]["level"] == "error"
     assert "rejected the bulk OPML import" in entries[0]["message"]
+
+
+# ── Structured message keys (issue #174) ──────────────────────────────
+
+
+def test_base_import_entries_carry_msg_keys(tmp_path):
+    provider = _StubProvider()
+    path = _write_opml(tmp_path, """
+        <outline text="Good" xmlUrl="https://example.com/good.xml"/>
+        <outline text="Rejected" xmlUrl="https://example.com/bad.xml"/>
+    """)
+    assert provider.import_opml(path) is True
+    entries = rss_log.load_rss_log(category="import")
+    summary = entries[0]
+    assert summary["msg_key"] == rss_log.MSG_IMPORT_COMPLETE_TOTAL
+    assert summary["msg_params"] == {"imported": 1, "failed": 1, "total": 2}
+    imported = next(e for e in entries if e["title"] == "Good")
+    assert imported["msg_key"] == rss_log.MSG_IMPORTED
+    rejected = next(e for e in entries if e["title"] == "Rejected")
+    # The stub returns False with no reason: the fallback sentence is a key.
+    assert rejected["msg_key"] == rss_log.MSG_PROVIDER_REJECTED
+
+
+def test_miniflux_bulk_entries_carry_msg_keys(tmp_path, monkeypatch):
+    provider = _miniflux_provider()
+    monkeypatch.setattr(
+        provider._session, "request",
+        lambda method, url, **kw: _OkResponse(),
+    )
+    path = _write_opml(tmp_path, """
+        <outline text="One" xmlUrl="https://example.com/1.xml"/>
+        <outline text="Two" xmlUrl="https://example.com/2.xml"/>
+    """)
+    assert provider.import_opml(path) is True
+    entries = rss_log.load_rss_log(category="import")
+    assert entries[0]["msg_key"] == rss_log.MSG_MINIFLUX_ACCEPTED
+    assert entries[0]["msg_params"] == {"count": 2}

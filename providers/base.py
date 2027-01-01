@@ -275,6 +275,8 @@ class RSSProvider(abc.ABC):
                 "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_ERROR,
                 "title": "", "url": "",
                 "message": f"Could not read the OPML file: {reason}",
+                "msg_key": rss_log.MSG_OPML_READ_ERROR,
+                "msg_params": {"reason": reason},
             }])
             return False
 
@@ -295,13 +297,18 @@ class RSSProvider(abc.ABC):
                     "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_INFO,
                     "title": str(title or ""), "url": str(url or ""),
                     "message": "Imported.",
+                    "msg_key": rss_log.MSG_IMPORTED, "msg_params": {},
                 })
             else:
-                failures.append({
+                failure_entry = {
                     "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_ERROR,
                     "title": str(title or ""), "url": str(url or ""),
                     "message": reason or "The provider rejected this feed (no reason reported).",
-                })
+                }
+                if not reason:
+                    failure_entry["msg_key"] = rss_log.MSG_PROVIDER_REJECTED
+                    failure_entry["msg_params"] = {}
+                failures.append(failure_entry)
         failed = len(failures)
         self.last_import_result = {
             "imported": imported, "failed": failed, "skipped": 0,
@@ -314,6 +321,10 @@ class RSSProvider(abc.ABC):
         rss_log.record_rss_log_batch(successes + failures + [{
             "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_INFO,
             "title": "", "url": "", "message": summary,
+            "msg_key": rss_log.MSG_IMPORT_COMPLETE_TOTAL,
+            "msg_params": {
+                "imported": imported, "failed": failed, "total": len(parsed),
+            },
         }])
         return imported > 0
         

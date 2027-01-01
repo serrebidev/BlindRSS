@@ -5772,6 +5772,8 @@ class LocalProvider(RSSProvider):
         import os
         import sys
         import tempfile
+
+        from core import rss_log as _rss_log
         
         log_filename = os.path.join(tempfile.gettempdir(), f"opml_debug_{int(time.time())}_{uuid.uuid4().hex[:4]}.log")
 
@@ -5803,18 +5805,28 @@ class LocalProvider(RSSProvider):
                         "category": _rss_log.CATEGORY_IMPORT,
                         "level": _rss_log.LEVEL_INFO,
                         "title": "", "url": "", "message": summary,
+                        "msg_key": _rss_log.MSG_IMPORT_COMPLETE_SKIPPED,
+                        "msg_params": {
+                            "imported": len(_rss_successes),
+                            "failed": len(_rss_failures),
+                            "skipped": len(_rss_skipped),
+                        },
                     }]
                 )
             except Exception:
                 pass
             return ok
 
-        def _rss_entry(level, title, url, message):
-            return {
+        def _rss_entry(level, title, url, message, msg_key="", msg_params=None):
+            entry = {
                 "category": "import", "level": level,
                 "title": str(title or ""), "url": str(url or ""),
                 "message": str(message or ""),
             }
+            if msg_key:
+                entry["msg_key"] = msg_key
+                entry["msg_params"] = dict(msg_params or {})
+            return entry
 
         try:
             with open(log_filename, "w", encoding="utf-8") as log_file:
@@ -5844,6 +5856,7 @@ class LocalProvider(RSSProvider):
                         _rss_failures.append(_rss_entry(
                             "error", "", "",
                             "Could not read the OPML file with a supported encoding.",
+                            msg_key=_rss_log.MSG_OPML_READ_ENCODING,
                         ))
                         return _finish_import(False)
 
@@ -5867,6 +5880,7 @@ class LocalProvider(RSSProvider):
                         _rss_failures.append(_rss_entry(
                             "error", "", "",
                             "The OPML file has no body element, so no feeds could be imported.",
+                            msg_key=_rss_log.MSG_OPML_NO_BODY,
                         ))
                         return _finish_import(False)
                     
@@ -5984,11 +5998,13 @@ class LocalProvider(RSSProvider):
                                         )
                                         _rss_successes.append(_rss_entry(
                                             "info", text, resolved_url, "Imported.",
+                                            msg_key=_rss_log.MSG_IMPORTED,
                                         ))
                                     else:
                                         _rss_skipped.append(_rss_entry(
                                             "info", text, xmlUrl,
                                             "Already present; skipped.",
+                                            msg_key=_rss_log.MSG_ALREADY_PRESENT,
                                         ))
                                     c.execute("RELEASE rss_log_feed")
                                     savepoint_open = False
@@ -6062,12 +6078,16 @@ class LocalProvider(RSSProvider):
                     _rss_failures.append(_rss_entry(
                         "error", "", "",
                         f"The OPML import failed: {e}",
+                        msg_key=_rss_log.MSG_OPML_IMPORT_FAILED,
+                        msg_params={"reason": str(e)},
                     ))
                     return _finish_import(False)
         except Exception as e:
             # Logging file failed; continue without logging
             _rss_failures.append(_rss_entry(
                 "error", "", "", f"The OPML import failed: {e}",
+                msg_key=_rss_log.MSG_OPML_IMPORT_FAILED,
+                msg_params={"reason": str(e)},
             ))
             return _finish_import(False)
 

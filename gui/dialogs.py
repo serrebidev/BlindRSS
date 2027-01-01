@@ -4974,7 +4974,7 @@ class FeedErrorsDialog(wx.Dialog):
         self.copy_btn = wx.Button(self, label=_("&Copy Details"))
         self.props_btn = wx.Button(self, label=_("Feed &Properties..."))
         self.remove_btn = wx.Button(self, label=_("Re&move Feed"))
-        self.close_btn = wx.Button(self, wx.ID_CLOSE, "&Close")
+        self.close_btn = wx.Button(self, wx.ID_CLOSE, _("Close"))
         for b in (self.refresh_btn, self.copy_btn, self.props_btn, self.remove_btn):
             btn_sizer.Add(b, 0, wx.RIGHT, 6)
         btn_sizer.AddStretchSpacer()
@@ -5304,7 +5304,7 @@ class RssLogDialog(wx.Dialog):
         self.copy_all_btn = wx.Button(self, label=_("Copy &All"))
         self.export_btn = wx.Button(self, label=_("&Export..."))
         self.clear_btn = wx.Button(self, label=_("C&lear Log..."))
-        self.close_btn = wx.Button(self, wx.ID_CLOSE, "&Close")
+        self.close_btn = wx.Button(self, wx.ID_CLOSE, _("Close"))
         for b in (self.copy_btn, self.copy_all_btn, self.export_btn, self.clear_btn):
             btn_sizer.Add(b, 0, wx.RIGHT, 6)
         btn_sizer.AddStretchSpacer()
@@ -5389,7 +5389,7 @@ class RssLogDialog(wx.Dialog):
             )
             self.list.SetItem(row, 1, labels.get(str(entry.get("category") or ""), str(entry.get("category") or "")))
             self.list.SetItem(row, 2, str(entry.get("title") or ""))
-            self.list.SetItem(row, 3, self._one_line(entry.get("message")))
+            self.list.SetItem(row, 3, self._one_line(self._rss_log.render_message(entry)))
         self.heading.SetLabel(self._heading_text())
         has_visible = bool(self._visible)
         self.copy_btn.Enable(has_visible)
@@ -5432,7 +5432,7 @@ class RssLogDialog(wx.Dialog):
             lines.append(_("Feed: {value}").format(value=entry.get("title")))
         if entry.get("url"):
             lines.append(_("URL: {value}").format(value=entry.get("url")))
-        lines.append(_("Message: {value}").format(value=entry.get("message") or ""))
+        lines.append(_("Message: {value}").format(value=self._rss_log.render_message(entry)))
         count = int(entry.get("count") or 1)
         if count > 1:
             lines.append(

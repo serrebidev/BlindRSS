@@ -759,6 +759,58 @@ msgstr ""
 msgid "Unlimited"
 msgstr ""
 
+#: core/rss_log.py:106
+msgid "Imported."
+msgstr ""
+
+#: core/rss_log.py:106
+msgid "Could not read the OPML file: {reason}"
+msgstr ""
+
+#: core/rss_log.py:106
+msgid "Could not read the OPML file with a supported encoding."
+msgstr ""
+
+#: core/rss_log.py:107
+msgid "The OPML file has no body element, so no feeds could be imported."
+msgstr ""
+
+#: core/rss_log.py:107
+msgid "The OPML import failed: {reason}"
+msgstr ""
+
+#: core/rss_log.py:107
+msgid "The provider rejected this feed (no reason reported)."
+msgstr ""
+
+#: core/rss_log.py:108
+msgid "Already present; skipped."
+msgstr ""
+
+#: core/rss_log.py:108
+msgid "Import complete: {imported} imported, {failed} failed out of {total} feeds in the OPML file."
+msgstr ""
+
+#: core/rss_log.py:109
+msgid "Import complete: {imported} imported, {failed} failed, {skipped} already present."
+msgstr ""
+
+#: core/rss_log.py:109
+msgid "Could not prepare the OPML file for the Miniflux bulk import: {reason}"
+msgstr ""
+
+#: core/rss_log.py:110
+msgid "Miniflux accepted the bulk OPML import ({count} feed outlines sent). The server does not report per-feed results, so individual feeds were not confirmed or denied."
+msgstr ""
+
+#: core/rss_log.py:110
+msgid "Miniflux rejected the bulk OPML import (HTTP {status}). {count} feed outlines were sent; the server reported no per-feed results."
+msgstr ""
+
+#: core/rss_log.py:111
+msgid "Miniflux rejected the bulk OPML import (no response). {count} feed outlines were sent; the server reported no per-feed results."
+msgstr ""
+
 #: core/shortcuts.py:151
 msgid "Feeds"
 msgstr ""
@@ -2847,6 +2899,13 @@ msgstr ""
 msgid "Error details"
 msgstr ""
 
+#: gui/dialogs.py:4977
+#: gui/dialogs.py:5307
+#: gui/dialogs.py:5629
+#: gui/dialogs.py:7052
+msgid "Close"
+msgstr ""
+
 #: gui/dialogs.py:5004
 msgid "No feeds reported errors during their most recent update."
 msgstr ""
@@ -2940,13 +2999,6 @@ msgstr ""
 
 #: gui/dialogs.py:5617
 msgid "Podcast episodes"
-msgstr ""
-
-#: gui/dialogs.py:5629
-#: gui/dialogs.py:7052
-#: gui/dialogs.py:8629
-#: gui/dialogs.py:9523
-msgid "Close"
 msgstr ""
 
 #: gui/dialogs.py:5887

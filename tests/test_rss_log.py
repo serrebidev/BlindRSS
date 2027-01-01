@@ -239,3 +239,67 @@ def test_default_log_seam(tmp_path):
         assert rss_log.load_rss_log() == []
     finally:
         rss_log.set_default_log(None)
+
+
+# ── Structured translatable messages (issue #174) ─────────────────────
+
+_FAKE_PL = {
+    rss_log.MSG_IMPORTED: "Zaimportowano.",
+    rss_log.MSG_IMPORT_COMPLETE_TOTAL: (
+        "Import zakonczony: {imported} zaimportowano, {failed} bledow "
+        "z {total} kanalow w pliku OPML."
+    ),
+    rss_log.MSG_OPML_READ_ERROR: "Nie mozna odczytac pliku OPML: {reason}",
+}
+
+
+def _fake_translate(text):
+    return _FAKE_PL.get(text, text)
+
+
+def test_structured_message_round_trip_and_render_at_display(store):
+    assert store.record_batch([{
+        "category": "import", "level": "info", "title": "", "url": "",
+        "message": "Import complete: 2 imported, 1 failed out of 3 feeds in the OPML file.",
+        "msg_key": rss_log.MSG_IMPORT_COMPLETE_TOTAL,
+        "msg_params": {"imported": 2, "failed": 1, "total": 3},
+    }])
+    (entry,) = store.entries()
+    # Stored message stays the English rendering (fallback for old readers).
+    assert entry["message"].startswith("Import complete: 2 imported")
+    assert entry["msg_key"] == rss_log.MSG_IMPORT_COMPLETE_TOTAL
+    assert entry["msg_params"] == {"imported": 2, "failed": 1, "total": 3}
+    # Rendering follows the language active when shown, not when recorded.
+    assert rss_log.render_message(entry, translate=_fake_translate) == (
+        "Import zakonczony: 2 zaimportowano, 1 bledow z 3 kanalow w pliku OPML."
+    )
+    assert rss_log.render_message(entry, translate=lambda t: t) == entry["message"]
+
+
+def test_structured_params_are_scrubbed_and_unknown_keys_dropped(store):
+    assert store.record_batch([{
+        "category": "import", "level": "error", "title": "", "url": "",
+        "message": "Could not read the OPML file: token=abc123",
+        "msg_key": rss_log.MSG_OPML_READ_ERROR,
+        "msg_params": {"reason": "token=abc123"},
+    }, {
+        "category": "import", "level": "info", "title": "", "url": "",
+        "message": "anything", "msg_key": "{evil} arbitrary format",
+        "msg_params": {"evil": "x"},
+    }])
+    entries = store.entries()
+    structured = next(e for e in entries if e.get("msg_key"))
+    assert "abc123" not in str(structured["msg_params"])
+    assert rss_log.render_message(structured, translate=_fake_translate).startswith(
+        "Nie mozna odczytac pliku OPML: "
+    )
+    plain = next(e for e in entries if not e.get("msg_key"))
+    assert "msg_params" not in plain
+    assert rss_log.render_message(plain, translate=_fake_translate) == "anything"
+
+
+def test_plain_old_entries_render_as_stored(store):
+    _entry(store, message="Imported.")
+    (entry,) = store.entries()
+    assert "msg_key" not in entry
+    assert rss_log.render_message(entry, translate=_fake_translate) == "Imported."

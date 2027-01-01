@@ -2833,6 +2833,8 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
                     "Could not prepare the OPML file for the Miniflux bulk "
                     f"import: {exc}"
                 ),
+                "msg_key": rss_log.MSG_MINIFLUX_PREPARE_ERROR,
+                "msg_params": {"reason": str(exc)},
             }])
             return False
 
@@ -2859,6 +2861,8 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
                     "report per-feed results, so individual feeds were not "
                     "confirmed or denied."
                 ),
+                "msg_key": rss_log.MSG_MINIFLUX_ACCEPTED,
+                "msg_params": {"count": feed_count},
             }])
             return True
 
@@ -2872,7 +2876,7 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
             "bulk": True, "feeds": feed_count, "bulk_accepted": False,
             "status_code": status,
         }
-        rss_log.record_rss_log_batch([{
+        rejected_entry = {
             "category": rss_log.CATEGORY_IMPORT, "level": rss_log.LEVEL_ERROR,
             "title": "", "url": "",
             "message": (
@@ -2881,7 +2885,13 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
                 + f" {feed_count} feed outlines were sent; the server "
                 "reported no per-feed results."
             ),
-        }])
+            "msg_key": (
+                rss_log.MSG_MINIFLUX_REJECTED_HTTP if status
+                else rss_log.MSG_MINIFLUX_REJECTED_NO_RESPONSE
+            ),
+            "msg_params": {"count": feed_count, "status": status},
+        }
+        rss_log.record_rss_log_batch([rejected_entry])
         return result is not None
 
     def get_categories(self) -> List[str]:
