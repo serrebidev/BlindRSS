@@ -4,6 +4,12 @@ Readable release history for BlindRSS. When adjacent releases were part of the
 same fix stream, they are combined with a version range such as
 `v1.78.1-v1.78.2`.
 
+## v2.12.4 - 2027-01-01
+
+- Make Close buttons and RSS Log entries translatable.
+- Merge pull request 'Update Polish translation and user guide for v2.12.3' (#85) from github-pr/173 into main.
+- I18n(pl): update the Polish translation and user guide for v2.12.3.
+
 ## v2.12.3 - 2026-12-30
 
 - Merge pull request 'fix: stop a feed refresh from holding up NVDA's speech' (#83) from HubertMeyer/BlindRSS:fix/nvda-speech-during-refresh into main.
