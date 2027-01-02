@@ -10,14 +10,17 @@ label. Hand-placing ``&`` in every msgid would force all translators to pick
 letters too (and most translations simply drop them), so instead the keys are
 assigned here at menu-build time from the *translated* labels: items that
 already carry a hand-picked ``&`` keep it, everything else gets the first
-letter that is still unique within its menu. Labels with no usable ASCII
-character (e.g. CJK translations) get a Windows-style ``label (&K)`` suffix.
+letter that is still unique within its menu. Labels written in an alphabet other
+than Latin (Cyrillic, Greek) get a key from that alphabet, as Windows itself
+does in those languages. Labels with no usable letter (e.g. CJK translations)
+get a Windows-style ``label (&K)`` suffix.
 
 Assignment is deterministic for a given menu (items are scanned in order), so
 labels rebuilt by ``SetItemLabel`` re-acquire the same keys when the menu is
 re-processed.
 """
 import string
+import unicodedata
 
 import wx
 
@@ -60,6 +63,20 @@ def _strip_mnemonic(visible: str) -> str:
     return "".join(out)
 
 
+def _is_key_letter(ch: str) -> bool:
+    """Whether ``ch`` can be typed as an access key on its language's keyboard.
+
+    Accented Latin letters stay excluded: a plain letter nearby is easier to
+    type. Letters without case (CJK, Hindi) are entered through an input method
+    or are not single keys, so they cannot serve as access keys.
+    """
+    if not ch.isalnum():
+        return False
+    if ch.isascii():
+        return True
+    return ch.lower() != ch.upper() and "LATIN" not in unicodedata.name(ch, "LATIN")
+
+
 def _candidate_positions(visible: str):
     """Indices to try for '&' insertion: word starts first, then the rest."""
     word_starts = []
@@ -73,7 +90,7 @@ def _candidate_positions(visible: str):
             prev_is_space = True
             i += 2
             continue
-        if ch.isascii() and ch.isalnum():
+        if _is_key_letter(ch):
             (word_starts if prev_is_space else others).append(i)
         prev_is_space = not ch.isalnum()
         i += 1
@@ -87,8 +104,8 @@ def _assign_mnemonic(visible: str, used: set) -> str:
         if letter not in used:
             used.add(letter)
             return visible[:pos] + "&" + visible[pos:]
-    # No assignable character inside the label (all taken, or a non-ASCII
-    # script): append a "(&K)" suffix, the Windows convention for CJK menus.
+    # No assignable character inside the label (all taken, or a script without
+    # key letters): append a "(&K)" suffix, the Windows convention for CJK menus.
     for letter in _SUFFIX_POOL:
         if letter.lower() not in used:
             used.add(letter.lower())
