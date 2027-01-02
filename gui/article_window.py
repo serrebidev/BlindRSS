@@ -23,6 +23,7 @@ import webbrowser
 import wx
 
 from core import article_lang
+from core.article_markers import localize_markers
 from core import open_article
 from core import utils
 from core.i18n import _
@@ -256,7 +257,7 @@ class ArticleWindow(wx.Frame):
                 log.exception("Failed to set the article window's rich content")
             return
         try:
-            if replace_text_control_value(self.content_ctrl, content):
+            if replace_text_control_value(self.content_ctrl, localize_markers(content)):
                 force_ltr_reading(self.content_ctrl)
                 self.content_ctrl.SetInsertionPoint(0)
             if refresh_accessibility:
@@ -354,7 +355,7 @@ class ArticleWindow(wx.Frame):
         text = str(result.content or "")
         if result.rich:
             text = utils.collapse_blank_lines(utils.html_to_text(text))
-        self._to_clipboard(text, _("Article text copied."))
+        self._to_clipboard(localize_markers(text), _("Article text copied."))
 
     def _to_clipboard(self, text: str, status: str) -> None:
         if not str(text or "").strip():

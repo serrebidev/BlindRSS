@@ -188,6 +188,43 @@ def ngettext(singular: str, plural: str, n: int) -> str:
     return _translation.ngettext(singular, plural, n)
 
 
+# Each interface language under its own name, so a user who landed in a language
+# they cannot read still finds theirs in Settings. Deliberately not translated.
+LANGUAGE_AUTONYMS = {
+    "de": "Deutsch",
+    "en": "English",
+    "es": "Español",
+    "fr": "Français",
+    "hi": "हिन्दी",
+    "it": "Italiano",
+    "ja": "日本語",
+    "nl": "Nederlands",
+    "nl_BE": "Nederlands (België)",
+    "pl": "Polski",
+    "pt_BR": "Português (Brasil)",
+    "pt_PT": "Português (Portugal)",
+    "ru": "Русский",
+    "sv": "Svenska",
+    "tr": "Türkçe",
+    "uk": "Українська",
+    "zh_CN": "简体中文",
+    "zh_TW": "繁體中文",
+}
+
+
+def language_label(code: str, translated_name: str = "") -> str:
+    """Settings label for an interface language, e.g. "Deutsch, German (de)".
+
+    The translated name stays next to the language's own one: a speech
+    synthesizer may have no voice for 日本語, and would then read nothing.
+    """
+    names = []
+    for name in (LANGUAGE_AUTONYMS.get(code, ""), str(translated_name or "")):
+        if name and name.casefold() not in (known.casefold() for known in names):
+            names.append(name)
+    return f"{', '.join(names)} ({code})" if names else code
+
+
 def available_languages() -> list:
     """Language codes that have a compiled catalog on disk (for Settings)."""
     found = []

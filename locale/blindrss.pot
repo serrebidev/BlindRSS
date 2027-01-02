@@ -97,19 +97,19 @@ msgstr ""
 #: core/article_columns.py:68
 #: gui/dialogs.py:5618
 #: gui/dialogs.py:6053
-#: gui/dialogs.py:7019
+#: gui/dialogs.py:7030
 msgid "Title"
 msgstr ""
 
 #: core/article_columns.py:69
-#: gui/mainframe.py:153
+#: gui/mainframe.py:154
 msgid "Author"
 msgstr ""
 
 #: core/article_columns.py:70
 #: core/shortcuts.py:153
 #: gui/dialogs.py:5620
-#: gui/mainframe.py:2174
+#: gui/mainframe.py:2177
 msgid "Media"
 msgstr ""
 
@@ -119,13 +119,16 @@ msgid "Date"
 msgstr ""
 
 #: core/article_columns.py:72
+#: core/discovery.py:1044
 #: gui/dialogs.py:4956
 #: gui/dialogs.py:5288
 msgid "Feed"
 msgstr ""
 
 #: core/article_columns.py:73
-#: gui/mainframe.py:152
+#: core/youtube_fulltext.py:720
+#: core/youtube_fulltext.py:735
+#: gui/mainframe.py:153
 msgid "Description"
 msgstr ""
 
@@ -133,73 +136,242 @@ msgstr ""
 msgid "Status"
 msgstr ""
 
-#: core/article_extractor.py:229
+#: core/article_extractor.py:230
 msgid "This page is behind an anti-bot / human-verification check (e.g. Cloudflare or a \"you're not a robot\" page), so the full text can't be fetched automatically. Open the original link in your browser to read it."
 msgstr ""
 
-#: core/article_extractor.py:256
+#: core/article_extractor.py:257
 msgid "The page has no readable article text — only navigation or related-story links were found (common for video-only pages). Open the original link in your browser to view it."
 msgstr ""
 
-#: core/article_extractor.py:384
+#: core/article_extractor.py:385
 msgid "This article is behind a paywall (subscription required), so the full text can't be fetched automatically. Open the original link in your browser to read it."
 msgstr ""
 
-#: core/article_extractor.py:419
+#: core/article_extractor.py:420
 msgid "Only the free preview of this article is published on the page — the rest requires a subscription. Open the original link in your browser to read it."
 msgstr ""
 
-#: core/article_extractor.py:3365
+#: core/article_extractor.py:3380
 msgid "Google News could not resolve the original publisher link. Open the original link in your browser to read it."
 msgstr ""
 
-#: core/article_extractor.py:5239
+#: core/article_extractor.py:5256
 #: core/open_article.py:89
 #: gui/dialogs.py:5066
 msgid "(unknown)"
 msgstr ""
 
-#: core/article_extractor.py:5311
+#: core/article_extractor.py:5328
 msgid "Could not extract full text from the webpage or from feed content."
 msgstr ""
 
-#: core/article_extractor.py:5006
-#: core/article_extractor.py:5180
+#: core/article_extractor.py:5023
+#: core/article_extractor.py:5197
 msgid "Downloaded page, but could not extract readable text (empty result)."
 msgstr ""
 
-#: core/article_extractor.py:5054
+#: core/article_extractor.py:5071
 msgid "trafilatura is not installed or failed to import. Reinstall requirements."
 msgstr ""
 
-#: core/article_extractor.py:5153
+#: core/article_extractor.py:5170
 msgid "Download failed (site blocked, offline, or connection problem)."
 msgstr ""
 
-#: core/article_extractor.py:223
+#: core/article_extractor.py:224
 msgid "This page is behind an anti-bot / human-verification check, and the access BlindRSS had for this site has expired — these checks only stay valid for a short time. Open the page in {browser} and BlindRSS will pick the access back up automatically within a minute."
 msgstr ""
 
-#: core/article_extractor.py:5240
+#: core/article_extractor.py:1200
+#: core/forum_sources.py:271
+#: core/github_source.py:352
+msgid "[no text available]"
+msgstr ""
+
+#: core/article_extractor.py:5257
 #: core/open_article.py:85
 #: gui/dialogs.py:4433
 msgid "Title:"
 msgstr ""
 
-#: core/article_extractor.py:5241
-#: gui/accessibility.py:1530
-#: gui/mainframe.py:7247
-#: gui/mainframe.py:11346
+#: core/article_extractor.py:5258
+#: gui/accessibility.py:1531
+#: gui/mainframe.py:7254
+#: gui/mainframe.py:11353
 msgid "Author:"
 msgstr ""
 
-#: core/article_extractor.py:5038
-#: core/article_extractor.py:5051
+#: core/article_extractor.py:1524
+#: core/article_extractor.py:1938
+#: core/forum_sources.py:261
+msgid "#{number} Posted by {author}"
+msgstr ""
+
+#: core/article_extractor.py:1526
+#: core/article_extractor.py:1940
+msgid "#{number} Comment by {author}"
+msgstr ""
+
+#: core/article_extractor.py:5055
+#: core/article_extractor.py:5068
 msgid "Could not retrieve YouTube video details."
 msgstr ""
 
-#: core/article_extractor.py:5302
+#: core/article_extractor.py:5319
 msgid "Unknown extraction error"
+msgstr ""
+
+#: core/article_extractor.py:1509
+#: core/article_extractor.py:1898
+msgid "Linked content:"
+msgstr ""
+
+#: core/article_extractor.py:1534
+#: core/article_extractor.py:1945
+msgid "Reply level {level}"
+msgstr ""
+
+#: core/article_extractor.py:1545
+#: core/article_extractor.py:1957
+#: core/forum_sources.py:282
+#: core/groups_io.py:392
+msgid "This thread could not be loaded in full; some messages may be missing."
+msgstr ""
+
+#: core/article_extractor.py:3958
+msgid "Column {number}"
+msgstr ""
+
+#: core/article_extractor.py:3969
+msgid "Table, part {number} of {count}"
+msgstr ""
+
+#: core/article_html.py:428
+msgid "View this post on {site}"
+msgstr ""
+
+#: core/article_markers.py:54
+msgid "[Image]"
+msgstr ""
+
+#: core/article_markers.py:40
+msgid "{count} row"
+msgid_plural "{count} rows"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/article_markers.py:41
+msgid "{count} column"
+msgid_plural "{count} columns"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/article_markers.py:49
+msgid "Table with {rows} and {columns}."
+msgstr ""
+
+#: core/article_markers.py:46
+msgid "Table with {rows} and {columns}: {caption}."
+msgstr ""
+
+#: core/article_markers.py:54
+msgid "[Image: {alt}]"
+msgstr ""
+
+#: core/article_markers.py:71
+msgid "Row {number}: {cells}"
+msgstr ""
+
+#: core/article_markers.py:87
+msgid "End of table."
+msgstr ""
+
+#: core/article_markers.py:83
+msgid "Heading level {level}: {text}"
+msgstr ""
+
+#: core/article_markers.py:89
+msgid "Quote:"
+msgstr ""
+
+#: core/article_markers.py:91
+msgid "End of quote."
+msgstr ""
+
+#: core/backup.py:83
+#: core/backup.py:114
+msgid "This file is not a BlindRSS backup."
+msgstr ""
+
+#: core/backup.py:118
+msgid "The settings or database in this backup are damaged."
+msgstr ""
+
+#: core/backup.py:110
+msgid "The database in this backup is damaged."
+msgstr ""
+
+#: core/backup.py:101
+msgid "The settings in this backup are damaged."
+msgstr ""
+
+#: core/casting.py:525
+msgid "AirPlay receivers that need pairing are not supported."
+msgstr ""
+
+#: core/casting.py:896
+#: core/casting.py:1320
+#: core/casting.py:1071
+#: core/casting.py:1087
+msgid "Casting was stopped."
+msgstr ""
+
+#: core/casting.py:954
+msgid "Chromecast support is not installed (pychromecast)."
+msgstr ""
+
+#: core/casting.py:1089
+msgid "no answer"
+msgstr ""
+
+#: core/casting.py:1211
+msgid "AirPlay support is not installed (pyatv)."
+msgstr ""
+
+#: core/casting.py:969
+msgid "Could not connect to {device}."
+msgstr ""
+
+#: core/casting.py:1307
+msgid "{device} did not start playing in time."
+msgstr ""
+
+#: core/casting.py:1317
+msgid "AirPlay could not play the stream: {error}"
+msgstr ""
+
+#: core/casting.py:1582
+msgid "Kodi refused the request. In Kodi, allow remote control over HTTP without a password."
+msgstr ""
+
+#: core/casting.py:1091
+msgid "{device} did not start playing ({reason})."
+msgstr ""
+
+#: core/casting.py:1488
+msgid "{device} refused the stream: {error}"
+msgstr ""
+
+#: core/casting.py:1540
+#: core/casting.py:1565
+#: core/casting.py:1585
+#: core/casting.py:1587
+msgid "{device} error: {error}"
+msgstr ""
+
+#: core/casting.py:597
+msgid "{device} cannot be cast to."
 msgstr ""
 
 #: core/categories.py:24
@@ -222,6 +394,139 @@ msgstr ""
 
 #: core/config.py:883
 msgid "Could not write config at new location: {error}"
+msgstr ""
+
+#: core/cookies_import.py:127
+msgid "Looks like a valid YouTube cookie export."
+msgstr ""
+
+#: core/cookies_import.py:119
+#: core/site_cookies.py:90
+msgid "File not found."
+msgstr ""
+
+#: core/cookies_import.py:122
+#: core/site_cookies.py:93
+msgid "Could not read the file (too large or unreadable)."
+msgstr ""
+
+#: core/cookies_import.py:124
+#: core/site_cookies.py:95
+msgid "This does not look like a Netscape cookies.txt export."
+msgstr ""
+
+#: core/cookies_import.py:126
+msgid "No YouTube/Google login cookies found in this file."
+msgstr ""
+
+#: core/discovery.py:2794
+msgid "SoundCloud playlist"
+msgstr ""
+
+#: core/discovery.py:3259
+msgid "YouTube channel"
+msgstr ""
+
+#: core/discovery.py:3325
+#: core/discovery.py:3390
+msgid "YouTube playlist"
+msgstr ""
+
+#: core/discovery.py:3727
+msgid "Mastodon user"
+msgstr ""
+
+#: core/discovery.py:3764
+msgid "Mastodon tag"
+msgstr ""
+
+#: core/discovery.py:4043
+msgid "PieFed community"
+msgstr ""
+
+#: core/discovery.py:4068
+msgid "Fediverse user (via PieFed)"
+msgstr ""
+
+#: core/discovery.py:1030
+msgid "{count} follower"
+msgid_plural "{count} followers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/discovery.py:1034
+msgid "{count} play"
+msgid_plural "{count} plays"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/discovery.py:2539
+msgid "Mixcloud user"
+msgstr ""
+
+#: core/discovery.py:2773
+msgid "SoundCloud user"
+msgstr ""
+
+#: core/discovery.py:5069
+msgid "All forums"
+msgstr ""
+
+#: core/discovery.py:5392
+msgid "National headlines feed"
+msgstr ""
+
+#: core/discovery.py:3898
+msgid "Bluesky user"
+msgstr ""
+
+#: core/discovery.py:5373
+msgid "News search feed (not a single publisher)"
+msgstr ""
+
+#: core/discovery.py:5387
+msgid "Local news search feed (not a single publisher)"
+msgstr ""
+
+#: core/discovery.py:3919
+msgid "Bluesky tag (OpenRSS, third-party)"
+msgstr ""
+
+#: core/discovery.py:5380
+msgid "News topic feed"
+msgstr ""
+
+#: core/discovery.py:5391
+#: core/discovery.py:5379
+msgid "Google News: {topic} headlines"
+msgstr ""
+
+#: core/discovery.py:1044
+msgid "User"
+msgstr ""
+
+#: core/discovery.py:1044
+msgid "Playlist"
+msgstr ""
+
+#: core/discovery.py:2558
+msgid "Mixcloud playlist"
+msgstr ""
+
+#: core/discovery.py:5386
+msgid "Google News: {place} local news"
+msgstr ""
+
+#: core/discovery.py:5531
+msgid "Publisher catalogue"
+msgstr ""
+
+#: core/discovery.py:5554
+msgid "Publisher feed (verified on website)"
+msgstr ""
+
+#: core/discovery.py:3766
+msgid "recent uses: {count}"
 msgstr ""
 
 #: core/download_formats.py:131
@@ -284,8 +589,343 @@ msgstr ""
 msgid "label \"{label}\""
 msgstr ""
 
-#: core/forum_sources.py:168
+#: core/forum_sources.py:169
 msgid "This Google Group requires sign-in. Import its browser cookies with Tools > Import Site Cookies, then refresh the feed."
+msgstr ""
+
+#: core/forum_sources.py:259
+#: core/forum_sources.py:562
+#: core/forum_sources.py:326
+#: core/forum_sources.py:394
+msgid "Unknown author"
+msgstr ""
+
+#: core/forum_sources.py:263
+#: core/groups_io.py:369
+msgid "#{number} Message by {author}"
+msgstr ""
+
+#: core/forum_sources.py:269
+msgid "Reply to #{number}"
+msgstr ""
+
+#: core/forum_sources.py:293
+msgid "Open thread on {site}"
+msgstr ""
+
+#: core/github_source.py:385
+msgid "Repository: {value}"
+msgstr ""
+
+#: core/github_source.py:408
+msgid "Merged"
+msgstr ""
+
+#: core/github_source.py:410
+#: core/github_source.py:728
+msgid "Closed"
+msgstr ""
+
+#: core/github_source.py:412
+#: core/github_source.py:809
+msgid "Draft"
+msgstr ""
+
+#: core/github_source.py:413
+#: core/github_source.py:728
+msgid "Open"
+msgstr ""
+
+#: core/github_source.py:519
+msgid "approved"
+msgstr ""
+
+#: core/github_source.py:520
+msgid "requested changes"
+msgstr ""
+
+#: core/github_source.py:521
+msgid "commented"
+msgstr ""
+
+#: core/github_source.py:522
+msgid "review dismissed"
+msgstr ""
+
+#: core/github_source.py:595
+msgid "added"
+msgstr ""
+
+#: core/github_source.py:596
+msgid "removed"
+msgstr ""
+
+#: core/github_source.py:597
+msgid "modified"
+msgstr ""
+
+#: core/github_source.py:598
+msgid "renamed"
+msgstr ""
+
+#: core/github_source.py:599
+msgid "copied"
+msgstr ""
+
+#: core/github_source.py:600
+msgid "changed"
+msgstr ""
+
+#: core/github_source.py:601
+msgid "unchanged"
+msgstr ""
+
+#: core/github_source.py:390
+msgid "{count} commit"
+msgid_plural "{count} commits"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/github_source.py:394
+msgid "{count} file changed"
+msgid_plural "{count} files changed"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/github_source.py:398
+msgid "{count} addition"
+msgid_plural "{count} additions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/github_source.py:402
+msgid "{count} deletion"
+msgid_plural "{count} deletions"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/github_source.py:413
+msgid "Unknown state"
+msgstr ""
+
+#: core/github_source.py:450
+msgid "State: {value}"
+msgstr ""
+
+#: core/github_source.py:607
+#: core/github_source.py:636
+msgid "(unnamed file)"
+msgstr ""
+
+#: core/github_source.py:668
+msgid "Pull request opened by {author}"
+msgstr ""
+
+#: core/github_source.py:729
+msgid "Issue opened by {author}"
+msgstr ""
+
+#: core/github_source.py:753
+#: core/github_source.py:687
+msgid "unknown"
+msgstr ""
+
+#: core/github_source.py:758
+msgid "Commit: {value}"
+msgstr ""
+
+#: core/github_source.py:775
+msgid "Commit by {author}"
+msgstr ""
+
+#: core/github_source.py:801
+msgid "Release published by {author}"
+msgstr ""
+
+#: core/github_source.py:805
+msgid "Tag: {value}"
+msgstr ""
+
+#: core/github_source.py:818
+msgid "asset"
+msgstr ""
+
+#: core/github_source.py:856
+#: core/github_source.py:974
+msgid "Discussion opened by {author}"
+msgstr ""
+
+#: core/github_source.py:342
+msgid "[Diff truncated: {count} more line. Open the page on GitHub for the rest.]"
+msgid_plural "[Diff truncated: {count} more lines. Open the page on GitHub for the rest.]"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/github_source.py:433
+#: core/github_source.py:866
+msgid "Labels: {value}"
+msgstr ""
+
+#: core/github_source.py:436
+msgid "Assignees: {value}"
+msgstr ""
+
+#: core/github_source.py:439
+msgid "Milestone: {value}"
+msgstr ""
+
+#: core/github_source.py:442
+msgid "Closed: {value}"
+msgstr ""
+
+#: core/github_source.py:504
+#: core/github_source.py:894
+#: core/github_source.py:976
+msgid "Comment by {author}"
+msgstr ""
+
+#: core/github_source.py:530
+msgid "reviewed"
+msgstr ""
+
+#: core/github_source.py:568
+#: core/github_source.py:978
+msgid "reply"
+msgstr ""
+
+#: core/github_source.py:613
+msgid "{name} — {status}, {added} added, {removed} removed"
+msgstr ""
+
+#: core/github_source.py:644
+msgid "{count} more changed file is not included here (the diff is too large to read in full). Open the page on GitHub to see it."
+msgid_plural "{count} more changed files are not included here (the diff is too large to read in full). Open the page on GitHub to see them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/github_source.py:653
+msgid "Remaining diffs not shown"
+msgstr ""
+
+#: core/github_source.py:665
+msgid "Pull request #{number}"
+msgstr ""
+
+#: core/github_source.py:682
+#: core/github_source.py:756
+msgid "(no commit message)"
+msgstr ""
+
+#: core/github_source.py:725
+msgid "Issue #{number}"
+msgstr ""
+
+#: core/github_source.py:807
+msgid "Pre-release"
+msgstr ""
+
+#: core/github_source.py:853
+#: core/github_source.py:950
+msgid "Discussion #{number}"
+msgstr ""
+
+#: core/github_source.py:863
+#: gui/dialogs.py:5424
+msgid "Category: {value}"
+msgstr ""
+
+#: core/github_source.py:475
+msgid "Merged: {date} by {author}"
+msgstr ""
+
+#: core/github_source.py:477
+msgid "Merged: {date}"
+msgstr ""
+
+#: core/github_source.py:537
+msgid "Review by {author}"
+msgstr ""
+
+#: core/github_source.py:560
+msgid "{path} line {line}"
+msgstr ""
+
+#: core/github_source.py:562
+msgid "Review comment by {author} on {place}"
+msgstr ""
+
+#: core/github_source.py:566
+msgid "Review comment by {author}"
+msgstr ""
+
+#: core/github_source.py:617
+msgid " (was {name})"
+msgstr ""
+
+#: core/github_source.py:620
+msgid "Changed files ({count})"
+msgstr ""
+
+#: core/github_source.py:823
+msgid "{name} ({count} download)"
+msgid_plural "{name} ({count} downloads)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: core/github_source.py:871
+msgid "Marked answered: {date} by {author}"
+msgstr ""
+
+#: core/github_source.py:873
+msgid "Marked answered: {date}"
+msgstr ""
+
+#: core/github_source.py:892
+msgid "Answer by {author}"
+msgstr ""
+
+#: core/github_source.py:372
+msgid "Open this page on GitHub"
+msgstr ""
+
+#: core/github_source.py:453
+msgid "Merges {source} into {target}"
+msgstr ""
+
+#: core/github_source.py:637
+msgid "Diff: {name}"
+msgstr ""
+
+#: core/github_source.py:689
+msgid "Commits ({count})"
+msgstr ""
+
+#: core/github_source.py:769
+msgid "Parents: {value}"
+msgstr ""
+
+#: core/github_source.py:828
+msgid "Assets ({count})"
+msgstr ""
+
+#: core/github_source.py:897
+msgid "reply to #{number}"
+msgstr ""
+
+#: core/github_source.py:577
+msgid "Code the comment is attached to:"
+msgstr ""
+
+#: core/groups_io.py:373
+msgid "Message #{number}"
+msgstr ""
+
+#: core/groups_io.py:380
+msgid "Attachment"
+msgstr ""
+
+#: core/groups_io.py:400
+msgid "Open topic on {site}"
 msgstr ""
 
 #: core/help_topics.py:52
@@ -359,7 +999,7 @@ msgstr ""
 #: core/help_topics.py:69
 #: core/shortcuts.py:179
 #: gui/dialogs.py:4160
-#: gui/dialogs.py:6940
+#: gui/dialogs.py:6951
 msgid "Video Search"
 msgstr ""
 
@@ -423,13 +1063,13 @@ msgid "Persistent Searches"
 msgstr ""
 
 #: core/help_topics.py:85
-#: gui/mainframe.py:9952
+#: gui/mainframe.py:9959
 msgid "Smart Folders"
 msgstr ""
 
 #: core/help_topics.py:86
 #: core/shortcuts.py:220
-#: gui/mainframe.py:16672
+#: gui/mainframe.py:16679
 msgid "Filter Rules"
 msgstr ""
 
@@ -455,14 +1095,14 @@ msgid "Read and Unread Articles"
 msgstr ""
 
 #: core/help_topics.py:93
-#: gui/accessibility.py:265
-#: gui/mainframe.py:9932
+#: gui/accessibility.py:266
+#: gui/mainframe.py:9939
 msgid "Favorites"
 msgstr ""
 
 #: core/help_topics.py:94
-#: gui/accessibility.py:1189
-#: gui/mainframe.py:9940
+#: gui/accessibility.py:1190
+#: gui/mainframe.py:9947
 msgid "Deleted Articles"
 msgstr ""
 
@@ -472,7 +1112,7 @@ msgstr ""
 
 #: core/help_topics.py:96
 #: core/shortcuts.py:194
-#: gui/accessibility.py:477
+#: gui/accessibility.py:478
 msgid "Rich Full-Text View"
 msgstr ""
 
@@ -511,20 +1151,20 @@ msgid "Playback Speed"
 msgstr ""
 
 #: core/help_topics.py:106
-#: gui/dialogs.py:9190
+#: gui/dialogs.py:9201
 msgid "Equalizer"
 msgstr ""
 
 #: core/help_topics.py:107
-#: gui/mainframe.py:2833
-#: gui/player.py:2151
-#: gui/player.py:2125
+#: core/youtube_fulltext.py:738
+#: core/youtube_fulltext.py:720
+#: gui/mainframe.py:2836
 msgid "Chapters"
 msgstr ""
 
 #: core/help_topics.py:108
 #: core/shortcuts.py:158
-#: gui/dialogs.py:8655
+#: gui/dialogs.py:8666
 msgid "Play Queue"
 msgstr ""
 
@@ -608,7 +1248,7 @@ msgstr ""
 
 #: core/help_topics.py:129
 #: core/shortcuts.py:227
-#: gui/dialogs.py:8959
+#: gui/dialogs.py:8970
 msgid "Keyboard Shortcuts"
 msgstr ""
 
@@ -637,8 +1277,8 @@ msgid "Announcing the Version"
 msgstr ""
 
 #: core/help_topics.py:136
-#: gui/dialogs.py:8590
-#: gui/mainframe.py:2902
+#: gui/dialogs.py:8601
+#: gui/mainframe.py:2905
 msgid "About BlindRSS"
 msgstr ""
 
@@ -652,6 +1292,19 @@ msgstr ""
 
 #: core/help_topics.py:139
 msgid "Support and Community"
+msgstr ""
+
+#: core/inoreader_oauth.py:183
+msgid "Timed out waiting for Inoreader authorization."
+msgstr ""
+
+#: core/inoreader_oauth.py:181
+#: gui/dialogs.py:2568
+msgid "Inoreader authorization failed: {error}"
+msgstr ""
+
+#: core/inoreader_oauth.py:172
+msgid "Could not start local callback server on {host}:{port}: {error}"
 msgstr ""
 
 #: core/macos_integration.py:75
@@ -684,7 +1337,7 @@ msgstr ""
 
 #: core/open_article.py:94
 #: core/open_article.py:114
-#: gui/article_window.py:223
+#: gui/article_window.py:224
 msgid "This page could not be read."
 msgstr ""
 
@@ -694,12 +1347,41 @@ msgid "Try opening it in your browser, or import that site's cookies from Tools 
 msgstr ""
 
 #: core/open_article.py:167
-#: gui/mainframe.py:16119
+#: gui/mainframe.py:16126
 msgid "That does not look like a web address. Enter a full address, for example https://example.com/story."
 msgstr ""
 
 #: core/open_article.py:98
 msgid "Address:"
+msgstr ""
+
+#: core/podcast_archive.py:511
+msgid "An archived feed snapshot was unexpectedly large."
+msgstr ""
+
+#: core/podcast_archive.py:564
+msgid "Enter a podcast feed URL."
+msgstr ""
+
+#: core/podcast_archive.py:499
+msgid "The Wayback Machine returned an unreadable snapshot index."
+msgstr ""
+
+#: core/podcast_archive.py:520
+#: core/podcast_archive.py:535
+msgid "Podcast archive scan canceled."
+msgstr ""
+
+#: core/podcast_archive.py:491
+msgid "The Wayback Machine snapshot index returned HTTP {status}."
+msgstr ""
+
+#: core/podcast_archive.py:527
+msgid "Archive.org returned HTTP {status}."
+msgstr ""
+
+#: core/podcast_archive.py:624
+msgid "Could not read current feed {url}: {error}"
 msgstr ""
 
 #: core/retention.py:94
@@ -816,8 +1498,8 @@ msgid "Feeds"
 msgstr ""
 
 #: core/shortcuts.py:152
-#: gui/accessibility.py:520
-#: gui/mainframe.py:845
+#: gui/accessibility.py:521
+#: gui/mainframe.py:846
 msgid "Articles"
 msgstr ""
 
@@ -843,36 +1525,36 @@ msgstr ""
 
 #: core/shortcuts.py:163
 #: gui/dialogs.py:225
-#: gui/mainframe.py:16037
+#: gui/mainframe.py:16044
 msgid "Add Feed"
 msgstr ""
 
 #: core/shortcuts.py:164
-#: gui/mainframe.py:14583
-#: gui/mainframe.py:14637
-#: gui/mainframe.py:14622
+#: gui/mainframe.py:14590
+#: gui/mainframe.py:14644
+#: gui/mainframe.py:14629
 msgid "Detect Feeds on Page"
 msgstr ""
 
 #: core/shortcuts.py:165
-#: gui/mainframe.py:5737
+#: gui/mainframe.py:5740
 msgid "Remove Feed"
 msgstr ""
 
 #: core/shortcuts.py:166
+#: gui/accessibility.py:453
 #: gui/accessibility.py:452
-#: gui/accessibility.py:451
-#: gui/mainframe.py:3665
+#: gui/mainframe.py:3668
 msgid "Refresh Feeds"
 msgstr ""
 
 #: core/shortcuts.py:167
-#: gui/mainframe.py:3672
+#: gui/mainframe.py:3675
 msgid "Stop Refresh"
 msgstr ""
 
 #: core/shortcuts.py:168
-#: gui/mainframe.py:5686
+#: gui/mainframe.py:5689
 msgid "Refresh Feed"
 msgstr ""
 
@@ -881,8 +1563,8 @@ msgid "Edit Feed or Category"
 msgstr ""
 
 #: core/shortcuts.py:170
-#: gui/mainframe.py:5653
-#: gui/mainframe.py:5694
+#: gui/mainframe.py:5656
+#: gui/mainframe.py:5697
 msgid "Mark All Items as Read"
 msgstr ""
 
@@ -891,34 +1573,34 @@ msgid "View Feed Errors"
 msgstr ""
 
 #: core/shortcuts.py:172
-#: gui/mainframe.py:5712
+#: gui/mainframe.py:5715
 msgid "Copy Feed URL"
 msgstr ""
 
 #: core/shortcuts.py:173
-#: gui/mainframe.py:8707
+#: gui/mainframe.py:8714
 msgid "Add Category"
 msgstr ""
 
 #: core/shortcuts.py:174
-#: gui/mainframe.py:5671
+#: gui/mainframe.py:5674
 msgid "Remove Category"
 msgstr ""
 
 #: core/shortcuts.py:175
-#: gui/mainframe.py:15053
+#: gui/mainframe.py:15060
 msgid "Import OPML"
 msgstr ""
 
 #: core/shortcuts.py:176
 #: gui/dialogs.py:550
-#: gui/mainframe.py:15064
-#: gui/mainframe.py:15143
+#: gui/mainframe.py:15071
+#: gui/mainframe.py:15150
 msgid "Import YouTube Takeout"
 msgstr ""
 
 #: core/shortcuts.py:177
-#: gui/mainframe.py:15460
+#: gui/mainframe.py:15467
 msgid "Export OPML"
 msgstr ""
 
@@ -929,8 +1611,8 @@ msgstr ""
 
 #: core/shortcuts.py:180
 #: gui/dialogs.py:332
-#: gui/mainframe.py:16176
-#: gui/mainframe.py:16200
+#: gui/mainframe.py:16183
+#: gui/mainframe.py:16207
 msgid "Open Media URL"
 msgstr ""
 
@@ -939,17 +1621,17 @@ msgid "Open in Browser"
 msgstr ""
 
 #: core/shortcuts.py:182
-#: gui/mainframe.py:6000
+#: gui/mainframe.py:6003
 msgid "Copy Link"
 msgstr ""
 
 #: core/shortcuts.py:183
-#: gui/mainframe.py:6021
+#: gui/mainframe.py:6024
 msgid "Copy Media Link"
 msgstr ""
 
 #: core/shortcuts.py:184
-#: gui/mainframe.py:6007
+#: gui/mainframe.py:6010
 msgid "Copy Text"
 msgstr ""
 
@@ -962,20 +1644,20 @@ msgid "Add to or Remove from Favorites"
 msgstr ""
 
 #: core/shortcuts.py:187
-#: gui/accessibility.py:784
+#: gui/accessibility.py:785
 msgid "Delete Article"
 msgstr ""
 
 #: core/shortcuts.py:188
-#: gui/accessibility.py:472
-#: gui/mainframe.py:14016
-#: gui/mainframe.py:14035
+#: gui/accessibility.py:473
+#: gui/mainframe.py:14023
+#: gui/mainframe.py:14042
 msgid "Download"
 msgstr ""
 
 #: core/shortcuts.py:189
-#: gui/mainframe.py:14057
-#: gui/mainframe.py:14043
+#: gui/mainframe.py:14064
+#: gui/mainframe.py:14050
 msgid "Download As"
 msgstr ""
 
@@ -1000,8 +1682,8 @@ msgid "Open Accessible Browser"
 msgstr ""
 
 #: core/shortcuts.py:196
-#: gui/accessibility.py:260
-#: gui/mainframe.py:9923
+#: gui/accessibility.py:261
+#: gui/mainframe.py:9930
 msgid "All Articles"
 msgstr ""
 
@@ -1054,21 +1736,21 @@ msgid "Toggle Ascending Sort"
 msgstr ""
 
 #: core/shortcuts.py:209
-#: gui/mainframe.py:2773
+#: gui/mainframe.py:2776
 #: gui/tray.py:204
 #: gui/tray.py:111
 msgid "Play/Pause"
 msgstr ""
 
 #: core/shortcuts.py:210
-#: gui/mainframe.py:2776
+#: gui/mainframe.py:2779
 #: gui/player.py:2081
 #: gui/tray.py:205
 msgid "Stop"
 msgstr ""
 
 #: core/shortcuts.py:211
-#: gui/mainframe.py:2768
+#: gui/mainframe.py:2771
 #: gui/tray.py:197
 #: gui/tray.py:107
 msgid "Show/Hide Player"
@@ -1087,12 +1769,12 @@ msgid "Open Play Queue"
 msgstr ""
 
 #: core/shortcuts.py:215
-#: gui/mainframe.py:2784
+#: gui/mainframe.py:2787
 msgid "Play Next in Queue"
 msgstr ""
 
 #: core/shortcuts.py:216
-#: gui/mainframe.py:2788
+#: gui/mainframe.py:2791
 msgid "Play Previous in Queue"
 msgstr ""
 
@@ -1116,25 +1798,25 @@ msgid "Import Site Cookies"
 msgstr ""
 
 #: core/shortcuts.py:222
-#: gui/dialogs.py:9479
+#: gui/dialogs.py:9490
 msgid "YouTube Account"
 msgstr ""
 
 #: core/shortcuts.py:224
-#: gui/mainframe.py:4100
-#: gui/mainframe.py:4136
+#: gui/mainframe.py:4103
+#: gui/mainframe.py:4139
 msgid "Back Up Data"
 msgstr ""
 
 #: core/shortcuts.py:225
-#: gui/mainframe.py:4146
-#: gui/mainframe.py:4161
-#: gui/mainframe.py:4184
+#: gui/mainframe.py:4149
+#: gui/mainframe.py:4164
+#: gui/mainframe.py:4187
 msgid "Restore Data"
 msgstr ""
 
 #: core/shortcuts.py:226
-#: gui/dialogs.py:8477
+#: gui/dialogs.py:8488
 msgid "Configure Persistent Search"
 msgstr ""
 
@@ -1148,77 +1830,112 @@ msgid "Announce Version"
 msgstr ""
 
 #: core/shortcuts.py:231
-#: gui/mainframe.py:737
+#: gui/mainframe.py:738
 msgid "User Guide"
 msgstr ""
 
-#: core/smart_folders.py:315
-#: core/smart_folders.py:333
-msgid "all articles"
+#: core/site_cookies.py:96
+msgid "Looks like a valid cookie export."
+msgstr ""
+
+#: core/smart_folders.py:287
+msgid "title"
+msgstr ""
+
+#: core/smart_folders.py:288
+msgid "content"
+msgstr ""
+
+#: core/smart_folders.py:289
+msgid "description"
+msgstr ""
+
+#: core/smart_folders.py:290
+msgid "author"
 msgstr ""
 
 #: core/smart_folders.py:291
-msgid "is read"
+#: gui/dialogs.py:5147
+msgid "feed"
 msgstr ""
 
 #: core/smart_folders.py:292
-msgid "is unread"
+#: gui/dialogs.py:6056
+#: gui/dialogs.py:7059
+msgid "URL"
 msgstr ""
 
 #: core/smart_folders.py:293
-msgid "is a favorite"
+msgid "tag"
 msgstr ""
 
-#: core/smart_folders.py:294
-msgid "is not a favorite"
-msgstr ""
-
-#: core/smart_folders.py:295
-msgid "has been opened"
-msgstr ""
-
-#: core/smart_folders.py:296
-msgid "has not been opened"
-msgstr ""
-
-#: core/smart_folders.py:297
-msgid "was updated"
-msgstr ""
-
-#: core/smart_folders.py:298
-msgid "was not updated"
-msgstr ""
-
-#: core/smart_folders.py:307
-#: core/smart_folders.py:303
-#: gui/mainframe.py:165
-msgid "contains"
-msgstr ""
-
-#: core/smart_folders.py:319
-msgid " OR "
-msgstr ""
-
-#: core/smart_folders.py:319
-msgid " AND "
-msgstr ""
-
-#: core/smart_folders.py:308
-msgid "{field} {verb} \"{value}\""
-msgstr ""
-
-#: core/smart_folders.py:304
-#: gui/mainframe.py:166
-msgid "does not contain"
+#: core/smart_folders.py:331
+#: core/smart_folders.py:349
+msgid "all articles"
 msgstr ""
 
 #: core/smart_folders.py:305
-#: gui/mainframe.py:167
-msgid "equals"
+msgid "is read"
 msgstr ""
 
 #: core/smart_folders.py:306
+msgid "is unread"
+msgstr ""
+
+#: core/smart_folders.py:307
+msgid "is a favorite"
+msgstr ""
+
+#: core/smart_folders.py:308
+msgid "is not a favorite"
+msgstr ""
+
+#: core/smart_folders.py:309
+msgid "has been opened"
+msgstr ""
+
+#: core/smart_folders.py:310
+msgid "has not been opened"
+msgstr ""
+
+#: core/smart_folders.py:311
+msgid "was updated"
+msgstr ""
+
+#: core/smart_folders.py:312
+msgid "was not updated"
+msgstr ""
+
+#: core/smart_folders.py:321
+#: core/smart_folders.py:317
+#: gui/mainframe.py:166
+msgid "contains"
+msgstr ""
+
+#: core/smart_folders.py:335
+msgid " OR "
+msgstr ""
+
+#: core/smart_folders.py:335
+msgid " AND "
+msgstr ""
+
+#: core/smart_folders.py:322
+msgid "{field} {verb} \"{value}\""
+msgstr ""
+
+#: core/smart_folders.py:318
+#: gui/mainframe.py:167
+msgid "does not contain"
+msgstr ""
+
+#: core/smart_folders.py:319
 #: gui/mainframe.py:168
+msgid "equals"
+msgstr ""
+
+#: core/smart_folders.py:320
+#: gui/mainframe.py:169
 msgid "starts with"
 msgstr ""
 
@@ -1254,33 +1971,73 @@ msgstr ""
 msgid "Non-music section of a music video"
 msgstr ""
 
+#: core/translation.py:357
+msgid "OpenRouter models request failed"
+msgstr ""
+
+#: core/translation.py:1028
+msgid "Unsupported translation provider: {provider}"
+msgstr ""
+
+#: core/translation.py:428
+#: core/translation.py:639
+msgid "Missing {provider} API key."
+msgstr ""
+
+#: core/translation.py:449
+#: core/translation.py:653
+msgid "No {provider} translation models configured."
+msgstr ""
+
+#: core/translation.py:351
+#: core/translation.py:356
+msgid "OpenRouter models request failed: {error}"
+msgstr ""
+
+#: core/translation.py:363
+msgid "OpenRouter models response was not valid JSON: {error}"
+msgstr ""
+
+#: core/updater.py:298
+msgid "Forgejo API rate limit reached. Try again later."
+msgstr ""
+
 #: core/updater.py:458
 msgid "Update available."
 msgstr ""
 
-#: core/updater.py:681
+#: core/updater.py:685
 msgid "Authenticode verification failed: PowerShell was not found."
 msgstr ""
 
-#: core/updater.py:1026
+#: core/updater.py:1030
 msgid "Verifying download…"
 msgstr ""
 
-#: core/updater.py:1041
+#: core/updater.py:1045
 msgid "Extracting update…"
 msgstr ""
 
-#: core/updater.py:1079
-#: core/updater.py:1134
-#: core/updater.py:1213
+#: core/updater.py:1083
+#: core/updater.py:1138
+#: core/updater.py:1217
 msgid "Verifying signature…"
 msgstr ""
 
-#: core/updater.py:1084
-#: core/updater.py:1139
-#: core/updater.py:1218
-#: core/updater.py:1238
+#: core/updater.py:1088
+#: core/updater.py:1143
+#: core/updater.py:1222
+#: core/updater.py:1242
 msgid "Preparing restart…"
+msgstr ""
+
+#: core/updater.py:1121
+#: core/updater.py:1298
+msgid "Update prepared. The app will restart after it exits."
+msgstr ""
+
+#: core/updater.py:1175
+msgid "Installer update prepared. The app will restart after it exits."
 msgstr ""
 
 #: core/updater.py:244
@@ -1319,31 +2076,31 @@ msgstr ""
 msgid "Update manifest has an invalid SHA-256 hash."
 msgstr ""
 
-#: core/updater.py:957
+#: core/updater.py:961
 msgid "Auto-update is not available for this build."
 msgstr ""
 
-#: core/updater.py:1029
+#: core/updater.py:1033
 msgid "Downloaded update failed SHA-256 verification."
 msgstr ""
 
-#: core/updater.py:1132
+#: core/updater.py:1136
 msgid "Downloaded Windows installer is missing."
 msgstr ""
 
-#: core/updater.py:1201
+#: core/updater.py:1205
 msgid "Could not locate the running .app bundle to update."
 msgstr ""
 
-#: core/updater.py:1209
+#: core/updater.py:1213
 msgid "Update package does not contain a BlindRSS.app bundle."
 msgstr ""
 
-#: core/updater.py:1211
+#: core/updater.py:1215
 msgid "Update package .app is missing its executable."
 msgstr ""
 
-#: core/updater.py:1236
+#: core/updater.py:1240
 msgid "Update package is missing the BlindRSS executable."
 msgstr ""
 
@@ -1351,21 +2108,25 @@ msgstr ""
 msgid "Failed to download update metadata. Forgejo may be temporarily unavailable; please try again in a few minutes."
 msgstr ""
 
-#: core/updater.py:1002
-#: core/updater.py:1010
+#: core/updater.py:676
+msgid "Signature check failed: {status}"
+msgstr ""
+
+#: core/updater.py:1006
+#: core/updater.py:1014
 msgid "Downloading update…"
 msgstr ""
 
-#: core/updater.py:1021
+#: core/updater.py:1025
 msgid "Failed to download update. Forgejo may be temporarily unavailable; please try again in a few minutes."
 msgstr ""
 
-#: core/updater.py:1054
+#: core/updater.py:1058
 #: core/updater.py:364
 msgid "Auto-update is not supported on this platform ({platform})."
 msgstr ""
 
-#: core/updater.py:1195
+#: core/updater.py:1199
 msgid "Update signature verification failed: {error}"
 msgstr ""
 
@@ -1418,20 +2179,25 @@ msgid "Update installer is missing a download URL."
 msgstr ""
 
 #: core/updater.py:680
+#: core/updater.py:666
+msgid " (thumbprint {thumbprint})"
+msgstr ""
+
+#: core/updater.py:684
 msgid "Authenticode verification failed: {error}"
 msgstr ""
 
-#: core/updater.py:1061
+#: core/updater.py:1065
 msgid "Update package is missing {name}."
 msgstr ""
 
-#: core/updater.py:1075
-#: core/updater.py:1130
-#: core/updater.py:1232
+#: core/updater.py:1079
+#: core/updater.py:1134
+#: core/updater.py:1236
 msgid "{name} is missing from the install directory."
 msgstr ""
 
-#: core/updater.py:1205
+#: core/updater.py:1209
 msgid "{name} is missing from the app bundle."
 msgstr ""
 
@@ -1447,18 +2213,18 @@ msgstr ""
 msgid "Unsupported update archive type: {type}"
 msgstr ""
 
-#: core/updater.py:771
-#: core/updater.py:1089
-#: core/updater.py:1143
-#: core/updater.py:1296
+#: core/updater.py:775
+#: core/updater.py:1093
+#: core/updater.py:1147
+#: core/updater.py:1300
 msgid "Failed to start update helper: {error}"
 msgstr ""
 
-#: core/updater.py:984
+#: core/updater.py:988
 msgid "Download failed; retrying (attempt {attempt})…"
 msgstr ""
 
-#: core/updater.py:1045
+#: core/updater.py:1049
 msgid "Failed to extract update: {error}"
 msgstr ""
 
@@ -1470,11 +2236,11 @@ msgstr ""
 msgid "Update installer '{name}' not found in release assets."
 msgstr ""
 
-#: core/updater.py:666
+#: core/updater.py:668
 msgid "Update is signed but not by a trusted certificate{suffix}"
 msgstr ""
 
-#: core/updater.py:1017
+#: core/updater.py:1021
 msgid "Failed to download update: {error}. Forgejo may be temporarily unavailable; please try again in a few minutes."
 msgstr ""
 
@@ -1490,21 +2256,34 @@ msgstr ""
 msgid "{label} {major} (installed)"
 msgstr ""
 
-#: core/utils.py:1607
+#: core/utils.py:1609
 msgid "Just now"
 msgstr ""
 
-#: core/utils.py:1612
+#: core/utils.py:2933
+#: core/utils.py:2947
+msgid "The command is empty."
+msgstr ""
+
+#: core/utils.py:1614
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: core/utils.py:1610
+#: core/utils.py:1612
 msgid "{n} minute ago"
 msgid_plural "{n} minutes ago"
 msgstr[0] ""
 msgstr[1] ""
+
+#: core/utils.py:2940
+msgid "Could not parse the command: {error}"
+msgstr ""
+
+#: core/utils.py:2979
+msgid "Command not found: {command}"
+msgstr ""
 
 #: core/windows_integration.py:48
 msgid "Start BlindRSS at login"
@@ -1518,8 +2297,16 @@ msgstr ""
 msgid "Start BlindRSS when you log in"
 msgstr ""
 
+#: core/windows_integration.py:365
+msgid "Shortcuts are only supported on Windows."
+msgstr ""
+
 #: core/windows_integration.py:101
 msgid "Startup registration is not supported on this platform."
+msgstr ""
+
+#: core/windows_integration.py:277
+msgid "Shortcut was not created."
 msgstr ""
 
 #: core/windows_integration.py:112
@@ -1530,736 +2317,832 @@ msgstr ""
 msgid "BlindRSS will now start when you sign in to Windows."
 msgstr ""
 
+#: core/windows_integration.py:253
+msgid "PowerShell exited with code {code}."
+msgstr ""
+
 #: core/windows_integration.py:115
 msgid "Could not update Windows startup setting: {error}"
 msgstr ""
 
-#: gui/accessibility.py:378
+#: core/windows_integration.py:394
+msgid "Pinned to taskbar."
+msgstr ""
+
+#: core/windows_integration.py:401
+msgid "Created taskbar shortcut file (pin verb unavailable on this Windows build)."
+msgstr ""
+
+#: core/youtube_account.py:141
+msgid "YouTube returned no subscriptions"
+msgstr ""
+
+#: core/youtube_account.py:194
+msgid "YouTube returned no recommendations"
+msgstr ""
+
+#: core/youtube_account.py:216
+#: core/youtube_account.py:251
+msgid "not signed in"
+msgstr ""
+
+#: core/youtube_account.py:254
+msgid "YouTube account changed during the update"
+msgstr ""
+
+#: core/youtube_fulltext.py:756
+#: core/youtube_fulltext.py:720
+msgid "Comments"
+msgstr ""
+
+#: core/youtube_fulltext.py:720
+#: core/youtube_fulltext.py:746
+msgid "Subtitles"
+msgstr ""
+
+#: core/youtube_fulltext.py:722
+#: core/youtube_fulltext.py:746
+msgid "Subtitles ({language})"
+msgstr ""
+
+#: core/youtube_fulltext.py:742
+msgid "No chapters were provided."
+msgstr ""
+
+#: core/youtube_fulltext.py:754
+msgid "No subtitles were available."
+msgstr ""
+
+#: core/youtube_fulltext.py:759
+msgid "YouTube returned an incomplete comment page after retry; all comments received are shown below."
+msgstr ""
+
+#: core/youtube_fulltext.py:735
+msgid "No video description was provided."
+msgstr ""
+
+#: core/youtube_fulltext.py:763
+msgid "No public comments were available."
+msgstr ""
+
+#: core/youtube_fulltext.py:704
+msgid "Comment by {author}:"
+msgstr ""
+
+#: core/youtube_fulltext.py:706
+msgid "Reply level {level} by {author}:"
+msgstr ""
+
+#: core/youtube_takeout.py:134
+msgid "The selected file is not a valid ZIP archive."
+msgstr ""
+
+#: core/youtube_takeout.py:188
+msgid "No subscribable YouTube channels or playlists were found."
+msgstr ""
+
+#: core/youtube_takeout.py:71
+msgid "A file in the Takeout archive is too large: {name}"
+msgstr ""
+
+#: core/youtube_takeout.py:153
+msgid "The selected archive contains too many files."
+msgstr ""
+
+#: core/youtube_takeout.py:160
+msgid "No YouTube and YouTube Music export was found in this archive."
+msgstr ""
+
+#: core/youtube_takeout.py:184
+msgid "Could not read the Takeout archive: {error}"
+msgstr ""
+
+#: gui/accessibility.py:379
 msgid "expanded"
 msgstr ""
 
-#: gui/accessibility.py:378
+#: gui/accessibility.py:379
 msgid "collapsed"
 msgstr ""
 
-#: gui/accessibility.py:61
-#: gui/mainframe.py:4286
-#: gui/mainframe.py:12883
+#: gui/accessibility.py:62
+#: gui/mainframe.py:4289
+#: gui/mainframe.py:12890
 msgid "Untitled chapter"
 msgstr ""
 
-#: gui/accessibility.py:261
+#: gui/accessibility.py:262
 msgid "Unread Articles"
 msgstr ""
 
-#: gui/accessibility.py:262
+#: gui/accessibility.py:263
 msgid "Read Articles"
 msgstr ""
 
+#: gui/accessibility.py:456
 #: gui/accessibility.py:455
-#: gui/accessibility.py:454
 msgid "Load More Articles"
 msgstr ""
 
+#: gui/accessibility.py:459
 #: gui/accessibility.py:458
-#: gui/accessibility.py:457
 msgid "Expand Category"
 msgstr ""
 
+#: gui/accessibility.py:462
 #: gui/accessibility.py:461
-#: gui/accessibility.py:460
 msgid "Collapse Category"
 msgstr ""
 
+#: gui/accessibility.py:465
 #: gui/accessibility.py:464
-#: gui/accessibility.py:463
 msgid "Open or Play Article"
 msgstr ""
 
+#: gui/accessibility.py:468
 #: gui/accessibility.py:467
-#: gui/accessibility.py:466
 msgid "Mark Read"
 msgstr ""
 
+#: gui/accessibility.py:471
 #: gui/accessibility.py:470
-#: gui/accessibility.py:469
 msgid "Mark Unread"
 msgstr ""
 
-#: gui/accessibility.py:473
+#: gui/accessibility.py:474
 msgid "Download Article"
 msgstr ""
 
-#: gui/accessibility.py:486
+#: gui/accessibility.py:487
 msgid "Accessible Article Filter"
 msgstr ""
 
-#: gui/accessibility.py:500
+#: gui/accessibility.py:501
 msgid "Accessible Views"
 msgstr ""
 
-#: gui/accessibility.py:523
+#: gui/accessibility.py:524
 msgid "Accessible Articles"
 msgstr ""
 
-#: gui/accessibility.py:541
-#: gui/accessibility.py:1566
+#: gui/accessibility.py:542
+#: gui/accessibility.py:1567
 msgid "Accessible Article Content"
 msgstr ""
 
-#: gui/accessibility.py:619
+#: gui/accessibility.py:620
 msgid "&Add Feed...	Ctrl+N"
 msgstr ""
 
-#: gui/accessibility.py:620
-#: gui/mainframe.py:2611
+#: gui/accessibility.py:621
+#: gui/mainframe.py:2614
 msgid "&Open Article..."
 msgstr ""
 
-#: gui/accessibility.py:621
-#: gui/mainframe.py:2617
+#: gui/accessibility.py:622
+#: gui/mainframe.py:2620
 msgid "Detect Feeds on &Page..."
 msgstr ""
 
-#: gui/accessibility.py:622
+#: gui/accessibility.py:623
 msgid "Add &Category..."
 msgstr ""
 
-#: gui/accessibility.py:623
+#: gui/accessibility.py:624
 msgid "New Smart F&older..."
 msgstr ""
 
-#: gui/accessibility.py:624
-#: gui/mainframe.py:2641
+#: gui/accessibility.py:625
+#: gui/mainframe.py:2644
 msgid "&Import OPML..."
 msgstr ""
 
-#: gui/accessibility.py:625
-#: gui/mainframe.py:2643
+#: gui/accessibility.py:626
+#: gui/mainframe.py:2646
 msgid "Import &YouTube Takeout..."
 msgstr ""
 
-#: gui/accessibility.py:626
+#: gui/accessibility.py:627
 msgid "&Export OPML..."
 msgstr ""
 
-#: gui/accessibility.py:628
+#: gui/accessibility.py:629
 msgid "&Refresh Feeds	Ctrl+R"
 msgstr ""
 
-#: gui/accessibility.py:629
+#: gui/accessibility.py:630
 msgid "&Stop Refresh"
 msgstr ""
 
-#: gui/accessibility.py:630
+#: gui/accessibility.py:631
 msgid "Mark All in Current View as R&ead"
 msgstr ""
 
-#: gui/accessibility.py:632
-#: gui/mainframe.py:2879
+#: gui/accessibility.py:633
+#: gui/mainframe.py:2882
 msgid "&Settings..."
 msgstr ""
 
-#: gui/accessibility.py:633
-#: gui/article_window.py:287
+#: gui/accessibility.py:634
+#: gui/article_window.py:288
 msgid "Close &Window	Ctrl+W"
 msgstr ""
 
-#: gui/accessibility.py:634
-#: gui/article_window.py:290
-#: gui/mainframe.py:2904
+#: gui/accessibility.py:635
+#: gui/article_window.py:291
+#: gui/mainframe.py:2907
 msgid "&File"
-msgstr ""
-
-#: gui/accessibility.py:637
-#: gui/accessibility.py:888
-msgid "&Open or Play"
 msgstr ""
 
 #: gui/accessibility.py:638
 #: gui/accessibility.py:889
-#: gui/article_window.py:279
-msgid "Open in &Browser"
+msgid "&Open or Play"
 msgstr ""
 
-#: gui/accessibility.py:640
-#: gui/accessibility.py:891
-#: gui/article_window.py:298
-msgid "Copy &Link"
+#: gui/accessibility.py:639
+#: gui/accessibility.py:890
+#: gui/article_window.py:280
+msgid "Open in &Browser"
 msgstr ""
 
 #: gui/accessibility.py:641
 #: gui/accessibility.py:892
-msgid "Copy &Text"
+#: gui/article_window.py:299
+msgid "Copy &Link"
 msgstr ""
 
 #: gui/accessibility.py:642
 #: gui/accessibility.py:893
+msgid "Copy &Text"
+msgstr ""
+
+#: gui/accessibility.py:643
+#: gui/accessibility.py:894
 msgid "Copy &Media Link"
 msgstr ""
 
-#: gui/accessibility.py:644
-msgid "Toggle &Favorite	Ctrl+D"
-msgstr ""
-
 #: gui/accessibility.py:645
-#: gui/accessibility.py:897
-msgid "Mark &Read"
+msgid "Toggle &Favorite	Ctrl+D"
 msgstr ""
 
 #: gui/accessibility.py:646
 #: gui/accessibility.py:898
-msgid "Mark &Unread"
+msgid "Mark &Read"
 msgstr ""
 
 #: gui/accessibility.py:647
-#: gui/mainframe.py:16692
-msgid "De&lete"
+#: gui/accessibility.py:899
+msgid "Mark &Unread"
 msgstr ""
 
-#: gui/accessibility.py:649
-#: gui/accessibility.py:904
-msgid "&Download"
+#: gui/accessibility.py:648
+#: gui/mainframe.py:16699
+msgid "De&lete"
 msgstr ""
 
 #: gui/accessibility.py:650
 #: gui/accessibility.py:905
-msgid "Detect &Audio"
+msgid "&Download"
 msgstr ""
 
 #: gui/accessibility.py:651
-msgid "&Find in Article...	Ctrl+F"
+#: gui/accessibility.py:906
+msgid "Detect &Audio"
 msgstr ""
 
 #: gui/accessibility.py:652
-#: gui/accessibility.py:907
-msgid "View &History..."
+msgid "&Find in Article...	Ctrl+F"
 msgstr ""
 
 #: gui/accessibility.py:653
 #: gui/accessibility.py:908
-msgid "View Feed De&scription..."
+msgid "View &History..."
 msgstr ""
 
 #: gui/accessibility.py:654
+#: gui/accessibility.py:909
+msgid "View Feed De&scription..."
+msgstr ""
+
+#: gui/accessibility.py:655
 msgid "&Article"
 msgstr ""
 
-#: gui/accessibility.py:657
+#: gui/accessibility.py:658
 msgid "&Show or Hide Player"
 msgstr ""
 
-#: gui/accessibility.py:658
+#: gui/accessibility.py:659
 msgid "Open Play &Queue..."
 msgstr ""
 
-#: gui/accessibility.py:659
+#: gui/accessibility.py:660
 msgid "Play &Next in Queue"
 msgstr ""
 
-#: gui/accessibility.py:660
+#: gui/accessibility.py:661
 msgid "Play &Previous in Queue"
 msgstr ""
 
-#: gui/accessibility.py:661
-#: gui/mainframe.py:2819
+#: gui/accessibility.py:662
+#: gui/mainframe.py:2822
 msgid "&Equalizer..."
 msgstr ""
 
-#: gui/accessibility.py:662
-#: gui/mainframe.py:2908
+#: gui/accessibility.py:663
+#: gui/mainframe.py:2911
 msgid "&Player"
 msgstr ""
 
-#: gui/accessibility.py:665
+#: gui/accessibility.py:666
 msgid "&Persistent Search..."
 msgstr ""
 
-#: gui/accessibility.py:666
+#: gui/accessibility.py:667
 msgid "&Filter Rules..."
 msgstr ""
 
-#: gui/accessibility.py:667
+#: gui/accessibility.py:668
 msgid "Find a Podcast or &RSS..."
 msgstr ""
 
-#: gui/accessibility.py:668
-#: gui/mainframe.py:2849
+#: gui/accessibility.py:669
+#: gui/mainframe.py:2852
 msgid "Podcast &Archive..."
 msgstr ""
 
-#: gui/accessibility.py:669
-#: gui/mainframe.py:2853
+#: gui/accessibility.py:670
+#: gui/mainframe.py:2856
 msgid "&Video Search..."
 msgstr ""
 
-#: gui/accessibility.py:670
-#: gui/mainframe.py:2862
+#: gui/accessibility.py:671
+#: gui/mainframe.py:2865
 msgid "Import Site &Cookies..."
 msgstr ""
 
-#: gui/accessibility.py:671
+#: gui/accessibility.py:672
 msgid "RSS &Log..."
 msgstr ""
 
-#: gui/accessibility.py:672
-#: gui/mainframe.py:2909
+#: gui/accessibility.py:673
+#: gui/mainframe.py:2912
 msgid "&Tools"
 msgstr ""
 
-#: gui/accessibility.py:675
-#: gui/mainframe.py:2875
+#: gui/accessibility.py:676
+#: gui/mainframe.py:2878
 msgid "&Keyboard Shortcuts..."
 msgstr ""
 
-#: gui/accessibility.py:676
-#: gui/mainframe.py:2631
+#: gui/accessibility.py:677
+#: gui/mainframe.py:2634
 msgid "View Feed &Errors..."
 msgstr ""
 
-#: gui/accessibility.py:677
-#: gui/mainframe.py:2890
-msgid "Check for &Updates..."
-msgstr ""
-
 #: gui/accessibility.py:678
-#: gui/mainframe.py:2899
-msgid "Report an &issue on GitHub..."
+#: gui/mainframe.py:2893
+msgid "Check for &Updates..."
 msgstr ""
 
 #: gui/accessibility.py:679
 #: gui/mainframe.py:2902
-msgid "&About"
+msgid "Report an &issue on GitHub..."
 msgstr ""
 
 #: gui/accessibility.py:680
-#: gui/mainframe.py:2910
+#: gui/mainframe.py:2905
+msgid "&About"
+msgstr ""
+
+#: gui/accessibility.py:681
+#: gui/mainframe.py:2913
 msgid "&Help"
 msgstr ""
 
-#: gui/accessibility.py:836
-#: gui/mainframe.py:6294
+#: gui/accessibility.py:837
+#: gui/mainframe.py:6297
 msgid "No feed description is available for this item."
 msgstr ""
 
-#: gui/accessibility.py:851
-#: gui/mainframe.py:11761
+#: gui/accessibility.py:852
+#: gui/mainframe.py:11768
 msgid "Find in article:"
 msgstr ""
 
-#: gui/accessibility.py:851
-#: gui/mainframe.py:11761
+#: gui/accessibility.py:852
+#: gui/mainframe.py:11768
 msgid "Find"
 msgstr ""
 
-#: gui/accessibility.py:895
+#: gui/accessibility.py:896
 msgid "Remove from &Favorites"
 msgstr ""
 
-#: gui/accessibility.py:895
+#: gui/accessibility.py:896
 msgid "Add to &Favorites"
 msgstr ""
 
-#: gui/accessibility.py:906
+#: gui/accessibility.py:907
 msgid "&Find in Article..."
 msgstr ""
 
-#: gui/accessibility.py:983
+#: gui/accessibility.py:984
 msgid "&Add Feed..."
 msgstr ""
 
-#: gui/accessibility.py:984
+#: gui/accessibility.py:985
 msgid "Add Cate&gory..."
 msgstr ""
 
-#: gui/accessibility.py:985
+#: gui/accessibility.py:986
 msgid "New Smart &Folder..."
 msgstr ""
 
-#: gui/accessibility.py:1226
-#: gui/mainframe.py:9152
+#: gui/accessibility.py:1227
+#: gui/mainframe.py:9159
 msgid "Refreshing feeds..."
 msgstr ""
 
-#: gui/accessibility.py:1394
-#: gui/accessibility.py:1392
+#: gui/accessibility.py:1395
+#: gui/accessibility.py:1393
 msgid "Loading articles..."
 msgstr ""
 
-#: gui/accessibility.py:1542
+#: gui/accessibility.py:1543
 msgid "Chapter availability: Loading."
 msgstr ""
 
-#: gui/accessibility.py:2136
-#: gui/accessibility.py:1751
-#: gui/mainframe.py:7211
-#: gui/mainframe.py:6944
+#: gui/accessibility.py:2137
+#: gui/accessibility.py:1752
+#: gui/mainframe.py:7218
+#: gui/mainframe.py:6951
 msgid "Full text loaded."
 msgstr ""
 
-#: gui/accessibility.py:2138
-#: gui/mainframe.py:7213
+#: gui/accessibility.py:2139
+#: gui/mainframe.py:7220
 msgid "Full text unavailable. Showing feed content."
 msgstr ""
 
-#: gui/accessibility.py:2358
+#: gui/accessibility.py:2359
 msgid "Loading more articles..."
 msgstr ""
 
-#: gui/accessibility.py:90
+#: gui/accessibility.py:91
 msgid "Chapters available: {count}."
 msgstr ""
 
-#: gui/accessibility.py:93
+#: gui/accessibility.py:94
 msgid "Chapter {index}: {timestamp}, {title}."
 msgstr ""
 
-#: gui/accessibility.py:384
+#: gui/accessibility.py:385
 msgid "BlindRSS Accessible Browser"
 msgstr ""
 
-#: gui/accessibility.py:443
+#: gui/accessibility.py:444
 msgid "VoiceOver-friendly browser for feeds, articles, and content. Use the lists below to choose a view and article."
 msgstr ""
 
-#: gui/accessibility.py:476
+#: gui/accessibility.py:477
 msgid "Rich View"
 msgstr ""
 
-#: gui/accessibility.py:483
+#: gui/accessibility.py:484
 msgid "Filter Articles:"
 msgstr ""
 
-#: gui/accessibility.py:497
+#: gui/accessibility.py:498
 msgid "Views"
 msgstr ""
 
-#: gui/accessibility.py:511
+#: gui/accessibility.py:512
 msgid "Categories can be expanded or collapsed. Use the buttons, or use Right Arrow to expand and Left Arrow to collapse."
 msgstr ""
 
-#: gui/accessibility.py:530
+#: gui/accessibility.py:531
 msgid "Choose a view to load articles."
 msgstr ""
 
-#: gui/accessibility.py:535
+#: gui/accessibility.py:536
 msgid "Article Content"
 msgstr ""
 
-#: gui/accessibility.py:730
-#: gui/accessibility.py:1005
+#: gui/accessibility.py:731
+#: gui/accessibility.py:1006
 msgid "Mark all items in this view as read?"
 msgstr ""
 
-#: gui/accessibility.py:757
+#: gui/accessibility.py:758
 msgid "Added to favorites."
 msgstr ""
 
-#: gui/accessibility.py:757
+#: gui/accessibility.py:758
 msgid "Removed from favorites."
 msgstr ""
 
-#: gui/accessibility.py:818
+#: gui/accessibility.py:819
 msgid "Article deleted."
 msgstr ""
 
-#: gui/accessibility.py:838
-#: gui/mainframe.py:6296
+#: gui/accessibility.py:839
+#: gui/mainframe.py:6299
 msgid "Feed Description"
 msgstr ""
 
-#: gui/accessibility.py:900
+#: gui/accessibility.py:901
 msgid "&Restore"
 msgstr ""
 
-#: gui/accessibility.py:902
+#: gui/accessibility.py:903
 msgid "&Delete"
 msgstr ""
 
-#: gui/accessibility.py:944
+#: gui/accessibility.py:945
 msgid "Article restored."
 msgstr ""
 
-#: gui/accessibility.py:958
+#: gui/accessibility.py:959
 msgid "&Refresh Feed"
 msgstr ""
 
-#: gui/accessibility.py:959
-#: gui/accessibility.py:977
+#: gui/accessibility.py:960
+#: gui/accessibility.py:978
 msgid "Mark All as &Read"
 msgstr ""
 
-#: gui/accessibility.py:960
+#: gui/accessibility.py:961
 msgid "&Copy Feed URL"
 msgstr ""
 
-#: gui/accessibility.py:961
+#: gui/accessibility.py:962
 msgid "&Notifications for This Feed"
 msgstr ""
 
-#: gui/accessibility.py:968
-#: gui/mainframe.py:5726
+#: gui/accessibility.py:969
+#: gui/mainframe.py:5729
 msgid "Use default setting"
 msgstr ""
 
-#: gui/accessibility.py:969
-#: gui/mainframe.py:5727
+#: gui/accessibility.py:970
+#: gui/mainframe.py:5730
 msgid "Always show image alt text"
 msgstr ""
 
-#: gui/accessibility.py:970
-#: gui/mainframe.py:5728
+#: gui/accessibility.py:971
+#: gui/mainframe.py:5731
 msgid "Never show image alt text"
 msgstr ""
 
-#: gui/accessibility.py:971
-#: gui/mainframe.py:5735
+#: gui/accessibility.py:972
+#: gui/mainframe.py:5738
 msgid "Image Alt Text"
 msgstr ""
 
-#: gui/accessibility.py:973
+#: gui/accessibility.py:974
 msgid "Remove &Feed"
 msgstr ""
 
-#: gui/accessibility.py:1058
-#: gui/mainframe.py:8807
-#: gui/mainframe.py:8779
+#: gui/accessibility.py:1059
+#: gui/mainframe.py:8814
+#: gui/mainframe.py:8786
 msgid "The Uncategorized folder cannot be removed."
 msgstr ""
 
-#: gui/accessibility.py:1058
+#: gui/accessibility.py:1059
 #: gui/dialogs.py:5428
-#: gui/mainframe.py:8645
-#: gui/mainframe.py:8802
+#: gui/mainframe.py:8652
+#: gui/mainframe.py:8809
 msgid "Info"
 msgstr ""
 
-#: gui/accessibility.py:1423
+#: gui/accessibility.py:1424
 msgid "Failed to load articles."
 msgstr ""
 
-#: gui/accessibility.py:1529
-#: gui/mainframe.py:7246
-#: gui/mainframe.py:11345
+#: gui/accessibility.py:1530
+#: gui/mainframe.py:7253
+#: gui/mainframe.py:11352
 msgid "Date:"
 msgstr ""
 
-#: gui/accessibility.py:1531
-#: gui/mainframe.py:7248
-#: gui/mainframe.py:11347
+#: gui/accessibility.py:1532
+#: gui/mainframe.py:7255
+#: gui/mainframe.py:11354
 msgid "Link:"
 msgstr ""
 
-#: gui/accessibility.py:95
+#: gui/accessibility.py:96
 msgid " Link: {url}"
 msgstr ""
 
-#: gui/accessibility.py:324
+#: gui/accessibility.py:325
 msgid "Feed:"
 msgstr ""
 
-#: gui/accessibility.py:751
-#: gui/mainframe.py:8567
+#: gui/accessibility.py:752
+#: gui/mainframe.py:8574
 msgid "Could not update favorite."
 msgstr ""
 
-#: gui/accessibility.py:976
+#: gui/accessibility.py:977
 msgid "&Refresh Category"
 msgstr ""
 
-#: gui/accessibility.py:978
+#: gui/accessibility.py:979
 msgid "&Edit Category"
 msgstr ""
 
-#: gui/accessibility.py:979
+#: gui/accessibility.py:980
 msgid "Add &Subcategory"
 msgstr ""
 
-#: gui/accessibility.py:981
+#: gui/accessibility.py:982
 msgid "Remove &Category"
 msgstr ""
 
-#: gui/accessibility.py:1035
+#: gui/accessibility.py:1036
 msgid "Remove this feed?"
 msgstr ""
 
-#: gui/accessibility.py:1035
-#: gui/accessibility.py:1065
-#: gui/mainframe.py:8830
-#: gui/mainframe.py:8785
+#: gui/accessibility.py:1036
+#: gui/accessibility.py:1066
+#: gui/mainframe.py:8837
+#: gui/mainframe.py:8792
 msgid "Confirm"
 msgstr ""
 
-#: gui/accessibility.py:1064
+#: gui/accessibility.py:1065
 msgid "Remove this category? Feeds will be moved to Uncategorized."
 msgstr ""
 
-#: gui/accessibility.py:1075
-#: gui/mainframe.py:8792
+#: gui/accessibility.py:1076
+#: gui/mainframe.py:8799
 msgid "Could not remove category."
 msgstr ""
 
-#: gui/accessibility.py:1075
+#: gui/accessibility.py:1076
 #: gui/dialogs.py:4959
-#: gui/dialogs.py:9729
+#: gui/dialogs.py:9740
 #: gui/dialogs.py:5428
 msgid "Error"
 msgstr ""
 
-#: gui/accessibility.py:1348
-#: gui/accessibility.py:305
+#: gui/accessibility.py:1349
+#: gui/accessibility.py:306
 #: gui/dialogs.py:251
 #: gui/dialogs.py:4451
 msgid "Category:"
 msgstr ""
 
-#: gui/accessibility.py:1350
+#: gui/accessibility.py:1351
 msgid "Expanded category: {label}"
 msgstr ""
 
-#: gui/accessibility.py:1352
+#: gui/accessibility.py:1353
 msgid "Collapsed category: {label}"
 msgstr ""
 
-#: gui/accessibility.py:1424
+#: gui/accessibility.py:1425
 msgid "Failed to load articles: {error}"
 msgstr ""
 
-#: gui/accessibility.py:1469
-#: gui/mainframe.py:1519
-#: gui/mainframe.py:1987
-#: gui/mainframe.py:2031
+#: gui/accessibility.py:1470
+#: gui/mainframe.py:1522
+#: gui/mainframe.py:1990
+#: gui/mainframe.py:2034
 msgid "No articles found."
 msgstr ""
 
-#: gui/accessibility.py:1676
-#: gui/article_window.py:70
-#: gui/article_window.py:101
-#: gui/mainframe.py:6362
+#: gui/accessibility.py:1677
+#: gui/article_window.py:71
+#: gui/article_window.py:102
+#: gui/mainframe.py:6369
 msgid "Article text"
 msgstr ""
 
-#: gui/accessibility.py:326
+#: gui/accessibility.py:327
 msgid ", unread: {unread}"
 msgstr ""
 
-#: gui/accessibility.py:784
+#: gui/accessibility.py:785
 msgid "Delete this article?"
 msgstr ""
 
-#: gui/accessibility.py:1446
+#: gui/accessibility.py:1447
 msgid "Articles loaded: {count}."
 msgstr ""
 
-#: gui/accessibility.py:1449
+#: gui/accessibility.py:1450
 msgid "Articles loaded: {count} of {total}."
 msgstr ""
 
-#: gui/accessibility.py:1787
-#: gui/mainframe.py:6972
+#: gui/accessibility.py:1788
+#: gui/mainframe.py:6979
 msgid "Loading full text..."
 msgstr ""
 
-#: gui/accessibility.py:874
-#: gui/mainframe.py:11548
+#: gui/accessibility.py:875
+#: gui/mainframe.py:11555
 msgid "\"{term}\" was not found."
 msgstr ""
 
-#: gui/article_window.py:187
+#: gui/article_window.py:188
 msgid "Loading article..."
 msgstr ""
 
-#: gui/article_window.py:63
+#: gui/article_window.py:64
 msgid "HTML view"
 msgstr ""
 
-#: gui/article_window.py:191
+#: gui/article_window.py:192
 msgid "Opening article..."
 msgstr ""
 
-#: gui/article_window.py:223
+#: gui/article_window.py:224
 msgid "Article loaded."
 msgstr ""
 
-#: gui/article_window.py:280
+#: gui/article_window.py:281
 msgid "Open this address in your web browser"
 msgstr ""
 
-#: gui/article_window.py:283
+#: gui/article_window.py:284
 msgid "Re&load"
 msgstr ""
 
-#: gui/article_window.py:283
+#: gui/article_window.py:284
 msgid "Fetch this page again"
 msgstr ""
 
-#: gui/article_window.py:288
+#: gui/article_window.py:289
 msgid "Close this article window"
 msgstr ""
 
-#: gui/article_window.py:294
+#: gui/article_window.py:295
 msgid "&Copy Text"
 msgstr ""
 
-#: gui/article_window.py:295
+#: gui/article_window.py:296
 msgid "Copy the whole article to the clipboard"
 msgstr ""
 
-#: gui/article_window.py:299
+#: gui/article_window.py:300
 msgid "Copy this article's address to the clipboard"
 msgstr ""
 
-#: gui/article_window.py:301
-#: gui/mainframe.py:2906
+#: gui/article_window.py:302
+#: gui/mainframe.py:2909
 msgid "&Edit"
 msgstr ""
 
-#: gui/article_window.py:306
+#: gui/article_window.py:307
 msgid "Show the page as formatted HTML instead of plain text"
 msgstr ""
 
-#: gui/article_window.py:310
-#: gui/mainframe.py:2907
+#: gui/article_window.py:311
+#: gui/mainframe.py:2910
 msgid "&View"
 msgstr ""
 
-#: gui/article_window.py:345
+#: gui/article_window.py:346
 msgid "Link copied."
 msgstr ""
 
-#: gui/article_window.py:357
+#: gui/article_window.py:358
 msgid "Article text copied."
 msgstr ""
 
-#: gui/article_window.py:46
-#: gui/article_window.py:218
+#: gui/article_window.py:47
+#: gui/article_window.py:219
 msgid "Article"
 msgstr ""
 
-#: gui/article_window.py:62
+#: gui/article_window.py:63
 msgid "Show in &HTML view"
 msgstr ""
 
-#: gui/article_window.py:158
+#: gui/article_window.py:159
 msgid "The HTML view is not available on this system; showing plain text."
 msgstr ""
 
-#: gui/article_window.py:305
+#: gui/article_window.py:306
 msgid "&HTML View"
 msgstr ""
 
-#: gui/article_window.py:192
+#: gui/article_window.py:193
 msgid "Loading: {url}"
 msgstr ""
 
-#: gui/article_window.py:340
+#: gui/article_window.py:341
 msgid "The link could not be opened in your browser."
 msgstr ""
 
-#: gui/article_window.py:341
+#: gui/article_window.py:342
 #: gui/dialogs.py:441
-#: gui/mainframe.py:5959
-#: gui/mainframe.py:16123
+#: gui/mainframe.py:5962
+#: gui/mainframe.py:16130
 msgid "Open Article"
 msgstr ""
 
@@ -2287,7 +3170,7 @@ msgstr ""
 msgid "Website scan (URL or site name)"
 msgstr ""
 
-#: gui/dialogs.py:8557
+#: gui/dialogs.py:8568
 msgid "Report an issue"
 msgstr ""
 
@@ -2307,6 +3190,10 @@ msgstr ""
 
 #: gui/dialogs.py:2323
 msgid "If you can read this, notifications are working."
+msgstr ""
+
+#: gui/dialogs.py:2870
+msgid "To use your YouTube login with yt-dlp:\n\n1. Install a cookies.txt exporter extension in your browser, e.g. \"Get cookies.txt LOCALLY\".\n2. Open youtube.com and make sure you are signed in.\n3. Click the extension and Export to download a cookies.txt.\n4. Come back here and choose \"Find my export\".\n\nCookies are only needed for age-restricted, private, or members-only videos. Firefox and LibreWolf do not need this — their cookies are detected automatically."
 msgstr ""
 
 #: gui/dialogs.py:3477
@@ -2330,11 +3217,11 @@ msgstr ""
 msgid "App Install Folder"
 msgstr ""
 
-#: gui/dialogs.py:8559
+#: gui/dialogs.py:8570
 msgid "Issue title: one line saying what went wrong or what you would like"
 msgstr ""
 
-#: gui/dialogs.py:8565
+#: gui/dialogs.py:8576
 msgid "Describe what you did, what happened, and what you expected.\nYour browser then opens GitHub with this filled in. Sign in and press Create."
 msgstr ""
 
@@ -2353,7 +3240,7 @@ msgstr ""
 #: gui/dialogs.py:253
 #: gui/dialogs.py:4453
 #: gui/dialogs.py:5287
-#: gui/dialogs.py:8977
+#: gui/dialogs.py:8988
 msgid "Category"
 msgstr ""
 
@@ -2879,7 +3766,7 @@ msgid "Delete behavior for this feed"
 msgstr ""
 
 #: gui/dialogs.py:4872
-#: gui/mainframe.py:8712
+#: gui/mainframe.py:8719
 msgid "Category name"
 msgstr ""
 
@@ -2902,7 +3789,7 @@ msgstr ""
 #: gui/dialogs.py:4977
 #: gui/dialogs.py:5307
 #: gui/dialogs.py:5629
-#: gui/dialogs.py:7052
+#: gui/dialogs.py:7063
 msgid "Close"
 msgstr ""
 
@@ -2930,8 +3817,8 @@ msgstr ""
 
 #: gui/dialogs.py:5071
 #: gui/dialogs.py:2177
-#: gui/mainframe.py:782
-#: gui/mainframe.py:13324
+#: gui/mainframe.py:783
+#: gui/mainframe.py:13331
 msgid "Unknown error"
 msgstr ""
 
@@ -3018,7 +3905,7 @@ msgid "Search source"
 msgstr ""
 
 #: gui/dialogs.py:6052
-#: gui/dialogs.py:7040
+#: gui/dialogs.py:7051
 msgid "Search results"
 msgstr ""
 
@@ -3028,183 +3915,178 @@ msgid "Provider"
 msgstr ""
 
 #: gui/dialogs.py:6055
-#: gui/dialogs.py:7047
+#: gui/dialogs.py:7058
 msgid "Details"
 msgstr ""
 
-#: gui/dialogs.py:6056
-#: gui/dialogs.py:7048
-msgid "URL"
-msgstr ""
-
-#: gui/dialogs.py:6994
+#: gui/dialogs.py:7005
 msgid "Video search"
 msgstr ""
 
-#: gui/dialogs.py:6995
+#: gui/dialogs.py:7006
 msgid "Search videos across sites"
 msgstr ""
 
-#: gui/dialogs.py:7007
+#: gui/dialogs.py:7018
 msgid "Search sites"
 msgstr ""
 
-#: gui/dialogs.py:7011
+#: gui/dialogs.py:7022
 msgid "Filter results by site"
 msgstr ""
 
-#: gui/dialogs.py:7018
+#: gui/dialogs.py:7029
 msgid "Sort results"
 msgstr ""
 
-#: gui/dialogs.py:7019
+#: gui/dialogs.py:7030
 msgid "Relevance"
 msgstr ""
 
-#: gui/dialogs.py:7019
-#: gui/dialogs.py:7044
+#: gui/dialogs.py:7030
+#: gui/dialogs.py:7055
 msgid "Site"
 msgstr ""
 
-#: gui/dialogs.py:7019
-#: gui/dialogs.py:7046
+#: gui/dialogs.py:7030
+#: gui/dialogs.py:7057
 msgid "Plays"
 msgstr ""
 
-#: gui/dialogs.py:7045
+#: gui/dialogs.py:7056
 msgid "Kind"
 msgstr ""
 
-#: gui/dialogs.py:8023
+#: gui/dialogs.py:8034
 msgid "Searching"
 msgstr ""
 
-#: gui/dialogs.py:8023
+#: gui/dialogs.py:8034
 msgid "Loading more"
 msgstr ""
 
-#: gui/dialogs.py:8246
+#: gui/dialogs.py:8257
 #: gui/dialogs.py:5624
 #: gui/player.py:2076
 #: gui/player.py:6230
 msgid "Play"
 msgstr ""
 
-#: gui/dialogs.py:8247
-#: gui/dialogs.py:8424
+#: gui/dialogs.py:8258
+#: gui/dialogs.py:8435
 msgid "Subscribe"
 msgstr ""
 
-#: gui/dialogs.py:8248
+#: gui/dialogs.py:8259
 msgid "Copy URL"
 msgstr ""
 
-#: gui/dialogs.py:8453
+#: gui/dialogs.py:8464
 msgid "Subscribed (native)"
 msgstr ""
 
-#: gui/dialogs.py:8456
+#: gui/dialogs.py:8467
 msgid "Subscribed (source)"
 msgstr ""
 
-#: gui/dialogs.py:8486
+#: gui/dialogs.py:8497
 msgid "Saved searches"
 msgstr ""
 
-#: gui/dialogs.py:8518
+#: gui/dialogs.py:8529
 msgid "Search query:"
 msgstr ""
 
-#: gui/dialogs.py:8518
+#: gui/dialogs.py:8529
 msgid "Add Search"
 msgstr ""
 
-#: gui/dialogs.py:8666
+#: gui/dialogs.py:8677
 msgid "Queued media"
 msgstr ""
 
-#: gui/dialogs.py:8794
+#: gui/dialogs.py:8805
 msgid "&Pause"
 msgstr ""
 
-#: gui/dialogs.py:8794
-#: gui/dialogs.py:8677
+#: gui/dialogs.py:8805
+#: gui/dialogs.py:8688
 msgid "&Play"
 msgstr ""
 
-#: gui/dialogs.py:8899
+#: gui/dialogs.py:8910
 msgid "Captured keyboard shortcut"
 msgstr ""
 
-#: gui/dialogs.py:8976
+#: gui/dialogs.py:8987
 msgid "Keyboard shortcuts"
 msgstr ""
 
-#: gui/dialogs.py:8978
+#: gui/dialogs.py:8989
 msgid "Command"
 msgstr ""
 
-#: gui/dialogs.py:8979
+#: gui/dialogs.py:8990
 msgid "Shortcut"
 msgstr ""
 
-#: gui/dialogs.py:9224
+#: gui/dialogs.py:9235
 msgid "Preset"
 msgstr ""
 
-#: gui/dialogs.py:9233
+#: gui/dialogs.py:9244
 msgid "Preamp"
 msgstr ""
 
-#: gui/dialogs.py:9316
+#: gui/dialogs.py:9327
 msgid "Custom"
 msgstr ""
 
-#: gui/dialogs.py:9403
+#: gui/dialogs.py:9414
 msgid "Name for this equalizer preset:"
 msgstr ""
 
-#: gui/dialogs.py:9403
-#: gui/dialogs.py:9429
-#: gui/dialogs.py:9415
+#: gui/dialogs.py:9414
+#: gui/dialogs.py:9440
+#: gui/dialogs.py:9426
 msgid "Save Preset"
 msgstr ""
 
-#: gui/dialogs.py:9491
+#: gui/dialogs.py:9502
 msgid "YouTube account status"
 msgstr ""
 
-#: gui/dialogs.py:9513
+#: gui/dialogs.py:9524
 msgid "YouTube account category"
 msgstr ""
 
-#: gui/dialogs.py:9584
+#: gui/dialogs.py:9595
 msgid "Getting a sign-in code..."
 msgstr ""
 
-#: gui/dialogs.py:9636
-#: gui/dialogs.py:9549
+#: gui/dialogs.py:9647
+#: gui/dialogs.py:9560
 msgid "Signed in to YouTube."
 msgstr ""
 
-#: gui/dialogs.py:9648
+#: gui/dialogs.py:9659
 msgid "Signed in to YouTube. Updating subscriptions and recommendations..."
 msgstr ""
 
-#: gui/dialogs.py:9662
+#: gui/dialogs.py:9673
 msgid "Signed out. Feeds already added stay in BlindRSS."
 msgstr ""
 
-#: gui/dialogs.py:9667
+#: gui/dialogs.py:9678
 msgid "Updating your YouTube subscriptions and recommendations..."
 msgstr ""
 
-#: gui/dialogs.py:9718
-#: gui/mainframe.py:8710
+#: gui/dialogs.py:9729
+#: gui/mainframe.py:8717
 msgid "Category name:"
 msgstr ""
 
-#: gui/dialogs.py:9718
+#: gui/dialogs.py:9729
 msgid "New Category"
 msgstr ""
 
@@ -3213,19 +4095,19 @@ msgid "Use the global column layout"
 msgstr ""
 
 #: gui/dialogs.py:144
-#: gui/dialogs.py:8681
-#: gui/mainframe.py:16693
+#: gui/dialogs.py:8692
+#: gui/mainframe.py:16700
 msgid "Move &Up"
 msgstr ""
 
 #: gui/dialogs.py:145
-#: gui/dialogs.py:8685
-#: gui/mainframe.py:16694
+#: gui/dialogs.py:8696
+#: gui/mainframe.py:16701
 msgid "Move &Down"
 msgstr ""
 
 #: gui/dialogs.py:146
-#: gui/dialogs.py:8994
+#: gui/dialogs.py:9005
 msgid "Reset All to &Defaults"
 msgstr ""
 
@@ -3239,8 +4121,8 @@ msgstr ""
 
 #: gui/dialogs.py:401
 #: gui/dialogs.py:5807
-#: gui/mainframe.py:14019
-#: gui/mainframe.py:14038
+#: gui/mainframe.py:14026
+#: gui/mainframe.py:14045
 msgid "Downloads are disabled. Enable them in Settings > Downloads."
 msgstr ""
 
@@ -3253,17 +4135,17 @@ msgid "Add BlindRSS Shortcuts"
 msgstr ""
 
 #: gui/dialogs.py:508
-#: gui/mainframe.py:776
+#: gui/mainframe.py:777
 msgid "Desktop"
 msgstr ""
 
 #: gui/dialogs.py:512
-#: gui/mainframe.py:777
+#: gui/mainframe.py:778
 msgid "Start Menu"
 msgstr ""
 
 #: gui/dialogs.py:516
-#: gui/mainframe.py:778
+#: gui/mainframe.py:779
 msgid "Taskbar"
 msgstr ""
 
@@ -4405,8 +5287,8 @@ msgid "Where BlindRSS stores config.json and rss.db.\nUser Data Folder keeps you
 msgstr ""
 
 #: gui/dialogs.py:4077
-#: gui/mainframe.py:15953
-#: gui/mainframe.py:15921
+#: gui/mainframe.py:15960
+#: gui/mainframe.py:15928
 msgid "Updates"
 msgstr ""
 
@@ -4557,9 +5439,9 @@ msgid "Select one or more episodes first."
 msgstr ""
 
 #: gui/dialogs.py:5808
-#: gui/mainframe.py:14019
-#: gui/mainframe.py:14038
-#: gui/mainframe.py:16226
+#: gui/mainframe.py:14026
+#: gui/mainframe.py:14045
+#: gui/mainframe.py:16233
 msgid "Downloads disabled"
 msgstr ""
 
@@ -4580,13 +5462,13 @@ msgid "Stopping; this window will close when the active work finishes."
 msgstr ""
 
 #: gui/dialogs.py:6041
-#: gui/dialogs.py:6997
+#: gui/dialogs.py:7008
 msgid "Search"
 msgstr ""
 
 #: gui/dialogs.py:6047
-#: gui/dialogs.py:7027
-#: gui/dialogs.py:8352
+#: gui/dialogs.py:7038
+#: gui/dialogs.py:8363
 msgid "Ready."
 msgstr ""
 
@@ -4594,304 +5476,304 @@ msgstr ""
 msgid "Searching all sources..."
 msgstr ""
 
-#: gui/dialogs.py:6999
+#: gui/dialogs.py:7010
 msgid "Load More Results (+80/site)"
 msgstr ""
 
-#: gui/dialogs.py:7654
+#: gui/dialogs.py:7665
 msgid "All searchable sites"
 msgstr ""
 
-#: gui/dialogs.py:7657
+#: gui/dialogs.py:7668
 msgid "Adult sites (all)"
 msgstr ""
 
-#: gui/dialogs.py:7667
+#: gui/dialogs.py:7678
 msgid "All sites"
 msgstr ""
 
-#: gui/dialogs.py:7959
+#: gui/dialogs.py:7970
 msgid "No searchable sites."
 msgstr ""
 
-#: gui/dialogs.py:8156
+#: gui/dialogs.py:8167
 msgid "{completed}/{total} site"
 msgid_plural "{completed}/{total} sites"
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/dialogs.py:8159
+#: gui/dialogs.py:8170
 msgid "{count} result"
 msgid_plural "{count} results"
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/dialogs.py:8424
+#: gui/dialogs.py:8435
 msgid "Parent window does not support subscribing from this dialog."
 msgstr ""
 
-#: gui/dialogs.py:8490
+#: gui/dialogs.py:8501
 msgid "Add..."
 msgstr ""
 
-#: gui/dialogs.py:8491
+#: gui/dialogs.py:8502
 msgid "Remove"
 msgstr ""
 
-#: gui/dialogs.py:8601
+#: gui/dialogs.py:8612
 msgid "Copyright (c) 2024-2026 serrebidev and contributors"
 msgstr ""
 
-#: gui/dialogs.py:8606
+#: gui/dialogs.py:8617
 msgid "Author: serrebidev."
 msgstr ""
 
-#: gui/dialogs.py:8614
+#: gui/dialogs.py:8625
 msgid "Follow me on GitHub (@serrebidev)"
 msgstr ""
 
-#: gui/dialogs.py:8615
+#: gui/dialogs.py:8626
 msgid "Visit Repository on GitHub"
 msgstr ""
 
-#: gui/dialogs.py:8616
+#: gui/dialogs.py:8627
 msgid "Visit Repository on Forgejo"
 msgstr ""
 
-#: gui/dialogs.py:8617
+#: gui/dialogs.py:8628
 msgid "Projects: projects.serrebiradio.com"
 msgstr ""
 
-#: gui/dialogs.py:8618
+#: gui/dialogs.py:8629
 msgid "Telegram: SerrebiProjects"
 msgstr ""
 
-#: gui/dialogs.py:8619
+#: gui/dialogs.py:8630
 msgid "Full Credits"
 msgstr ""
 
-#: gui/dialogs.py:8620
+#: gui/dialogs.py:8631
 msgid "View Changelog"
 msgstr ""
 
-#: gui/dialogs.py:8689
+#: gui/dialogs.py:8700
 msgid "&Remove"
 msgstr ""
 
-#: gui/dialogs.py:8693
+#: gui/dialogs.py:8704
 msgid "&Clear All"
 msgstr ""
 
-#: gui/dialogs.py:8760
+#: gui/dialogs.py:8771
 msgid "Untitled"
 msgstr ""
 
-#: gui/dialogs.py:8781
+#: gui/dialogs.py:8792
 msgid "The play queue is empty."
 msgstr ""
 
-#: gui/dialogs.py:8842
+#: gui/dialogs.py:8853
 msgid "Remove all items from the play queue?"
 msgstr ""
 
-#: gui/dialogs.py:8843
+#: gui/dialogs.py:8854
 msgid "Clear Play Queue"
 msgstr ""
 
-#: gui/dialogs.py:8885
+#: gui/dialogs.py:8896
 msgid "Press Shortcut"
 msgstr ""
 
-#: gui/dialogs.py:8898
+#: gui/dialogs.py:8909
 msgid "Waiting for a key…"
 msgstr ""
 
-#: gui/dialogs.py:8971
+#: gui/dialogs.py:8982
 msgid "Select a command and choose Change to set its shortcut."
 msgstr ""
 
-#: gui/dialogs.py:8986
+#: gui/dialogs.py:8997
 msgid "&Change Shortcut..."
 msgstr ""
 
-#: gui/dialogs.py:8990
+#: gui/dialogs.py:9001
 msgid "&Remove Shortcut"
 msgstr ""
 
-#: gui/dialogs.py:9019
+#: gui/dialogs.py:9030
 msgid "Enter"
 msgstr ""
 
-#: gui/dialogs.py:9019
+#: gui/dialogs.py:9030
 msgid "Open or play the selected article"
 msgstr ""
 
-#: gui/dialogs.py:9020
+#: gui/dialogs.py:9031
 msgid "Del"
 msgstr ""
 
-#: gui/dialogs.py:9020
+#: gui/dialogs.py:9031
 msgid "Delete the selected article"
 msgstr ""
 
-#: gui/dialogs.py:9021
+#: gui/dialogs.py:9032
 msgid "Shift+Del"
 msgstr ""
 
-#: gui/dialogs.py:9021
+#: gui/dialogs.py:9032
 msgid "Delete the selected article without confirmation"
 msgstr ""
 
-#: gui/dialogs.py:9022
+#: gui/dialogs.py:9033
 msgid "Backspace"
 msgstr ""
 
-#: gui/dialogs.py:9022
+#: gui/dialogs.py:9033
 msgid "Toggle read/unread in the article list"
 msgstr ""
 
-#: gui/dialogs.py:9023
+#: gui/dialogs.py:9034
 msgid "Refresh feeds (fixed alias)"
 msgstr ""
 
-#: gui/dialogs.py:9024
+#: gui/dialogs.py:9035
 msgid "Ctrl+Left / Ctrl+Right"
 msgstr ""
 
-#: gui/dialogs.py:9024
+#: gui/dialogs.py:9035
 msgid "Rewind / fast forward playback"
 msgstr ""
 
-#: gui/dialogs.py:9025
+#: gui/dialogs.py:9036
 msgid "Ctrl+Up / Ctrl+Down"
 msgstr ""
 
-#: gui/dialogs.py:9025
+#: gui/dialogs.py:9036
 msgid "Volume up / volume down"
 msgstr ""
 
-#: gui/dialogs.py:9026
+#: gui/dialogs.py:9037
 msgid "Ctrl+Shift+Left / Ctrl+Shift+Right"
 msgstr ""
 
-#: gui/dialogs.py:9026
+#: gui/dialogs.py:9037
 msgid "Previous / next chapter"
 msgstr ""
 
-#: gui/dialogs.py:9027
+#: gui/dialogs.py:9038
 msgid "Ctrl+F"
 msgstr ""
 
-#: gui/dialogs.py:9027
+#: gui/dialogs.py:9038
 msgid "Find in the article reader"
 msgstr ""
 
-#: gui/dialogs.py:9028
+#: gui/dialogs.py:9039
 msgid "F3 / Shift+F3"
 msgstr ""
 
-#: gui/dialogs.py:9028
+#: gui/dialogs.py:9039
 msgid "Next / previous match in the article reader"
 msgstr ""
 
-#: gui/dialogs.py:9029
+#: gui/dialogs.py:9040
 msgid "F6 / Shift+F6"
 msgstr ""
 
-#: gui/dialogs.py:9029
+#: gui/dialogs.py:9040
 msgid "Move between panes in the rich view"
 msgstr ""
 
-#: gui/dialogs.py:9030
+#: gui/dialogs.py:9041
 msgid "Ctrl+X / Ctrl+C / Ctrl+V / Ctrl+A"
 msgstr ""
 
-#: gui/dialogs.py:9030
+#: gui/dialogs.py:9041
 msgid "Cut / Copy / Paste / Select All in text fields"
 msgstr ""
 
-#: gui/dialogs.py:9044
+#: gui/dialogs.py:9055
 msgid "Fixed keys"
 msgstr ""
 
-#: gui/dialogs.py:9136
+#: gui/dialogs.py:9147
 msgid "Reset all keyboard shortcuts to their defaults?"
 msgstr ""
 
-#: gui/dialogs.py:9137
+#: gui/dialogs.py:9148
 msgid "Reset Shortcuts"
 msgstr ""
 
-#: gui/dialogs.py:9215
+#: gui/dialogs.py:9226
 msgid "&Enable equalizer"
 msgstr ""
 
-#: gui/dialogs.py:9252
+#: gui/dialogs.py:9263
 msgid "&Save as Preset..."
 msgstr ""
 
-#: gui/dialogs.py:9255
+#: gui/dialogs.py:9266
 msgid "&Delete Preset"
 msgstr ""
 
-#: gui/dialogs.py:9258
+#: gui/dialogs.py:9269
 msgid "&Reset (Flat)"
 msgstr ""
 
-#: gui/dialogs.py:9429
+#: gui/dialogs.py:9440
 msgid "Could not save the preset."
 msgstr ""
 
-#: gui/dialogs.py:9441
+#: gui/dialogs.py:9452
 msgid "Delete Preset"
 msgstr ""
 
-#: gui/dialogs.py:9495
+#: gui/dialogs.py:9506
 msgid "&Sign In..."
 msgstr ""
 
-#: gui/dialogs.py:9496
+#: gui/dialogs.py:9507
 msgid "&Open Sign-in Page"
 msgstr ""
 
-#: gui/dialogs.py:9497
+#: gui/dialogs.py:9508
 msgid "&Copy Code"
 msgstr ""
 
-#: gui/dialogs.py:9498
+#: gui/dialogs.py:9509
 msgid "Sign O&ut"
 msgstr ""
 
-#: gui/dialogs.py:9504
+#: gui/dialogs.py:9515
 msgid "&Update subscriptions and recommendations automatically (every 15 minutes)"
 msgstr ""
 
-#: gui/dialogs.py:9515
+#: gui/dialogs.py:9526
 msgid "C&hange Category..."
 msgstr ""
 
-#: gui/dialogs.py:9522
+#: gui/dialogs.py:9533
 msgid "&Update Account Now"
 msgstr ""
 
-#: gui/dialogs.py:9551
+#: gui/dialogs.py:9562
 msgid "Not signed in. Choose Sign In to connect your YouTube account."
 msgstr ""
 
-#: gui/dialogs.py:9607
+#: gui/dialogs.py:9618
 msgid "The sign-in code expired."
 msgstr ""
 
-#: gui/dialogs.py:9642
+#: gui/dialogs.py:9653
 msgid "Signed in to YouTube. Choose Change Category, then Update Account Now."
 msgstr ""
 
-#: gui/dialogs.py:9704
+#: gui/dialogs.py:9715
 msgid "&New Category..."
 msgstr ""
 
-#: gui/dialogs.py:9729
-#: gui/mainframe.py:8743
+#: gui/dialogs.py:9740
+#: gui/mainframe.py:8750
 msgid "Could not add category."
 msgstr ""
 
@@ -5141,6 +6023,10 @@ msgstr ""
 msgid "All files"
 msgstr ""
 
+#: gui/dialogs.py:2972
+msgid "Choose {label} executable"
+msgstr ""
+
 #: gui/dialogs.py:3034
 msgid "Current User-Agent: {ua}"
 msgstr ""
@@ -5378,7 +6264,7 @@ msgid "This provider keeps categories in one flat list, so this category cannot 
 msgstr ""
 
 #: gui/dialogs.py:4888
-#: gui/mainframe.py:8719
+#: gui/mainframe.py:8726
 msgid "(None - Top Level)"
 msgstr ""
 
@@ -5408,10 +6294,6 @@ msgstr ""
 
 #: gui/dialogs.py:5423
 msgid "Time: {value}"
-msgstr ""
-
-#: gui/dialogs.py:5424
-msgid "Category: {value}"
 msgstr ""
 
 #: gui/dialogs.py:5427
@@ -5447,7 +6329,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: gui/dialogs.py:6025
-#: gui/dialogs.py:6991
+#: gui/dialogs.py:7002
 msgid "Search:"
 msgstr ""
 
@@ -5459,61 +6341,61 @@ msgstr ""
 msgid "Sources: NewsBlur, iTunes, gPodder, fyyd, Podverse, YouTube, Feedspot, Google News, Bing News, Feedsearch, Website scan, Reddit, Fediverse (Lemmy/Kbin/Mastodon/Bluesky/PieFed). Feedly is available as an explicit source."
 msgstr ""
 
-#: gui/dialogs.py:7005
+#: gui/dialogs.py:7016
 msgid "Search Sites:"
 msgstr ""
 
-#: gui/dialogs.py:7009
+#: gui/dialogs.py:7020
 msgid "Filter Results:"
 msgstr ""
 
-#: gui/dialogs.py:7013
+#: gui/dialogs.py:7024
 msgid "Sort by:"
 msgstr ""
 
-#: gui/dialogs.py:8024
+#: gui/dialogs.py:8035
 msgid "{action} {n} site..."
 msgid_plural "{action} {n} sites..."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/dialogs.py:8171
+#: gui/dialogs.py:8182
 msgid "{sites}, {results}. {label} +{added}"
 msgstr ""
 
-#: gui/dialogs.py:8432
+#: gui/dialogs.py:8443
 msgid "Subscribe Error"
 msgstr ""
 
-#: gui/dialogs.py:8470
+#: gui/dialogs.py:8481
 msgid "Copied URL."
 msgstr ""
 
-#: gui/dialogs.py:8483
+#: gui/dialogs.py:8494
 msgid "Saved searches:"
 msgstr ""
 
-#: gui/dialogs.py:9041
+#: gui/dialogs.py:9052
 msgid "(none)"
 msgstr ""
 
-#: gui/dialogs.py:9176
+#: gui/dialogs.py:9187
 msgid "{sign}{v} dB"
 msgstr ""
 
-#: gui/dialogs.py:9222
+#: gui/dialogs.py:9233
 msgid "&Preset:"
 msgstr ""
 
-#: gui/dialogs.py:9511
+#: gui/dialogs.py:9522
 msgid "YouTube account category:"
 msgstr ""
 
-#: gui/dialogs.py:9617
+#: gui/dialogs.py:9628
 msgid "Go to {url} in your browser, sign in to YouTube if asked, and enter this code: {code}\nWaiting for you to approve..."
 msgstr ""
 
-#: gui/dialogs.py:9656
+#: gui/dialogs.py:9667
 msgid "Sign-in failed: {error}"
 msgstr ""
 
@@ -5611,10 +6493,6 @@ msgstr ""
 msgid "\"{hotkey}\" cannot be used as the show or hide hotkey. Use Ctrl, Alt or Win with a letter or digit (for example Ctrl+Alt+B), or a function key other than F12. Leave it blank to turn the hotkey off."
 msgstr ""
 
-#: gui/dialogs.py:5147
-msgid "feed"
-msgstr ""
-
 #: gui/dialogs.py:5212
 msgid "Remove the feed “{title}”?\n\nThis deletes the feed and all of its articles."
 msgstr ""
@@ -5659,66 +6537,73 @@ msgstr ""
 msgid "Searching {label}..."
 msgstr ""
 
-#: gui/dialogs.py:6852
+#: gui/dialogs.py:6630
+#: gui/dialogs.py:6731
+msgid "{name} ({count} subscriber)"
+msgid_plural "{name} ({count} subscribers)"
+msgstr[0] ""
+msgstr[1] ""
+
+#: gui/dialogs.py:6863
 msgid "Website scan"
 msgstr ""
 
-#: gui/dialogs.py:6872
+#: gui/dialogs.py:6883
 msgid "Found {n} result."
 msgid_plural "Found {n} results."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/dialogs.py:7031
+#: gui/dialogs.py:7042
 msgid "yt-dlp global search (max {count} concurrent)"
 msgstr ""
 
-#: gui/dialogs.py:8164
+#: gui/dialogs.py:8175
 msgid "{sites}, {results}. {label}: error"
 msgstr ""
 
-#: gui/dialogs.py:8204
+#: gui/dialogs.py:8215
 msgid "Stopped. {n} result."
 msgid_plural "Stopped. {n} results."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/dialogs.py:8406
+#: gui/dialogs.py:8417
 msgid "Playback Error"
 msgstr ""
 
-#: gui/dialogs.py:8410
-#: gui/dialogs.py:8348
+#: gui/dialogs.py:8421
+#: gui/dialogs.py:8359
 msgid "Playing: {title}"
 msgstr ""
 
-#: gui/dialogs.py:8763
+#: gui/dialogs.py:8774
 msgid "{index}. {title}, from {source}"
 msgstr ""
 
-#: gui/dialogs.py:8767
+#: gui/dialogs.py:8778
 msgid "{index}. {title}"
 msgstr ""
 
-#: gui/dialogs.py:8774
+#: gui/dialogs.py:8785
 msgid "{n} item in queue."
 msgid_plural "{n} items in queue."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/dialogs.py:8891
+#: gui/dialogs.py:8902
 msgid "Press the new shortcut for “{command}”.\nIt must include Ctrl, Alt or Shift. Press Escape to cancel."
 msgstr ""
 
-#: gui/dialogs.py:9108
+#: gui/dialogs.py:9119
 msgid "Shortcut Conflict"
 msgstr ""
 
-#: gui/dialogs.py:9322
+#: gui/dialogs.py:9333
 msgid "{name} (my preset)"
 msgstr ""
 
-#: gui/dialogs.py:9440
+#: gui/dialogs.py:9451
 msgid "Delete the preset \"{name}\"?"
 msgstr ""
 
@@ -5804,32 +6689,34 @@ msgstr ""
 msgid "News search feed"
 msgstr ""
 
-#: gui/dialogs.py:7661
+#: gui/dialogs.py:6693
+msgid "{count} subscriber"
+msgid_plural "{count} subscribers"
+msgstr[0] ""
+msgstr[1] ""
+
+#: gui/dialogs.py:7672
 msgid "Adult: {site}"
 msgstr ""
 
-#: gui/dialogs.py:8207
+#: gui/dialogs.py:8218
 msgid "Loaded more. {n} result."
 msgid_plural "Loaded more. {n} results."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/dialogs.py:8209
+#: gui/dialogs.py:8220
 msgid "{n} result."
 msgid_plural "{n} results."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/dialogs.py:8431
+#: gui/dialogs.py:8442
 msgid "Could not subscribe: {error}"
 msgstr ""
 
-#: gui/dialogs.py:9414
+#: gui/dialogs.py:9425
 msgid "A preset named \"{name}\" already exists. Overwrite it?"
-msgstr ""
-
-#: gui/dialogs.py:2568
-msgid "Inoreader authorization failed: {error}"
 msgstr ""
 
 #: gui/dialogs.py:3222
@@ -5844,18 +6731,18 @@ msgstr ""
 msgid "Could not load episodes: {error}"
 msgstr ""
 
-#: gui/dialogs.py:8348
-#: gui/mainframe.py:2187
+#: gui/dialogs.py:8359
+#: gui/mainframe.py:2190
 #: gui/player.py:4451
 #: gui/player.py:7195
 msgid "Playing"
 msgstr ""
 
-#: gui/dialogs.py:8405
+#: gui/dialogs.py:8416
 msgid "Could not start playback: {error}"
 msgstr ""
 
-#: gui/dialogs.py:9104
+#: gui/dialogs.py:9115
 msgid "{accel} is already assigned to “{other}”.\nReassign it to “{this}”?"
 msgstr ""
 
@@ -5863,33 +6750,33 @@ msgstr ""
 msgid "Bing News: {term}"
 msgstr ""
 
-#: gui/dialogs.py:8350
-#: gui/mainframe.py:2187
+#: gui/dialogs.py:8361
+#: gui/mainframe.py:2190
 #: gui/player.py:7251
 #: gui/player.py:7268
 msgid "Paused"
 msgstr ""
 
-#: gui/dialogs.py:8350
+#: gui/dialogs.py:8361
 msgid "Paused: {title}"
 msgstr ""
 
-#: gui/dialogs.py:8354
+#: gui/dialogs.py:8365
 #: gui/player.py:4516
 #: gui/player.py:5109
 msgid "Buffering..."
 msgstr ""
 
-#: gui/dialogs.py:8356
+#: gui/dialogs.py:8367
 #: gui/player.py:4660
 msgid "Connecting..."
 msgstr ""
 
-#: gui/dialogs.py:8354
+#: gui/dialogs.py:8365
 msgid "Buffering: {title}"
 msgstr ""
 
-#: gui/dialogs.py:8356
+#: gui/dialogs.py:8367
 msgid "Connecting: {title}"
 msgstr ""
 
@@ -5957,2043 +6844,2055 @@ msgstr ""
 msgid "Not found: {term}"
 msgstr ""
 
-#: gui/mainframe.py:149
+#: gui/mainframe.py:150
 msgid "(no condition)"
 msgstr ""
 
-#: gui/mainframe.py:151
+#: gui/mainframe.py:152
 msgid "Content"
 msgstr ""
 
-#: gui/mainframe.py:154
+#: gui/mainframe.py:155
 msgid "Feed / Publication"
 msgstr ""
 
-#: gui/mainframe.py:155
+#: gui/mainframe.py:156
 msgid "Link (URL)"
 msgstr ""
 
-#: gui/mainframe.py:156
+#: gui/mainframe.py:157
 msgid "Tag / Site category"
 msgstr ""
 
-#: gui/mainframe.py:157
+#: gui/mainframe.py:158
 msgid "Is unread"
 msgstr ""
 
-#: gui/mainframe.py:158
+#: gui/mainframe.py:159
 msgid "Is read"
 msgstr ""
 
-#: gui/mainframe.py:159
+#: gui/mainframe.py:160
 msgid "Is favorite"
 msgstr ""
 
-#: gui/mainframe.py:160
+#: gui/mainframe.py:161
 msgid "Is not favorite"
 msgstr ""
 
-#: gui/mainframe.py:161
+#: gui/mainframe.py:162
 msgid "Has been opened"
 msgstr ""
 
-#: gui/mainframe.py:162
+#: gui/mainframe.py:163
 msgid "Has not been opened"
 msgstr ""
 
-#: gui/mainframe.py:163
+#: gui/mainframe.py:164
 msgid "Was updated since first fetch"
 msgstr ""
 
-#: gui/mainframe.py:164
+#: gui/mainframe.py:165
 msgid "Was not updated"
 msgstr ""
 
-#: gui/mainframe.py:361
+#: gui/mainframe.py:362
 msgid "Load more items (Enter)"
 msgstr ""
 
-#: gui/mainframe.py:362
+#: gui/mainframe.py:363
 msgid "Loading more..."
 msgstr ""
 
-#: gui/mainframe.py:4957
-#: gui/mainframe.py:5142
+#: gui/mainframe.py:4960
+#: gui/mainframe.py:5145
 msgid "New article available."
 msgstr ""
 
-#: gui/mainframe.py:13284
-#: gui/mainframe.py:13248
-#: gui/mainframe.py:1744
-#: gui/mainframe.py:7492
+#: gui/mainframe.py:13291
+#: gui/mainframe.py:13255
+#: gui/mainframe.py:1747
+#: gui/mainframe.py:7499
 msgid "Read"
 msgstr ""
 
-#: gui/mainframe.py:14209
+#: gui/mainframe.py:14216
 msgid "yt-dlp download failed"
 msgstr ""
 
-#: gui/mainframe.py:14996
+#: gui/mainframe.py:15003
 msgid "Could not update feed."
 msgstr ""
 
-#: gui/mainframe.py:15047
+#: gui/mainframe.py:15054
 msgid "Could not reset feed title."
 msgstr ""
 
-#: gui/mainframe.py:15457
+#: gui/mainframe.py:15464
 msgid "Import failed. See Tools > RSS Log for details."
 msgstr ""
 
-#: gui/mainframe.py:790
-#: gui/mainframe.py:769
+#: gui/mainframe.py:791
+#: gui/mainframe.py:770
 msgid "Shortcuts"
 msgstr ""
 
-#: gui/mainframe.py:811
+#: gui/mainframe.py:812
 msgid "Feeds and folders"
 msgstr ""
 
-#: gui/mainframe.py:817
+#: gui/mainframe.py:818
 msgid "All Feeds"
 msgstr ""
 
-#: gui/mainframe.py:824
+#: gui/mainframe.py:825
 msgid "Search articles"
 msgstr ""
 
-#: gui/mainframe.py:1082
+#: gui/mainframe.py:1083
 msgid "Configure Persistent Search..."
 msgstr ""
 
-#: gui/mainframe.py:1987
-#: gui/mainframe.py:2031
-#: gui/mainframe.py:10475
-#: gui/mainframe.py:10604
+#: gui/mainframe.py:1990
+#: gui/mainframe.py:2034
+#: gui/mainframe.py:10482
+#: gui/mainframe.py:10611
 msgid "No matches."
 msgstr ""
 
-#: gui/mainframe.py:2609
+#: gui/mainframe.py:2612
 msgid "&Add Feed"
 msgstr ""
 
-#: gui/mainframe.py:2609
+#: gui/mainframe.py:2612
 msgid "Add a new RSS feed"
 msgstr ""
 
-#: gui/mainframe.py:2612
+#: gui/mainframe.py:2615
 msgid "Read any web page in the BlindRSS article reader"
 msgstr ""
 
-#: gui/mainframe.py:2614
+#: gui/mainframe.py:2617
 msgid "Open Media &URL..."
 msgstr ""
 
-#: gui/mainframe.py:2615
+#: gui/mainframe.py:2618
 msgid "Stream or download media from any supported link"
 msgstr ""
 
-#: gui/mainframe.py:2618
+#: gui/mainframe.py:2621
 msgid "Scan a webpage for RSS, Atom, or JSON feed links"
 msgstr ""
 
-#: gui/mainframe.py:2620
+#: gui/mainframe.py:2623
 msgid "&Remove Feed"
 msgstr ""
 
-#: gui/mainframe.py:2620
+#: gui/mainframe.py:2623
 msgid "Remove selected feed"
 msgstr ""
 
-#: gui/mainframe.py:2622
+#: gui/mainframe.py:2625
 msgid "&Refresh Feeds"
 msgstr ""
 
-#: gui/mainframe.py:2622
+#: gui/mainframe.py:2625
 msgid "Refresh all feeds"
 msgstr ""
 
-#: gui/mainframe.py:2625
+#: gui/mainframe.py:2628
 msgid "S&top Refresh"
 msgstr ""
 
-#: gui/mainframe.py:2626
+#: gui/mainframe.py:2629
 msgid "Stop the feed refresh currently in progress"
 msgstr ""
 
-#: gui/mainframe.py:2628
+#: gui/mainframe.py:2631
 msgid "Mark All Items as &Read"
 msgstr ""
 
-#: gui/mainframe.py:2629
+#: gui/mainframe.py:2632
 msgid "Mark all items in all feeds as read"
 msgstr ""
 
-#: gui/mainframe.py:2632
+#: gui/mainframe.py:2635
 msgid "View feeds that failed to update"
 msgstr ""
 
-#: gui/mainframe.py:2635
+#: gui/mainframe.py:2638
 msgid "Add &Category"
 msgstr ""
 
-#: gui/mainframe.py:2635
+#: gui/mainframe.py:2638
 msgid "Add a new category"
 msgstr ""
 
-#: gui/mainframe.py:2637
+#: gui/mainframe.py:2640
 msgid "Remove C&ategory"
 msgstr ""
 
-#: gui/mainframe.py:2637
+#: gui/mainframe.py:2640
 msgid "Remove selected category"
 msgstr ""
 
-#: gui/mainframe.py:2641
+#: gui/mainframe.py:2644
 msgid "Import feeds from OPML"
 msgstr ""
 
-#: gui/mainframe.py:2644
+#: gui/mainframe.py:2647
 msgid "Import YouTube subscriptions, playlists, channels, and watch-history channels"
 msgstr ""
 
-#: gui/mainframe.py:2646
+#: gui/mainframe.py:2649
 msgid "E&xport OPML..."
 msgstr ""
 
-#: gui/mainframe.py:2646
+#: gui/mainframe.py:2649
 msgid "Export feeds to OPML"
 msgstr ""
 
-#: gui/mainframe.py:2648
+#: gui/mainframe.py:2651
 msgid "&Back Up Data..."
 msgstr ""
 
-#: gui/mainframe.py:2649
+#: gui/mainframe.py:2652
 msgid "Save settings, subscriptions, read state, rules and saved cookies to one file"
 msgstr ""
 
-#: gui/mainframe.py:2651
+#: gui/mainframe.py:2654
 msgid "&Restore Data..."
 msgstr ""
 
-#: gui/mainframe.py:2652
+#: gui/mainframe.py:2655
 msgid "Replace this copy's data with a backup and restart BlindRSS"
 msgstr ""
 
-#: gui/mainframe.py:2655
+#: gui/mainframe.py:2658
 msgid "Configure &Persistent Search..."
 msgstr ""
 
-#: gui/mainframe.py:2656
+#: gui/mainframe.py:2659
 msgid "Configure saved search queries"
 msgstr ""
 
-#: gui/mainframe.py:2662
+#: gui/mainframe.py:2665
 msgid "E&xit"
 msgstr ""
 
-#: gui/mainframe.py:2662
+#: gui/mainframe.py:2665
 msgid "Exit application"
 msgstr ""
 
-#: gui/mainframe.py:2669
+#: gui/mainframe.py:2672
 msgid "Cut the selection"
 msgstr ""
 
-#: gui/mainframe.py:2670
+#: gui/mainframe.py:2673
 msgid "Copy the selection"
 msgstr ""
 
-#: gui/mainframe.py:2671
+#: gui/mainframe.py:2674
 msgid "Paste from the clipboard"
 msgstr ""
 
-#: gui/mainframe.py:2672
+#: gui/mainframe.py:2675
 msgid "Select all"
 msgstr ""
 
-#: gui/mainframe.py:2676
+#: gui/mainframe.py:2679
 msgid "Show &Search Field"
 msgstr ""
 
-#: gui/mainframe.py:2677
+#: gui/mainframe.py:2680
 msgid "Show or hide the search field"
 msgstr ""
 
-#: gui/mainframe.py:2684
+#: gui/mainframe.py:2687
 msgid "&Rich Full-Text View"
 msgstr ""
 
-#: gui/mainframe.py:2685
+#: gui/mainframe.py:2688
 msgid "Switch the reader between plain full text and the rich HTML view"
 msgstr ""
 
-#: gui/mainframe.py:2724
+#: gui/mainframe.py:2727
 msgid "Article &Filter"
 msgstr ""
 
-#: gui/mainframe.py:2724
+#: gui/mainframe.py:2727
 msgid "Filter all views by read status and media"
 msgstr ""
 
-#: gui/mainframe.py:2726
+#: gui/mainframe.py:2729
 msgid "Open &Accessible Browser"
 msgstr ""
 
-#: gui/mainframe.py:2727
+#: gui/mainframe.py:2730
 msgid "Open the VoiceOver-friendly browser window"
 msgstr ""
 
-#: gui/mainframe.py:2729
+#: gui/mainframe.py:2732
 msgid "Show/Hide &Player"
 msgstr ""
 
-#: gui/mainframe.py:2730
-#: gui/mainframe.py:2769
+#: gui/mainframe.py:2733
+#: gui/mainframe.py:2772
 msgid "Show or hide the media player window"
 msgstr ""
 
-#: gui/mainframe.py:2755
+#: gui/mainframe.py:2758
 msgid "&Ascending"
 msgstr ""
 
-#: gui/mainframe.py:2756
+#: gui/mainframe.py:2759
 msgid "Sort in ascending order (default is descending by date)"
 msgstr ""
 
-#: gui/mainframe.py:2760
+#: gui/mainframe.py:2763
 msgid "Sort &By"
 msgstr ""
 
-#: gui/mainframe.py:2773
+#: gui/mainframe.py:2776
 msgid "Toggle play/pause"
 msgstr ""
 
-#: gui/mainframe.py:2776
+#: gui/mainframe.py:2779
 msgid "Stop playback"
 msgstr ""
 
-#: gui/mainframe.py:2780
+#: gui/mainframe.py:2783
 msgid "Play &Queue..."
 msgstr ""
 
-#: gui/mainframe.py:2781
+#: gui/mainframe.py:2784
 msgid "View and manage the media play queue"
 msgstr ""
 
-#: gui/mainframe.py:2785
+#: gui/mainframe.py:2788
 msgid "Play the next item in the play queue"
 msgstr ""
 
-#: gui/mainframe.py:2789
+#: gui/mainframe.py:2792
 msgid "Play the previous item in the play queue"
 msgstr ""
 
-#: gui/mainframe.py:2795
+#: gui/mainframe.py:2798
 msgid "Increase Speed"
 msgstr ""
 
-#: gui/mainframe.py:2795
+#: gui/mainframe.py:2798
 msgid "Play faster"
 msgstr ""
 
-#: gui/mainframe.py:2798
+#: gui/mainframe.py:2801
 msgid "Decrease Speed"
 msgstr ""
 
-#: gui/mainframe.py:2798
+#: gui/mainframe.py:2801
 msgid "Play slower"
 msgstr ""
 
-#: gui/mainframe.py:2801
+#: gui/mainframe.py:2804
 msgid "Normal Speed (1x)"
 msgstr ""
 
-#: gui/mainframe.py:2801
+#: gui/mainframe.py:2804
 msgid "Reset to normal speed"
 msgstr ""
 
-#: gui/mainframe.py:2816
+#: gui/mainframe.py:2819
 msgid "Playback &Speed"
 msgstr ""
 
-#: gui/mainframe.py:2820
+#: gui/mainframe.py:2823
 msgid "Adjust the audio equalizer"
 msgstr ""
 
-#: gui/mainframe.py:2826
+#: gui/mainframe.py:2829
 msgid "Rewind (Ctrl+Left)"
 msgstr ""
 
-#: gui/mainframe.py:2826
+#: gui/mainframe.py:2829
 #: gui/tray.py:206
 #: gui/tray.py:113
 msgid "Rewind"
 msgstr ""
 
-#: gui/mainframe.py:2827
+#: gui/mainframe.py:2830
 msgid "Fast Forward (Ctrl+Right)"
 msgstr ""
 
-#: gui/mainframe.py:2827
+#: gui/mainframe.py:2830
 msgid "Fast forward"
 msgstr ""
 
-#: gui/mainframe.py:2829
+#: gui/mainframe.py:2832
 msgid "Volume Up (Ctrl+Up)"
 msgstr ""
 
-#: gui/mainframe.py:2829
+#: gui/mainframe.py:2832
 msgid "Increase volume"
 msgstr ""
 
-#: gui/mainframe.py:2830
+#: gui/mainframe.py:2833
 msgid "Volume Down (Ctrl+Down)"
 msgstr ""
 
-#: gui/mainframe.py:2830
+#: gui/mainframe.py:2833
 msgid "Decrease volume"
 msgstr ""
 
-#: gui/mainframe.py:2845
+#: gui/mainframe.py:2848
 msgid "Find a &Podcast or RSS Feed..."
 msgstr ""
 
-#: gui/mainframe.py:2846
+#: gui/mainframe.py:2849
 msgid "Find and add a podcast or RSS feed"
 msgstr ""
 
-#: gui/mainframe.py:2850
+#: gui/mainframe.py:2853
 msgid "Browse recovered podcast history and download episodes in batches"
 msgstr ""
 
-#: gui/mainframe.py:2854
+#: gui/mainframe.py:2857
 msgid "Search all yt-dlp query-search sites"
 msgstr ""
 
-#: gui/mainframe.py:2858
+#: gui/mainframe.py:2861
 msgid "Filter &Rules..."
 msgstr ""
 
-#: gui/mainframe.py:2859
+#: gui/mainframe.py:2862
 msgid "Create rules that categorize, label, or delete articles as they arrive"
 msgstr ""
 
-#: gui/mainframe.py:2863
+#: gui/mainframe.py:2866
 msgid "Import browser cookies so challenge-protected sites can be read"
 msgstr ""
 
-#: gui/mainframe.py:2866
+#: gui/mainframe.py:2869
 msgid "YouTube &Account..."
 msgstr ""
 
-#: gui/mainframe.py:2867
+#: gui/mainframe.py:2870
 msgid "Sign in to YouTube so new channel subscriptions are added as feeds"
 msgstr ""
 
-#: gui/mainframe.py:2870
+#: gui/mainframe.py:2873
 msgid "&RSS Log..."
 msgstr ""
 
-#: gui/mainframe.py:2871
+#: gui/mainframe.py:2874
 msgid "View the history of OPML imports and feed update failures"
 msgstr ""
 
-#: gui/mainframe.py:2876
+#: gui/mainframe.py:2879
 msgid "View and customize keyboard shortcuts"
 msgstr ""
 
-#: gui/mainframe.py:2879
+#: gui/mainframe.py:2882
 msgid "Configure application"
 msgstr ""
 
-#: gui/mainframe.py:2885
+#: gui/mainframe.py:2888
 msgid "&User Guide"
 msgstr ""
 
-#: gui/mainframe.py:2886
+#: gui/mainframe.py:2889
 msgid "Open the offline user guide (F1 opens it at the section for whatever you are using)"
 msgstr ""
 
-#: gui/mainframe.py:2891
+#: gui/mainframe.py:2894
 msgid "Check for new versions"
 msgstr ""
 
-#: gui/mainframe.py:2894
+#: gui/mainframe.py:2897
 msgid "Announce &Version"
 msgstr ""
 
-#: gui/mainframe.py:2895
+#: gui/mainframe.py:2898
 msgid "Speak the running BlindRSS version"
 msgstr ""
 
-#: gui/mainframe.py:2900
+#: gui/mainframe.py:2903
 msgid "Describe a problem or an idea, then send it as a GitHub issue"
 msgstr ""
 
-#: gui/mainframe.py:2905
+#: gui/mainframe.py:2908
 msgid "Fee&ds"
 msgstr ""
 
-#: gui/mainframe.py:4123
+#: gui/mainframe.py:4126
 msgid "Backing up data..."
 msgstr ""
 
-#: gui/mainframe.py:4858
-#: gui/mainframe.py:4970
-#: gui/mainframe.py:5008
-#: gui/mainframe.py:5160
+#: gui/mainframe.py:4861
+#: gui/mainframe.py:4973
+#: gui/mainframe.py:5011
+#: gui/mainframe.py:5163
 msgid "New article"
 msgstr ""
 
-#: gui/mainframe.py:5889
+#: gui/mainframe.py:5892
 msgid "this Smart Folder"
 msgstr ""
 
-#: gui/mainframe.py:7386
+#: gui/mainframe.py:7393
 msgid "Scanning for audio... This may take a few seconds."
 msgstr ""
 
-#: gui/mainframe.py:7386
-#: gui/mainframe.py:6030
+#: gui/mainframe.py:7393
+#: gui/mainframe.py:6033
 msgid "Detect Audio"
 msgstr ""
 
-#: gui/mainframe.py:7669
+#: gui/mainframe.py:7676
 msgid "Versions"
 msgstr ""
 
-#: gui/mainframe.py:7679
+#: gui/mainframe.py:7686
 msgid "Version content"
 msgstr ""
 
-#: gui/mainframe.py:8753
-#: gui/mainframe.py:5664
+#: gui/mainframe.py:8760
+#: gui/mainframe.py:5667
 msgid "Add Subcategory"
 msgstr ""
 
-#: gui/mainframe.py:8824
+#: gui/mainframe.py:8831
 msgid " (including subcategories)"
 msgstr ""
 
-#: gui/mainframe.py:8828
+#: gui/mainframe.py:8835
 msgid "This will remove the feeds and their articles."
 msgstr ""
 
-#: gui/mainframe.py:9107
-#: gui/mainframe.py:9218
+#: gui/mainframe.py:9114
+#: gui/mainframe.py:9225
 msgid "Refresh complete"
 msgstr ""
 
-#: gui/mainframe.py:11552
+#: gui/mainframe.py:11559
 msgid "No more occurrences of \"{term}\"."
 msgstr ""
 
-#: gui/mainframe.py:11554
+#: gui/mainframe.py:11561
 msgid "No previous occurrences of \"{term}\"."
 msgstr ""
 
-#: gui/mainframe.py:13282
-#: gui/mainframe.py:13260
-#: gui/mainframe.py:1744
-#: gui/mainframe.py:7492
+#: gui/mainframe.py:13289
+#: gui/mainframe.py:13267
+#: gui/mainframe.py:1747
+#: gui/mainframe.py:7499
 msgid "Unread"
 msgstr ""
 
-#: gui/mainframe.py:13289
+#: gui/mainframe.py:13296
 msgid "Mark all items in all feeds as read?"
 msgstr ""
 
-#: gui/mainframe.py:13443
+#: gui/mainframe.py:13450
 msgid "Failed to mark all items as read."
 msgstr ""
 
-#: gui/mainframe.py:14056
+#: gui/mainframe.py:14063
 msgid "Choose the format to download this item in:"
 msgstr ""
 
-#: gui/mainframe.py:14582
+#: gui/mainframe.py:14589
 msgid "Enter the address of a webpage to scan for feeds:"
 msgstr ""
 
-#: gui/mainframe.py:14652
+#: gui/mainframe.py:14659
 msgid "Select a feed to subscribe to:"
 msgstr ""
 
-#: gui/mainframe.py:14653
+#: gui/mainframe.py:14660
 msgid "Detected Feeds"
 msgstr ""
 
-#: gui/mainframe.py:15075
+#: gui/mainframe.py:15082
 msgid "BlindRSS - Reading YouTube Takeout..."
 msgstr ""
 
-#: gui/mainframe.py:15097
-#: gui/mainframe.py:15196
+#: gui/mainframe.py:15104
+#: gui/mainframe.py:15203
 msgid "YouTube Takeout import failed."
 msgstr ""
 
-#: gui/mainframe.py:15142
+#: gui/mainframe.py:15149
 msgid "Choose the category for imported YouTube subscriptions:"
 msgstr ""
 
-#: gui/mainframe.py:15156
+#: gui/mainframe.py:15163
 msgid "BlindRSS - Importing YouTube Takeout..."
 msgstr ""
 
-#: gui/mainframe.py:15357
+#: gui/mainframe.py:15364
 msgid "Refreshing imported feeds..."
 msgstr ""
 
-#: gui/mainframe.py:15456
+#: gui/mainframe.py:15463
 msgid "Import successful."
 msgstr ""
 
-#: gui/mainframe.py:15935
+#: gui/mainframe.py:15942
 msgid "Release notes are available on Forgejo."
 msgstr ""
 
-#: gui/mainframe.py:15962
+#: gui/mainframe.py:15969
 msgid "Updating BlindRSS"
 msgstr ""
 
-#: gui/mainframe.py:15963
+#: gui/mainframe.py:15970
 msgid "Starting update..."
 msgstr ""
 
-#: gui/mainframe.py:16037
+#: gui/mainframe.py:16044
 msgid "Choose category:"
 msgstr ""
 
-#: gui/mainframe.py:16382
+#: gui/mainframe.py:16389
 msgid "Folder name"
 msgstr ""
 
-#: gui/mainframe.py:16465
-#: gui/mainframe.py:16374
-#: gui/mainframe.py:9957
+#: gui/mainframe.py:16472
+#: gui/mainframe.py:16381
+#: gui/mainframe.py:9964
 msgid "Smart Folder"
 msgstr ""
 
-#: gui/mainframe.py:16513
+#: gui/mainframe.py:16520
 msgid "Rule name"
 msgstr ""
 
-#: gui/mainframe.py:16552
+#: gui/mainframe.py:16531
+msgid "Conditions"
+msgstr ""
+
+#: gui/mainframe.py:16559
 msgid "Then do this"
 msgstr ""
 
-#: gui/mainframe.py:16560
+#: gui/mainframe.py:16567
 msgid "Move to category (full path, blank for none)"
 msgstr ""
 
-#: gui/mainframe.py:16571
+#: gui/mainframe.py:16578
 msgid "Also show under category (label, blank for none)"
 msgstr ""
 
-#: gui/mainframe.py:16685
+#: gui/mainframe.py:16692
 msgid "Filter rules"
 msgstr ""
 
 #: gui/mainframe.py:16743
+msgid "Filter"
+msgstr ""
+
+#: gui/mainframe.py:16750
 msgid " [stop]"
 msgstr ""
 
-#: gui/mainframe.py:16801
+#: gui/mainframe.py:16752
+msgid " (disabled)"
+msgstr ""
+
+#: gui/mainframe.py:16808
 msgid "this rule"
 msgstr ""
 
-#: gui/mainframe.py:783
+#: gui/mainframe.py:784
 msgid "OK"
 msgstr ""
 
-#: gui/mainframe.py:783
+#: gui/mainframe.py:784
 msgid "Failed"
 msgstr ""
 
-#: gui/mainframe.py:787
+#: gui/mainframe.py:788
 msgid "No shortcut actions were performed."
 msgstr ""
 
-#: gui/mainframe.py:827
-#: gui/mainframe.py:830
+#: gui/mainframe.py:828
+#: gui/mainframe.py:831
 msgid "Filter current view (Enter)"
 msgstr ""
 
-#: gui/mainframe.py:1078
+#: gui/mainframe.py:1079
 msgid "(No saved searches)"
 msgstr ""
 
-#: gui/mainframe.py:2237
-#: gui/mainframe.py:13703
+#: gui/mainframe.py:2240
+#: gui/mainframe.py:13710
 msgid "Contains audio"
 msgstr ""
 
-#: gui/mainframe.py:2660
+#: gui/mainframe.py:2663
 msgid "Add &Shortcuts..."
 msgstr ""
 
-#: gui/mainframe.py:2660
+#: gui/mainframe.py:2663
 msgid "Create desktop, taskbar, or Start Menu shortcuts"
 msgstr ""
 
-#: gui/mainframe.py:2669
+#: gui/mainframe.py:2672
 msgid "Cu&t"
 msgstr ""
 
-#: gui/mainframe.py:2670
-#: gui/mainframe.py:11465
+#: gui/mainframe.py:2673
+#: gui/mainframe.py:11472
 msgid "&Copy"
 msgstr ""
 
-#: gui/mainframe.py:2671
+#: gui/mainframe.py:2674
 msgid "&Paste"
 msgstr ""
 
-#: gui/mainframe.py:2672
-#: gui/mainframe.py:11467
+#: gui/mainframe.py:2675
+#: gui/mainframe.py:11474
 msgid "Select &All"
 msgstr ""
 
-#: gui/mainframe.py:2698
+#: gui/mainframe.py:2701
 msgid "&All Articles"
 msgstr ""
 
-#: gui/mainframe.py:2698
+#: gui/mainframe.py:2701
 msgid "Show read and unread articles in all views"
 msgstr ""
 
-#: gui/mainframe.py:2699
+#: gui/mainframe.py:2702
 msgid "&Unread Only"
 msgstr ""
 
-#: gui/mainframe.py:2699
+#: gui/mainframe.py:2702
 msgid "Show only unread articles in all views"
 msgstr ""
 
-#: gui/mainframe.py:2700
+#: gui/mainframe.py:2703
 msgid "&Read Only"
 msgstr ""
 
-#: gui/mainframe.py:2700
+#: gui/mainframe.py:2703
 msgid "Show only read articles in all views"
 msgstr ""
 
-#: gui/mainframe.py:2714
+#: gui/mainframe.py:2717
 msgid "Media and &Non-media"
 msgstr ""
 
-#: gui/mainframe.py:2714
+#: gui/mainframe.py:2717
 msgid "Show articles whether or not they have media"
 msgstr ""
 
-#: gui/mainframe.py:2715
+#: gui/mainframe.py:2718
 msgid "With &Media Only"
 msgstr ""
 
-#: gui/mainframe.py:2715
+#: gui/mainframe.py:2718
 msgid "Show only articles that have playable media"
 msgstr ""
 
-#: gui/mainframe.py:2716
+#: gui/mainframe.py:2719
 msgid "Wit&hout Media Only"
 msgstr ""
 
-#: gui/mainframe.py:2716
+#: gui/mainframe.py:2719
 msgid "Show only articles that have no playable media"
 msgstr ""
 
-#: gui/mainframe.py:2737
+#: gui/mainframe.py:2740
 msgid "&Date"
 msgstr ""
 
-#: gui/mainframe.py:2737
+#: gui/mainframe.py:2740
 msgid "Sort articles by date"
 msgstr ""
 
-#: gui/mainframe.py:2738
+#: gui/mainframe.py:2741
 msgid "&Name"
 msgstr ""
 
-#: gui/mainframe.py:2738
+#: gui/mainframe.py:2741
 msgid "Sort articles by name"
 msgstr ""
 
-#: gui/mainframe.py:2739
+#: gui/mainframe.py:2742
 msgid "A&uthor"
 msgstr ""
 
-#: gui/mainframe.py:2739
+#: gui/mainframe.py:2742
 msgid "Sort articles by author"
 msgstr ""
 
-#: gui/mainframe.py:2740
+#: gui/mainframe.py:2743
 msgid "De&scription"
 msgstr ""
 
-#: gui/mainframe.py:2740
+#: gui/mainframe.py:2743
 msgid "Sort articles by description"
 msgstr ""
 
-#: gui/mainframe.py:2741
+#: gui/mainframe.py:2744
 msgid "&Feed"
 msgstr ""
 
-#: gui/mainframe.py:2741
+#: gui/mainframe.py:2744
 msgid "Sort articles by feed"
 msgstr ""
 
-#: gui/mainframe.py:2742
+#: gui/mainframe.py:2745
 msgid "S&tatus"
 msgstr ""
 
-#: gui/mainframe.py:2742
+#: gui/mainframe.py:2745
 msgid "Sort articles by status"
 msgstr ""
 
-#: gui/mainframe.py:3450
+#: gui/mainframe.py:3453
 msgid "Play queue is empty."
 msgstr ""
 
-#: gui/mainframe.py:3945
-#: gui/mainframe.py:3527
+#: gui/mainframe.py:3948
+#: gui/mainframe.py:3530
 msgid "Playback speed {speed}x"
 msgstr ""
 
-#: gui/mainframe.py:4003
+#: gui/mainframe.py:4006
 msgid "Choose Category"
 msgstr ""
 
-#: gui/mainframe.py:4004
+#: gui/mainframe.py:4007
 msgid "Category for your YouTube subscriptions:"
 msgstr ""
 
-#: gui/mainframe.py:4157
+#: gui/mainframe.py:4160
 msgid "Restoring replaces all current settings, subscriptions, read state and rules with the ones in this backup. BlindRSS will restart. Continue?"
 msgstr ""
 
-#: gui/mainframe.py:4403
+#: gui/mainframe.py:4406
 msgid "Show chapter list"
 msgstr ""
 
-#: gui/mainframe.py:4413
+#: gui/mainframe.py:4416
 msgid "Previous Chapter (Ctrl+Shift+Left)"
 msgstr ""
 
-#: gui/mainframe.py:4414
+#: gui/mainframe.py:4417
 msgid "Jump to previous chapter"
 msgstr ""
 
-#: gui/mainframe.py:4424
+#: gui/mainframe.py:4427
 msgid "Next Chapter (Ctrl+Shift+Right)"
 msgstr ""
 
-#: gui/mainframe.py:4425
+#: gui/mainframe.py:4428
 msgid "Jump to next chapter"
 msgstr ""
 
-#: gui/mainframe.py:4538
+#: gui/mainframe.py:4541
 msgid "Automatic refresh paused for {minutes} minute."
 msgid_plural "Automatic refresh paused for {minutes} minutes."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mainframe.py:4593
+#: gui/mainframe.py:4596
 msgid "Stopping refresh..."
 msgstr ""
 
-#: gui/mainframe.py:5650
+#: gui/mainframe.py:5653
 msgid "Refresh Category"
 msgstr ""
 
-#: gui/mainframe.py:5677
+#: gui/mainframe.py:5680
 msgid "Import OPML Here..."
 msgstr ""
 
-#: gui/mainframe.py:5680
+#: gui/mainframe.py:5683
 msgid "Export Category to OPML..."
 msgstr ""
 
-#: gui/mainframe.py:5823
+#: gui/mainframe.py:5826
 msgid "The current provider does not support filter rules."
 msgstr ""
 
-#: gui/mainframe.py:5824
-#: gui/mainframe.py:8254
-#: gui/mainframe.py:8315
+#: gui/mainframe.py:5827
+#: gui/mainframe.py:8261
+#: gui/mainframe.py:8322
 msgid "Not Supported"
 msgstr ""
 
-#: gui/mainframe.py:5892
-#: gui/mainframe.py:5748
+#: gui/mainframe.py:5895
+#: gui/mainframe.py:5751
 msgid "Delete Smart Folder"
 msgstr ""
 
-#: gui/mainframe.py:5961
+#: gui/mainframe.py:5964
 msgid "Open in Default Browser"
 msgstr ""
 
-#: gui/mainframe.py:5967
+#: gui/mainframe.py:5970
 msgid "Mark as &Read"
 msgstr ""
 
-#: gui/mainframe.py:5968
+#: gui/mainframe.py:5971
 msgid "Mark as &Unread"
 msgstr ""
 
-#: gui/mainframe.py:5978
+#: gui/mainframe.py:5981
 msgid "Delete Article	Del"
 msgstr ""
 
-#: gui/mainframe.py:5993
+#: gui/mainframe.py:5996
 msgid "Restore Article"
 msgstr ""
 
-#: gui/mainframe.py:5999
+#: gui/mainframe.py:6002
 msgid "Copy Links"
 msgstr ""
 
-#: gui/mainframe.py:6011
+#: gui/mainframe.py:6014
 msgid "View Feed Description..."
 msgstr ""
 
-#: gui/mainframe.py:6085
+#: gui/mainframe.py:6088
 msgid "Open Play Queue..."
 msgstr ""
 
-#: gui/mainframe.py:6319
-#: gui/mainframe.py:6310
+#: gui/mainframe.py:6322
+#: gui/mainframe.py:6313
 msgid "Feed description"
 msgstr ""
 
-#: gui/mainframe.py:7369
+#: gui/mainframe.py:7376
 msgid "Opening link."
 msgstr ""
 
-#: gui/mainframe.py:7652
+#: gui/mainframe.py:7659
 msgid "No change history for this article."
 msgstr ""
 
-#: gui/mainframe.py:7652
-#: gui/mainframe.py:7657
+#: gui/mainframe.py:7659
+#: gui/mainframe.py:7664
 msgid "Article History"
 msgstr ""
 
-#: gui/mainframe.py:7673
+#: gui/mainframe.py:7680
 msgid "unknown time"
 msgstr ""
 
-#: gui/mainframe.py:7674
+#: gui/mainframe.py:7681
 msgid " (current)"
 msgstr ""
 
-#: gui/mainframe.py:7728
+#: gui/mainframe.py:7735
 msgid "Chapters available"
 msgstr ""
 
-#: gui/mainframe.py:7784
+#: gui/mainframe.py:7791
 msgid ", played"
 msgstr ""
 
-#: gui/mainframe.py:7816
+#: gui/mainframe.py:7823
 msgid "played"
 msgstr ""
 
-#: gui/mainframe.py:7930
+#: gui/mainframe.py:7937
 msgid "Already in play queue."
 msgstr ""
 
-#: gui/mainframe.py:8253
+#: gui/mainframe.py:8260
 msgid "This provider does not support deleting articles."
 msgstr ""
 
-#: gui/mainframe.py:8301
+#: gui/mainframe.py:8308
 msgid "this article"
 msgid_plural "{n} articles"
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mainframe.py:8308
+#: gui/mainframe.py:8315
 msgid "Delete {subject}? Deleted articles can be restored from the Deleted Articles view."
 msgstr ""
 
-#: gui/mainframe.py:8314
+#: gui/mainframe.py:8321
 msgid "This provider does not support permanently deleting articles."
 msgstr ""
 
-#: gui/mainframe.py:8336
+#: gui/mainframe.py:8343
 msgid "Permanently delete this article? It cannot be restored."
 msgstr ""
 
-#: gui/mainframe.py:8576
+#: gui/mainframe.py:8583
 msgid "Added to favorites"
 msgstr ""
 
-#: gui/mainframe.py:8576
+#: gui/mainframe.py:8583
 msgid "Removed from favorites"
 msgstr ""
 
-#: gui/mainframe.py:8644
+#: gui/mainframe.py:8651
 msgid "The Uncategorized folder cannot be renamed or moved."
 msgstr ""
 
-#: gui/mainframe.py:8802
-#: gui/mainframe.py:8794
+#: gui/mainframe.py:8809
+#: gui/mainframe.py:8801
 msgid "Please select a category to remove."
 msgstr ""
 
-#: gui/mainframe.py:8900
+#: gui/mainframe.py:8907
 msgid "Warning"
 msgstr ""
 
-#: gui/mainframe.py:10299
-#: gui/mainframe.py:11332
+#: gui/mainframe.py:10306
+#: gui/mainframe.py:11339
 msgid "Loading..."
 msgstr ""
 
-#: gui/mainframe.py:13703
 #: gui/mainframe.py:13710
+#: gui/mainframe.py:13717
 msgid "No audio"
 msgstr ""
 
-#: gui/mainframe.py:14016
-#: gui/mainframe.py:14035
+#: gui/mainframe.py:14023
+#: gui/mainframe.py:14042
 msgid "No downloadable media found for this item."
 msgstr ""
 
-#: gui/mainframe.py:14042
+#: gui/mainframe.py:14049
 msgid "This item is a direct media file, so it can only be downloaded in its original format."
 msgstr ""
 
-#: gui/mainframe.py:14636
+#: gui/mainframe.py:14643
 msgid "No feeds detected on this page."
 msgstr ""
 
-#: gui/mainframe.py:14790
+#: gui/mainframe.py:14797
 msgid "Failed to add feed."
 msgstr ""
 
-#: gui/mainframe.py:14820
+#: gui/mainframe.py:14827
 msgid "BlindRSS - Removing feed..."
 msgstr ""
 
-#: gui/mainframe.py:14868
+#: gui/mainframe.py:14875
 msgid "Please try again."
 msgstr ""
 
-#: gui/mainframe.py:14962
+#: gui/mainframe.py:14969
 msgid "This provider does not support changing the feed URL.\nThe title and category will be updated, but the URL will stay the same."
 msgstr ""
 
-#: gui/mainframe.py:14966
+#: gui/mainframe.py:14973
 msgid "Feed URL not supported"
 msgstr ""
 
-#: gui/mainframe.py:15056
+#: gui/mainframe.py:15063
 msgid "BlindRSS - Importing OPML..."
 msgstr ""
 
-#: gui/mainframe.py:15104
+#: gui/mainframe.py:15111
 msgid "Subscribed channels ({count})"
 msgstr ""
 
-#: gui/mainframe.py:15105
+#: gui/mainframe.py:15112
 msgid "Channels from watch history ({count})"
 msgstr ""
 
-#: gui/mainframe.py:15106
+#: gui/mainframe.py:15113
 msgid "Owned channels ({count})"
 msgstr ""
 
-#: gui/mainframe.py:15107
+#: gui/mainframe.py:15114
 msgid "Playlists ({count})"
 msgstr ""
 
-#: gui/mainframe.py:15124
+#: gui/mainframe.py:15131
 msgid "Select at least one item type to import."
 msgstr ""
 
-#: gui/mainframe.py:15130
+#: gui/mainframe.py:15137
 msgid "No subscribable items were selected."
 msgstr ""
 
-#: gui/mainframe.py:15435
+#: gui/mainframe.py:15442
 msgid "See Tools > RSS Log for details."
 msgstr ""
 
-#: gui/mainframe.py:15936
+#: gui/mainframe.py:15943
 msgid "A new version of BlindRSS is available ({version}).\n\n{summary}\n\nDownload and install this update now?"
 msgstr ""
 
-#: gui/mainframe.py:15941
+#: gui/mainframe.py:15948
 msgid "Update Available"
 msgstr ""
 
-#: gui/mainframe.py:15949
+#: gui/mainframe.py:15956
 msgid "Auto-update is only available in the packaged app build.\nDownload the latest release from Forgejo."
 msgstr ""
 
-#: gui/mainframe.py:16018
+#: gui/mainframe.py:16025
 msgid "Update Failed"
 msgstr ""
 
-#: gui/mainframe.py:16199
+#: gui/mainframe.py:16206
 msgid "The media player could not be opened, so this link cannot be streamed."
 msgstr ""
 
-#: gui/mainframe.py:16387
+#: gui/mainframe.py:16394
 msgid "Show articles that match"
 msgstr ""
 
-#: gui/mainframe.py:16496
+#: gui/mainframe.py:16503
 msgid "Filter Rule"
 msgstr ""
 
-#: gui/mainframe.py:16518
+#: gui/mainframe.py:16525
 msgid "Apply this rule to articles that match"
 msgstr ""
 
-#: gui/mainframe.py:16575
+#: gui/mainframe.py:16582
 msgid "Mark as &read"
 msgstr ""
 
-#: gui/mainframe.py:16577
+#: gui/mainframe.py:16584
 msgid "Mark as &favorite"
 msgstr ""
 
-#: gui/mainframe.py:16579
+#: gui/mainframe.py:16586
 msgid "&Delete (uses the configured delete behavior)"
 msgstr ""
 
-#: gui/mainframe.py:16581
+#: gui/mainframe.py:16588
 msgid "Skip &notification"
 msgstr ""
 
-#: gui/mainframe.py:16587
+#: gui/mainframe.py:16594
 msgid "&Stop processing later rules when this rule matches"
 msgstr ""
 
-#: gui/mainframe.py:16590
+#: gui/mainframe.py:16597
 msgid "Rule &enabled"
 msgstr ""
 
-#: gui/mainframe.py:16649
+#: gui/mainframe.py:16656
 msgid "Choose at least one action for this rule (move, label, mark, delete, or skip notification)."
 msgstr ""
 
-#: gui/mainframe.py:16650
+#: gui/mainframe.py:16657
 msgid "No Actions"
 msgstr ""
 
-#: gui/mainframe.py:16690
+#: gui/mainframe.py:16697
 msgid "&Add..."
 msgstr ""
 
-#: gui/mainframe.py:16691
+#: gui/mainframe.py:16698
 msgid "&Edit..."
 msgstr ""
 
-#: gui/mainframe.py:16695
+#: gui/mainframe.py:16702
 msgid "En&able/Disable"
 msgstr ""
 
-#: gui/mainframe.py:16696
+#: gui/mainframe.py:16703
 msgid "Apply to E&xisting Articles"
 msgstr ""
 
-#: gui/mainframe.py:16739
+#: gui/mainframe.py:16746
 msgid "{name}: if {condition} then {actions}"
 msgstr ""
 
-#: gui/mainframe.py:16804
+#: gui/mainframe.py:16811
 msgid "Delete Rule"
 msgstr ""
 
-#: gui/mainframe.py:16843
+#: gui/mainframe.py:16850
 msgid "Run all enabled rules against every existing article now? This may move, label, or delete articles."
 msgstr ""
 
-#: gui/mainframe.py:16847
+#: gui/mainframe.py:16854
 msgid "Apply to Existing Articles"
 msgstr ""
 
-#: gui/mainframe.py:16880
+#: gui/mainframe.py:16887
 msgid "Filter Rules Applied"
 msgstr ""
 
-#: gui/mainframe.py:647
+#: gui/mainframe.py:648
 msgid "Missing recommended tools:"
 msgstr ""
 
-#: gui/mainframe.py:713
+#: gui/mainframe.py:714
 msgid "Install Incomplete"
 msgstr ""
 
-#: gui/mainframe.py:719
+#: gui/mainframe.py:720
 msgid "Dependencies installed and PATH updated. A restart is recommended."
 msgstr ""
 
-#: gui/mainframe.py:720
-#: gui/mainframe.py:7403
+#: gui/mainframe.py:721
+#: gui/mainframe.py:7410
 msgid "Success"
 msgstr ""
 
-#: gui/mainframe.py:737
+#: gui/mainframe.py:738
 msgid "The user guide could not be opened."
 msgstr ""
 
-#: gui/mainframe.py:3460
+#: gui/mainframe.py:3463
 msgid "End of play queue."
 msgstr ""
 
-#: gui/mainframe.py:3460
+#: gui/mainframe.py:3463
 msgid "Start of play queue."
 msgstr ""
 
-#: gui/mainframe.py:3684
+#: gui/mainframe.py:3687
 msgid "BlindRSS version {version}"
 msgstr ""
 
-#: gui/mainframe.py:4132
+#: gui/mainframe.py:4135
 msgid "Backup saved to {path}\n\nIt contains your passwords, API keys and site cookies, so keep it private."
 msgstr ""
 
-#: gui/mainframe.py:4183
+#: gui/mainframe.py:4186
 msgid "The restore will finish the next time you start BlindRSS."
 msgstr ""
 
-#: gui/mainframe.py:4371
+#: gui/mainframe.py:4374
 #: gui/player.py:2375
 msgid "No chapters available"
 msgstr ""
 
-#: gui/mainframe.py:4402
+#: gui/mainframe.py:4405
 msgid "Show Chapters..."
 msgstr ""
 
-#: gui/mainframe.py:4597
+#: gui/mainframe.py:4600
 msgid "No refresh in progress"
 msgstr ""
 
-#: gui/mainframe.py:5226
+#: gui/mainframe.py:5229
 msgid "Refreshing feed..."
 msgstr ""
 
-#: gui/mainframe.py:5668
+#: gui/mainframe.py:5671
 msgid "Edit Category"
 msgstr ""
 
-#: gui/mainframe.py:5674
+#: gui/mainframe.py:5677
 msgid "Delete Category and Feeds"
 msgstr ""
 
-#: gui/mainframe.py:5692
+#: gui/mainframe.py:5695
 msgid "Mark all items in this feed as read?"
 msgstr ""
 
-#: gui/mainframe.py:5715
+#: gui/mainframe.py:5718
 msgid "Notifications for This Feed"
 msgstr ""
 
-#: gui/mainframe.py:5985
+#: gui/mainframe.py:5988
 msgid "Delete Article Permanently	Del"
 msgstr ""
 
-#: gui/mainframe.py:6105
+#: gui/mainframe.py:6108
 msgid "Chapter Links"
 msgstr ""
 
-#: gui/mainframe.py:6323
+#: gui/mainframe.py:6326
 msgid "Copy"
 msgstr ""
 
-#: gui/mainframe.py:7674
+#: gui/mainframe.py:7681
 msgid " (original)"
 msgstr ""
 
-#: gui/mainframe.py:7820
+#: gui/mainframe.py:7827
 msgid "not played"
 msgstr ""
 
-#: gui/mainframe.py:8276
+#: gui/mainframe.py:8283
 msgid "Confirm Delete"
 msgstr ""
 
-#: gui/mainframe.py:8305
+#: gui/mainframe.py:8312
 msgid "Move {subject} to the '{category}' category?"
 msgstr ""
 
-#: gui/mainframe.py:8307
+#: gui/mainframe.py:8314
 msgid "Permanently delete {subject}? This cannot be undone."
 msgstr ""
 
-#: gui/mainframe.py:8341
+#: gui/mainframe.py:8348
 msgid "Confirm Permanent Delete"
 msgstr ""
 
-#: gui/mainframe.py:8429
+#: gui/mainframe.py:8436
 msgid "Could not delete article."
 msgid_plural "Could not delete {n} articles."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mainframe.py:8693
+#: gui/mainframe.py:8700
 msgid "Could not move category."
 msgstr ""
 
-#: gui/mainframe.py:8698
+#: gui/mainframe.py:8705
 msgid "Could not rename category."
 msgstr ""
 
-#: gui/mainframe.py:8752
+#: gui/mainframe.py:8759
 msgid "Enter subcategory name (under '{category}'):"
 msgstr ""
 
-#: gui/mainframe.py:9215
+#: gui/mainframe.py:9222
 msgid "Refresh stopped"
 msgstr ""
 
-#: gui/mainframe.py:12095
-#: gui/mainframe.py:12656
+#: gui/mainframe.py:12102
+#: gui/mainframe.py:12663
 msgid "Full-text extraction failed. Showing feed content."
 msgstr ""
 
-#: gui/mainframe.py:12096
-#: gui/mainframe.py:12654
+#: gui/mainframe.py:12103
+#: gui/mainframe.py:12661
 msgid "No webpage URL for this item. Showing feed content."
 msgstr ""
 
-#: gui/mainframe.py:12880
+#: gui/mainframe.py:12887
 msgid "Chapters ({count}):"
 msgstr ""
 
-#: gui/mainframe.py:13045
+#: gui/mainframe.py:13052
 msgid "Another program is already using {hotkey}, so it cannot show or hide BlindRSS. The hotkey stays {previous}."
 msgstr ""
 
-#: gui/mainframe.py:13050
+#: gui/mainframe.py:13057
 msgid "Another program is already using {hotkey}, so it cannot show or hide BlindRSS. The hotkey stays off."
 msgstr ""
 
-#: gui/mainframe.py:13296
-#: gui/mainframe.py:13451
+#: gui/mainframe.py:13303
+#: gui/mainframe.py:13458
 msgid "Mark All as Read"
 msgstr ""
 
-#: gui/mainframe.py:13451
+#: gui/mainframe.py:13458
 msgid "All items are already marked as read."
 msgstr ""
 
-#: gui/mainframe.py:13619
+#: gui/mainframe.py:13626
 msgid "Custom command failed"
 msgstr ""
 
-#: gui/mainframe.py:14391
+#: gui/mainframe.py:14398
 msgid "{error}\n\nBrowser cookies could not be read on this Windows session (Chromium App-Bound Encryption). If this item needs a login, export a cookies.txt from your browser and set it in Settings."
 msgstr ""
 
-#: gui/mainframe.py:14400
-#: gui/mainframe.py:14472
-#: gui/mainframe.py:14340
+#: gui/mainframe.py:14407
+#: gui/mainframe.py:14479
+#: gui/mainframe.py:14347
 msgid "Download error"
 msgstr ""
 
-#: gui/mainframe.py:14404
-#: gui/mainframe.py:14478
-#: gui/mainframe.py:14341
+#: gui/mainframe.py:14411
+#: gui/mainframe.py:14485
+#: gui/mainframe.py:14348
 msgid "Download failed: {title}"
 msgstr ""
 
-#: gui/mainframe.py:14429
-#: gui/mainframe.py:16274
+#: gui/mainframe.py:14436
+#: gui/mainframe.py:16281
 msgid "Downloading: {title}"
 msgstr ""
 
-#: gui/mainframe.py:14859
+#: gui/mainframe.py:14866
 msgid "Could not remove feed."
 msgstr ""
 
-#: gui/mainframe.py:14916
+#: gui/mainframe.py:14923
 msgid "This provider does not support editing feeds."
 msgstr ""
 
-#: gui/mainframe.py:14916
-#: gui/mainframe.py:15016
+#: gui/mainframe.py:14923
+#: gui/mainframe.py:15023
 msgid "Not supported"
 msgstr ""
 
-#: gui/mainframe.py:15015
+#: gui/mainframe.py:15022
 msgid "This provider does not support resetting feed titles."
 msgstr ""
 
-#: gui/mainframe.py:15205
+#: gui/mainframe.py:15212
 msgid "YouTube Takeout import complete.\n\nNew subscriptions: {new}\nSubscription channels: {subscriptions}\nWatch-history channels: {history}\nOwned channels: {owned}\nPlaylists: {playlists}\n\nThe imported feeds will update during normal background refreshes."
 msgstr ""
 
-#: gui/mainframe.py:15276
+#: gui/mainframe.py:15283
 msgid "Refreshing category: {title}..."
 msgstr ""
 
-#: gui/mainframe.py:15429
+#: gui/mainframe.py:15436
 msgid "The server does not report per-feed results."
 msgstr ""
 
-#: gui/mainframe.py:15432
+#: gui/mainframe.py:15439
 msgid "The OPML file could not be prepared for the Miniflux bulk import."
 msgstr ""
 
-#: gui/mainframe.py:15434
+#: gui/mainframe.py:15441
 msgid "Miniflux rejected the bulk OPML import."
 msgstr ""
 
-#: gui/mainframe.py:15453
+#: gui/mainframe.py:15460
 msgid "See Tools > RSS Log for per-feed details."
 msgstr ""
 
-#: gui/mainframe.py:15500
+#: gui/mainframe.py:15507
 msgid "Export failed for category \"{category}\"."
 msgstr ""
 
-#: gui/mainframe.py:15508
+#: gui/mainframe.py:15515
 msgid "Export \"{category}\" Category OPML"
 msgstr ""
 
-#: gui/mainframe.py:15911
+#: gui/mainframe.py:15918
 msgid "Update Check Failed"
 msgstr ""
 
-#: gui/mainframe.py:15916
+#: gui/mainframe.py:15923
 msgid "No Updates"
 msgstr ""
 
-#: gui/mainframe.py:15921
+#: gui/mainframe.py:15928
 msgid "Unable to determine update status."
 msgstr ""
 
-#: gui/mainframe.py:16043
-#: gui/mainframe.py:14574
+#: gui/mainframe.py:16050
+#: gui/mainframe.py:14581
 msgid "BlindRSS - Adding feed {url}..."
 msgstr ""
 
-#: gui/mainframe.py:16122
+#: gui/mainframe.py:16129
 msgid "Enter the address of the article you want to open."
 msgstr ""
 
-#: gui/mainframe.py:16172
+#: gui/mainframe.py:16179
 msgid "That does not look like a media link. Enter a full web address, for example https://www.youtube.com/watch?v=..."
 msgstr ""
 
-#: gui/mainframe.py:16175
+#: gui/mainframe.py:16182
 msgid "Enter the address of the media you want to open."
 msgstr ""
 
-#: gui/mainframe.py:16210
-#: gui/mainframe.py:16265
+#: gui/mainframe.py:16217
+#: gui/mainframe.py:16272
 msgid "Opening: {title}"
 msgstr ""
 
-#: gui/mainframe.py:16379
+#: gui/mainframe.py:16386
 msgid "Folder &name:"
 msgstr ""
 
-#: gui/mainframe.py:16388
-#: gui/mainframe.py:16519
+#: gui/mainframe.py:16395
+#: gui/mainframe.py:16526
 msgid "All conditions (AND)"
 msgstr ""
 
-#: gui/mainframe.py:16388
-#: gui/mainframe.py:16519
+#: gui/mainframe.py:16395
+#: gui/mainframe.py:16526
 msgid "Any condition (OR)"
 msgstr ""
 
-#: gui/mainframe.py:16396
-#: gui/mainframe.py:16528
+#: gui/mainframe.py:16403
+#: gui/mainframe.py:16535
 msgid "Field"
 msgstr ""
 
-#: gui/mainframe.py:16397
-#: gui/mainframe.py:16529
+#: gui/mainframe.py:16404
+#: gui/mainframe.py:16536
 msgid "Condition"
 msgstr ""
 
-#: gui/mainframe.py:16398
-#: gui/mainframe.py:16530
+#: gui/mainframe.py:16405
+#: gui/mainframe.py:16537
 msgid "Value"
 msgstr ""
 
-#: gui/mainframe.py:16510
+#: gui/mainframe.py:16517
 msgid "Rule &name:"
 msgstr ""
 
-#: gui/mainframe.py:16554
+#: gui/mainframe.py:16561
 msgid "&Move to category:"
 msgstr ""
 
-#: gui/mainframe.py:16565
+#: gui/mainframe.py:16572
 msgid "Also &label with category:"
 msgstr ""
 
-#: gui/mainframe.py:16679
+#: gui/mainframe.py:16686
 msgid "Rules run top to bottom for each incoming article, like email filters."
 msgstr ""
 
-#: gui/mainframe.py:655
+#: gui/mainframe.py:656
 msgid "Would you like to install them automatically (via winget/Ninite) and add them to PATH?\n\nTip: You can disable this prompt in Settings > YouTube."
 msgstr ""
 
-#: gui/mainframe.py:2057
-#: gui/mainframe.py:2009
-#: gui/mainframe.py:2410
+#: gui/mainframe.py:2060
+#: gui/mainframe.py:2012
+#: gui/mainframe.py:2413
 msgid "Filter: {count} of {total}"
 msgstr ""
 
-#: gui/mainframe.py:2182
+#: gui/mainframe.py:2185
 msgid "{elapsed} / {total} ({remaining} left)"
 msgstr ""
 
-#: gui/mainframe.py:2812
+#: gui/mainframe.py:2815
 msgid "{speed}x"
 msgstr ""
 
-#: gui/mainframe.py:4037
+#: gui/mainframe.py:4040
 msgid "A YouTube account update is already running."
 msgstr ""
 
-#: gui/mainframe.py:4041
+#: gui/mainframe.py:4044
 msgid "YouTube account updated. Added {count} new channel; recommendations refreshed."
 msgid_plural "YouTube account updated. Added {count} new channels; recommendations refreshed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mainframe.py:4102
-#: gui/mainframe.py:4147
-#: gui/mainframe.py:15065
+#: gui/mainframe.py:4105
+#: gui/mainframe.py:4150
+#: gui/mainframe.py:15072
 msgid "ZIP archives"
 msgstr ""
 
-#: gui/mainframe.py:4129
+#: gui/mainframe.py:4132
 msgid "Backup failed: {error}"
 msgstr ""
 
-#: gui/mainframe.py:5702
+#: gui/mainframe.py:5705
 msgid "Edit Feed..."
 msgstr ""
 
-#: gui/mainframe.py:5741
-#: gui/mainframe.py:5750
+#: gui/mainframe.py:5744
+#: gui/mainframe.py:5753
 msgid "New Smart Folder..."
 msgstr ""
 
-#: gui/mainframe.py:5891
+#: gui/mainframe.py:5894
 msgid "Delete Smart Folder \"{name}\"? Your articles are not affected."
 msgstr ""
 
-#: gui/mainframe.py:5964
+#: gui/mainframe.py:5967
 msgid "Mark {count} as &Read"
 msgstr ""
 
-#: gui/mainframe.py:5965
+#: gui/mainframe.py:5968
 msgid "Mark {count} as &Unread"
 msgstr ""
 
-#: gui/mainframe.py:5976
+#: gui/mainframe.py:5979
 msgid "Delete {count} Articles	Del"
 msgstr ""
 
-#: gui/mainframe.py:5991
+#: gui/mainframe.py:5994
 msgid "Restore {count} Articles"
 msgstr ""
 
-#: gui/mainframe.py:6005
+#: gui/mainframe.py:6008
 msgid "Copy Text ({count} articles)"
 msgstr ""
 
-#: gui/mainframe.py:6027
+#: gui/mainframe.py:6030
 msgid "Download As..."
 msgstr ""
 
-#: gui/mainframe.py:6034
+#: gui/mainframe.py:6037
 msgid "Copy Image Link"
 msgstr ""
 
-#: gui/mainframe.py:6110
+#: gui/mainframe.py:6113
 msgid "Remove from Favorites"
 msgstr ""
 
-#: gui/mainframe.py:6112
+#: gui/mainframe.py:6115
 msgid "Add to Favorites"
 msgstr ""
 
-#: gui/mainframe.py:6123
+#: gui/mainframe.py:6126
 msgid "View History..."
 msgstr ""
 
-#: gui/mainframe.py:6397
+#: gui/mainframe.py:6404
 msgid "Line {line} of {total}"
 msgstr ""
 
-#: gui/mainframe.py:7409
+#: gui/mainframe.py:7416
 msgid "No audio found."
 msgstr ""
 
-#: gui/mainframe.py:7409
+#: gui/mainframe.py:7416
 msgid "Result"
 msgstr ""
 
-#: gui/mainframe.py:7663
+#: gui/mainframe.py:7670
 msgid "{total} versions of: {title}"
 msgstr ""
 
-#: gui/mainframe.py:7675
+#: gui/mainframe.py:7682
 msgid "Version {num} - {when}{suffix}"
 msgstr ""
 
-#: gui/mainframe.py:7786
+#: gui/mainframe.py:7793
 msgid ", {position} of {total}"
 msgstr ""
 
-#: gui/mainframe.py:7790
+#: gui/mainframe.py:7797
 msgid ", {total}"
 msgstr ""
 
-#: gui/mainframe.py:7792
+#: gui/mainframe.py:7799
 msgid ", {position} played"
 msgstr ""
 
-#: gui/mainframe.py:7927
+#: gui/mainframe.py:7934
 msgid "Added {count} to play queue ({total} queued)."
 msgstr ""
 
-#: gui/mainframe.py:7948
+#: gui/mainframe.py:7955
 msgid "Removed {count} from play queue ({total} queued)."
 msgstr ""
 
-#: gui/mainframe.py:8338
+#: gui/mainframe.py:8345
 msgid "Permanently delete {count} articles? They cannot be restored."
 msgstr ""
 
-#: gui/mainframe.py:8514
+#: gui/mainframe.py:8521
 msgid "Could not restore article."
 msgstr ""
 
-#: gui/mainframe.py:8722
+#: gui/mainframe.py:8729
 msgid "Parent category:"
 msgstr ""
 
-#: gui/mainframe.py:8761
+#: gui/mainframe.py:8768
 msgid "Could not add subcategory."
 msgstr ""
 
-#: gui/mainframe.py:8826
+#: gui/mainframe.py:8833
 msgid "Delete category '{title}'{note} and its {count} feed?"
 msgid_plural "Delete category '{title}'{note} and its {count} feeds?"
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mainframe.py:8892
+#: gui/mainframe.py:8899
 msgid "Category '{title}' could not be deleted."
 msgstr ""
 
-#: gui/mainframe.py:8897
+#: gui/mainframe.py:8904
 msgid "{n} feed could not be removed."
 msgid_plural "{n} feeds could not be removed."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mainframe.py:9232
+#: gui/mainframe.py:9239
 msgid "Error checking: {title} ({done} out of {total})"
 msgstr ""
 
-#: gui/mainframe.py:9236
+#: gui/mainframe.py:9243
 msgid "Checked {done} out of {total}"
 msgstr ""
 
-#: gui/mainframe.py:9248
+#: gui/mainframe.py:9255
 msgid "Error checking: {title}"
 msgstr ""
 
-#: gui/mainframe.py:9250
+#: gui/mainframe.py:9257
 msgid "Checked: {title}"
 msgstr ""
 
-#: gui/mainframe.py:12680
+#: gui/mainframe.py:12687
 msgid "No text available.\n"
 msgstr ""
 
-#: gui/mainframe.py:12887
+#: gui/mainframe.py:12894
 msgid ". Link: {url}"
 msgstr ""
 
-#: gui/mainframe.py:14464
-#: gui/mainframe.py:14363
+#: gui/mainframe.py:14471
+#: gui/mainframe.py:14370
 msgid "Download complete: {title}"
 msgstr ""
 
-#: gui/mainframe.py:14611
+#: gui/mainframe.py:14618
 msgid "BlindRSS could not complete this site's browser verification page automatically.\n\nYou can still open the site in your web browser, export its cookies with a cookies.txt extension, then use Tools > Import Site Cookies."
 msgstr ""
 
-#: gui/mainframe.py:14618
+#: gui/mainframe.py:14625
 msgid "Unable to retrieve the page."
 msgstr ""
 
-#: gui/mainframe.py:14797
+#: gui/mainframe.py:14804
 msgid "Are you sure you want to remove this feed?"
 msgstr ""
 
-#: gui/mainframe.py:14818
+#: gui/mainframe.py:14825
 msgid "BlindRSS - Removing feed {title}..."
 msgstr ""
 
-#: gui/mainframe.py:14864
+#: gui/mainframe.py:14871
 msgid "It may be busy due to another operation."
 msgstr ""
 
-#: gui/mainframe.py:15053
-#: gui/mainframe.py:15460
-#: gui/mainframe.py:15509
+#: gui/mainframe.py:15060
+#: gui/mainframe.py:15467
+#: gui/mainframe.py:15516
 msgid "OPML files"
 msgstr ""
 
-#: gui/mainframe.py:15466
-#: gui/mainframe.py:15519
+#: gui/mainframe.py:15473
+#: gui/mainframe.py:15526
 msgid "Export successful."
 msgstr ""
 
-#: gui/mainframe.py:15468
-#: gui/mainframe.py:15521
+#: gui/mainframe.py:15475
+#: gui/mainframe.py:15528
 msgid "Export failed."
 msgstr ""
 
-#: gui/mainframe.py:15496
+#: gui/mainframe.py:15503
 msgid "No feeds found in category \"{category}\"."
 msgstr ""
 
-#: gui/mainframe.py:15584
+#: gui/mainframe.py:15591
 msgid "Storage Location"
 msgstr ""
 
-#: gui/mainframe.py:15589
+#: gui/mainframe.py:15596
 msgid "Config has been moved. The feed database will be migrated to the new location the next time BlindRSS starts."
 msgstr ""
 
-#: gui/mainframe.py:15593
+#: gui/mainframe.py:15600
 msgid "Storage Location Changed"
 msgstr ""
 
-#: gui/mainframe.py:16403
-#: gui/mainframe.py:16535
+#: gui/mainframe.py:16410
+#: gui/mainframe.py:16542
 msgid "Condition {n} field"
 msgstr ""
 
-#: gui/mainframe.py:16406
-#: gui/mainframe.py:16538
+#: gui/mainframe.py:16413
+#: gui/mainframe.py:16545
 msgid "Condition {n} operator"
 msgstr ""
 
-#: gui/mainframe.py:16409
-#: gui/mainframe.py:16541
+#: gui/mainframe.py:16416
+#: gui/mainframe.py:16548
 msgid "Condition {n} value"
 msgstr ""
 
-#: gui/mainframe.py:16803
+#: gui/mainframe.py:16810
 msgid "Delete filter rule \"{name}\"? Articles it already filed are not changed."
 msgstr ""
 
-#: gui/mainframe.py:16873
+#: gui/mainframe.py:16880
 msgid "Scanned {scanned} article; {changed} matched a rule."
 msgid_plural "Scanned {scanned} articles; {changed} matched a rule."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mainframe.py:649
+#: gui/mainframe.py:650
 msgid "VLC Media Player (required for playback)"
 msgstr ""
 
-#: gui/mainframe.py:651
+#: gui/mainframe.py:652
 msgid "FFmpeg (required for some podcasts)"
 msgstr ""
 
-#: gui/mainframe.py:653
+#: gui/mainframe.py:654
 msgid "yt-dlp (required for YouTube and many media sources)"
-msgstr ""
-
-#: gui/mainframe.py:660
-#: gui/mainframe.py:674
-msgid "Install Dependencies"
 msgstr ""
 
 #: gui/mainframe.py:661
 #: gui/mainframe.py:675
+msgid "Install Dependencies"
+msgstr ""
+
+#: gui/mainframe.py:662
+#: gui/mainframe.py:676
 msgid "Installing dependencies..."
 msgstr ""
 
-#: gui/mainframe.py:669
+#: gui/mainframe.py:670
 msgid "Would you like to install them automatically via Homebrew?\n\nTip: You can disable this prompt in Settings > YouTube."
 msgstr ""
 
-#: gui/mainframe.py:700
+#: gui/mainframe.py:701
 msgid "Missing Dependencies"
 msgstr ""
 
-#: gui/mainframe.py:712
+#: gui/mainframe.py:713
 msgid "Some dependencies are still missing.\n\nSee log: {log_path}"
 msgstr ""
 
-#: gui/mainframe.py:724
+#: gui/mainframe.py:725
 msgid "Installation failed: {error}"
 msgstr ""
 
-#: gui/mainframe.py:768
+#: gui/mainframe.py:769
 msgid "Could not add shortcuts:\n{error}"
 msgstr ""
 
-#: gui/mainframe.py:3470
+#: gui/mainframe.py:3473
 msgid "Playing {position} of {total}: {title}"
 msgstr ""
 
-#: gui/mainframe.py:3474
+#: gui/mainframe.py:3477
 msgid "Playing {position} of {total}"
 msgstr ""
 
-#: gui/mainframe.py:4044
+#: gui/mainframe.py:4047
 msgid "Could not update YouTube account: {error}. If access was revoked, sign in again from Tools, YouTube Account."
 msgstr ""
 
-#: gui/mainframe.py:4048
+#: gui/mainframe.py:4051
 msgid "Could not update YouTube account: {error}"
 msgstr ""
 
-#: gui/mainframe.py:4171
+#: gui/mainframe.py:4174
 msgid "Restore failed: {error}"
 msgstr ""
 
-#: gui/mainframe.py:5224
+#: gui/mainframe.py:5227
 msgid "Refreshing feed: {title}..."
 msgstr ""
 
-#: gui/mainframe.py:5252
+#: gui/mainframe.py:5255
 msgid "{hidden} new article notification(s) were suppressed by your cap."
 msgstr ""
 
-#: gui/mainframe.py:5434
+#: gui/mainframe.py:5437
 msgid "{count} new article notification was suppressed by your cap."
 msgid_plural "{count} new article notifications were suppressed by your cap."
 msgstr[0] ""
 msgstr[1] ""
 
-#: gui/mainframe.py:5691
+#: gui/mainframe.py:5694
 msgid "Mark all items in \"{feed}\" as read?"
 msgstr ""
 
-#: gui/mainframe.py:5707
+#: gui/mainframe.py:5710
 msgid "Reset Title to Feed Default"
 msgstr ""
 
-#: gui/mainframe.py:5746
+#: gui/mainframe.py:5749
 msgid "Edit Smart Folder..."
 msgstr ""
 
-#: gui/mainframe.py:5851
+#: gui/mainframe.py:5854
 msgid "Could not create the Smart Folder."
 msgstr ""
 
-#: gui/mainframe.py:5875
+#: gui/mainframe.py:5878
 msgid "Could not update the Smart Folder."
 msgstr ""
 
-#: gui/mainframe.py:5983
+#: gui/mainframe.py:5986
 msgid "Delete {count} Articles Permanently	Del"
 msgstr ""
 
-#: gui/mainframe.py:6072
+#: gui/mainframe.py:6075
 msgid "Remove from Play Queue"
 msgstr ""
 
-#: gui/mainframe.py:6079
+#: gui/mainframe.py:6082
 msgid "Add to Play Queue"
 msgstr ""
 
-#: gui/mainframe.py:6096
+#: gui/mainframe.py:6099
 msgid "Open {chapter}"
 msgstr ""
 
-#: gui/mainframe.py:7402
+#: gui/mainframe.py:7409
 msgid "Audio detected and added!"
 msgstr ""
 
-#: gui/mainframe.py:7407
+#: gui/mainframe.py:7414
 msgid "Provider does not support updating media."
 msgstr ""
 
-#: gui/mainframe.py:7783
+#: gui/mainframe.py:7790
 msgid ", played, {total}"
 msgstr ""
 
-#: gui/mainframe.py:7818
+#: gui/mainframe.py:7825
 msgid "played {position}"
 msgstr ""
 
-#: gui/mainframe.py:8894
-#: gui/mainframe.py:14866
+#: gui/mainframe.py:8901
+#: gui/mainframe.py:14873
 msgid "Error: {error}"
 msgstr ""
 
-#: gui/mainframe.py:9014
+#: gui/mainframe.py:9021
 msgid "Error fetching feeds: {error}"
 msgstr ""
 
-#: gui/mainframe.py:9244
+#: gui/mainframe.py:9251
 msgid "Refreshing: {done} out of {total}"
 msgstr ""
 
-#: gui/mainframe.py:10480
-#: gui/mainframe.py:10609
-#: gui/mainframe.py:11185
+#: gui/mainframe.py:10487
+#: gui/mainframe.py:10616
+#: gui/mainframe.py:11192
 msgid "Filter: {shown} of {total}"
 msgstr ""
 
-#: gui/mainframe.py:13614
+#: gui/mainframe.py:13621
 msgid "Could not open the article with your custom command:\n\n{err}\n\nOpening in the default browser instead. You can change this in Settings > General > Article opening method."
 msgstr ""
 
-#: gui/mainframe.py:14250
+#: gui/mainframe.py:14257
 msgid "Trying pytubefix: {title}"
 msgstr ""
 
-#: gui/mainframe.py:14273
+#: gui/mainframe.py:14280
 msgid "Preparing YouTube browser session: {title}"
 msgstr ""
 
-#: gui/mainframe.py:14344
+#: gui/mainframe.py:14351
 msgid "yt-dlp download timed out"
 msgstr ""
 
-#: gui/mainframe.py:14399
-#: gui/mainframe.py:14471
+#: gui/mainframe.py:14406
+#: gui/mainframe.py:14478
 msgid "Download failed: {error}"
 msgstr ""
 
-#: gui/mainframe.py:14461
-#: gui/mainframe.py:14360
+#: gui/mainframe.py:14468
+#: gui/mainframe.py:14367
 msgid "Download complete"
 msgstr ""
 
-#: gui/mainframe.py:14857
+#: gui/mainframe.py:14864
 msgid "Could not remove feed '{title}'."
 msgstr ""
 
-#: gui/mainframe.py:15426
+#: gui/mainframe.py:15433
 msgid "Miniflux accepted the bulk OPML import"
 msgstr ""
 
-#: gui/mainframe.py:15443
+#: gui/mainframe.py:15450
 msgid "{count} imported"
 msgstr ""
 
-#: gui/mainframe.py:15444
+#: gui/mainframe.py:15451
 msgid "{count} failed"
 msgstr ""
 
-#: gui/mainframe.py:15449
+#: gui/mainframe.py:15456
 msgid "Import complete: {details}."
 msgstr ""
 
-#: gui/mainframe.py:15451
+#: gui/mainframe.py:15458
 msgid "Import failed: {details}."
 msgstr ""
 
-#: gui/mainframe.py:15583
+#: gui/mainframe.py:15590
 msgid "Could not move config file."
 msgstr ""
 
-#: gui/mainframe.py:15682
+#: gui/mainframe.py:15689
 msgid "Could not update startup registration."
 msgstr ""
 
-#: gui/mainframe.py:15902
+#: gui/mainframe.py:15909
 msgid "Update check failed: {error}"
 msgstr ""
 
-#: gui/mainframe.py:16761
+#: gui/mainframe.py:16768
 msgid "Could not create the rule."
 msgstr ""
 
-#: gui/mainframe.py:16790
+#: gui/mainframe.py:16797
 msgid "Could not update the rule."
 msgstr ""
 
-#: gui/mainframe.py:16866
+#: gui/mainframe.py:16873
 msgid "Could not apply rules.\n\n{error}"
 msgstr ""
 
-#: gui/mainframe.py:4386
+#: gui/mainframe.py:4389
 msgid "Current chapter, {label}"
 msgstr ""
 
-#: gui/mainframe.py:5658
+#: gui/mainframe.py:5661
 msgid "Mark all items in category \"{category}\" as read?"
 msgstr ""
 
-#: gui/mainframe.py:6055
+#: gui/mainframe.py:6058
 msgid "Add {count} to Play Queue"
 msgstr ""
 
-#: gui/mainframe.py:6063
+#: gui/mainframe.py:6066
 msgid "Remove {count} from Play Queue"
 msgstr ""
 
-#: gui/mainframe.py:7411
+#: gui/mainframe.py:7418
 msgid "Error detecting audio: {error}"
 msgstr ""
 
-#: gui/mainframe.py:8515
+#: gui/mainframe.py:8522
 msgid "Could not restore {count} articles."
 msgstr ""
 
-#: gui/mainframe.py:8782
+#: gui/mainframe.py:8789
 msgid "Remove category '{category}'? Feeds will be moved to Uncategorized."
 msgstr ""
 
-#: gui/mainframe.py:15447
+#: gui/mainframe.py:15454
 msgid "{count} already present"
 msgstr ""
 
-#: gui/mainframe.py:15523
+#: gui/mainframe.py:15530
 msgid "Export failed: {error}"
 msgstr ""
 
-#: gui/mainframe.py:15698
+#: gui/mainframe.py:15705
 msgid "Windows notification prerequisites could not be fully configured."
 msgstr ""
 
-#: gui/mainframe.py:12019
+#: gui/mainframe.py:12026
 msgid "Translation failed: {error}"
 msgstr ""
 
-#: gui/mainframe.py:14460
-#: gui/mainframe.py:14359
+#: gui/mainframe.py:14467
+#: gui/mainframe.py:14366
 msgid "Downloaded to:\n{path}"
 msgstr ""
 
-#: gui/mainframe.py:686
+#: gui/mainframe.py:687
 msgid "Install Homebrew (https://brew.sh) to let BlindRSS install these automatically, or install them yourself with:\n    brew install --cask vlc\n    brew install ffmpeg yt-dlp\n\nIf this is a packaged build that should bundle them, see the log: {log_path}\n\nTip: You can disable this prompt in Settings > YouTube."
 msgstr ""
 
-#: gui/mainframe.py:695
+#: gui/mainframe.py:696
 msgid "This Linux build should already bundle these tools.\nIf they still appear missing, see the log: {log_path}\n\nTip: You can disable this prompt in Settings > YouTube."
 msgstr ""
 
-#: gui/mainframe.py:14339
+#: gui/mainframe.py:14346
 msgid "yt-dlp is not installed. Install it via Settings to download YouTube items."
 msgstr ""
 
-#: gui/mainframe.py:15427
+#: gui/mainframe.py:15434
 msgid "feed outlines sent"
 msgstr ""
 
-#: gui/mainframe.py:6773
+#: gui/mainframe.py:6780
 msgid "{percent}% read"
 msgstr ""
 
@@ -8385,6 +9284,101 @@ msgstr ""
 
 #: main.py:313
 msgid "BlindRSS is already running."
+msgstr ""
+
+#: main.py:443
+msgid "Imported YouTube login cookies from your browser export. They will be used for restricted videos."
+msgstr ""
+
+#: main.py:445
+#: main.py:467
+#: main.py:493
+msgid "BlindRSS cookies updated"
+msgstr ""
+
+#: main.py:462
+msgid "Imported website cookies from {name}. Sites behind a browser verification page should now load."
+msgstr ""
+
+#: main.py:485
+msgid "Read {count} new cookie from your installed browsers."
+msgid_plural "Read {count} new cookies from your installed browsers."
+msgstr[0] ""
+msgstr[1] ""
+
+#: main.py:491
+msgid "YouTube login is now available."
+msgstr ""
+
+#: providers/bazqux.py:259
+#: providers/inoreader.py:711
+#: providers/miniflux.py:2274
+#: providers/theoldreader.py:264
+msgid "Feed not found after refresh."
+msgstr ""
+
+#: providers/hosted_podcast_archive.py:58
+#: providers/local.py:1848
+#: providers/miniflux.py:580
+msgid "The Wayback Machine snapshots could not be loaded."
+msgstr ""
+
+#: providers/inoreader.py:233
+#: providers/inoreader.py:257
+#: providers/inoreader.py:255
+msgid "Inoreader rate limit active. Retry in {seconds} s."
+msgstr ""
+
+#: providers/local.py:1893
+msgid "The recovered podcast history could not be saved."
+msgstr ""
+
+#: providers/miniflux.py:562
+msgid "Refresh request failed."
+msgstr ""
+
+#: providers/miniflux.py:885
+msgid "The Miniflux URL is empty."
+msgstr ""
+
+#: providers/miniflux.py:839
+msgid "Miniflux returned HTTP {status}."
+msgstr ""
+
+#: providers/miniflux.py:846
+msgid "TLS certificate verification failed for {url}. BlindRSS uses the operating system certificate store for Miniflux; ensure the issuing CA is trusted and the certificate hostname matches."
+msgstr ""
+
+#: providers/miniflux.py:852
+msgid "The Miniflux server at {url} timed out."
+msgstr ""
+
+#: providers/miniflux.py:873
+msgid "Details: {error}"
+msgstr ""
+
+#: providers/miniflux.py:858
+msgid "Miniflux rejected the connection with HTTP {status}. Check the Miniflux URL and API key."
+msgstr ""
+
+#: providers/miniflux.py:869
+msgid "Could not connect to the Miniflux server at {url}."
+msgstr ""
+
+#: providers/miniflux.py:871
+msgid "The Miniflux request to {url} failed."
+msgstr ""
+
+#: providers/miniflux.py:863
+msgid "Miniflux returned HTTP {status} for {url}."
+msgstr ""
+
+#: providers/miniflux.py:867
+msgid "Miniflux rejected the request to {url}."
+msgstr ""
+
+#: providers/miniflux.py:967
+msgid "Miniflux returned invalid JSON for {url}."
 msgstr ""
 
 #: providers/youtube_account.py:103

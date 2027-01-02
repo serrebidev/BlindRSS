@@ -27,6 +27,7 @@ import xml.etree.ElementTree as ET
 import feedparser
 
 from core import utils
+from core.i18n import _
 
 
 log = logging.getLogger(__name__)
@@ -487,12 +488,16 @@ def list_snapshots(
         response.raise_for_status()
     except Exception as exc:
         raise PodcastArchiveError(
-            f"The Wayback Machine snapshot index returned {getattr(response, 'status_code', 'an error')}."
+            _("The Wayback Machine snapshot index returned HTTP {status}.").format(
+                status=getattr(response, "status_code", "?")
+            )
         ) from exc
     try:
         payload = response.json()
     except Exception as exc:
-        raise PodcastArchiveError("The Wayback Machine returned an unreadable snapshot index.") from exc
+        raise PodcastArchiveError(
+            _("The Wayback Machine returned an unreadable snapshot index.")
+        ) from exc
     return _parse_cdx_rows(payload, max(1, int(max_snapshots)))
 
 
@@ -503,7 +508,7 @@ def _snapshot_url(timestamp: str, original_url: str) -> str:
 def _response_bytes(response) -> bytes:
     content = bytes(getattr(response, "content", b"") or b"")
     if len(content) > MAX_FEED_BYTES:
-        raise PodcastArchiveError("An archived feed snapshot was unexpectedly large.")
+        raise PodcastArchiveError(_("An archived feed snapshot was unexpectedly large."))
     return content
 
 
@@ -512,20 +517,22 @@ def _fetch_with_retry(fetcher: Callable, url: str, *, cancel_event=None, **kwarg
     last_error = None
     for attempt in range(3):
         if cancel_event is not None and cancel_event.is_set():
-            raise PodcastArchiveError("Podcast archive scan canceled.")
+            raise PodcastArchiveError(_("Podcast archive scan canceled."))
         try:
             response = fetcher(url, **kwargs)
             status = int(getattr(response, "status_code", 0) or 0)
             if status not in {429, 500, 502, 503, 504}:
                 return response
-            last_error = PodcastArchiveError(f"Archive.org returned HTTP {status}.")
+            last_error = PodcastArchiveError(
+                _("Archive.org returned HTTP {status}.").format(status=status)
+            )
         except Exception as exc:
             last_error = exc
             response = None
         if attempt < 2:
             delay = float(2 ** attempt)
             if cancel_event is not None and cancel_event.wait(delay):
-                raise PodcastArchiveError("Podcast archive scan canceled.")
+                raise PodcastArchiveError(_("Podcast archive scan canceled."))
             if cancel_event is None:
                 time.sleep(delay)
     if last_error:
@@ -554,7 +561,7 @@ def scan_podcast_archive(
     else:
         seed_urls = [str(value or "").strip() for value in feed_urls if str(value or "").strip()]
     if not seed_urls:
-        raise PodcastArchiveError("Enter a podcast feed URL.")
+        raise PodcastArchiveError(_("Enter a podcast feed URL."))
     max_snapshots = max(1, min(DEFAULT_MAX_SNAPSHOTS, int(max_snapshots or DEFAULT_MAX_SNAPSHOTS)))
 
     result = PodcastArchiveResult()
@@ -613,7 +620,9 @@ def scan_podcast_archive(
                     except ValueError:
                         final_url = feed_url
             except Exception as exc:
-                result.warnings.append(f"Could not read current feed {feed_url}: {exc}")
+                result.warnings.append(
+                    _("Could not read current feed {url}: {error}").format(url=feed_url, error=exc)
+                )
 
         if document:
             title, episodes, discovered = parse_feed_document(document, final_url)

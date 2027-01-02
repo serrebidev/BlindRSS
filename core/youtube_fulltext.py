@@ -26,6 +26,7 @@ from contextlib import contextmanager
 from urllib.parse import parse_qs, urlsplit
 
 from core import utils
+from core.i18n import _
 
 
 LOG = logging.getLogger(__name__)
@@ -698,9 +699,12 @@ def format_comments(comments) -> list[str]:
         if comment_id in seen:
             return
         seen.add(comment_id)
-        author = str(item.get("author") or "Unknown author").strip()
-        label = "Comment" if depth == 0 else f"Reply level {depth}"
-        output.extend((f"{label} by {author}:", _comment_text(item)))
+        author = str(item.get("author") or "").strip() or _("Unknown author")
+        if depth == 0:
+            heading = _("Comment by {author}:").format(author=author)
+        else:
+            heading = _("Reply level {level} by {author}:").format(level=depth, author=author)
+        output.extend((heading, _comment_text(item)))
         for child in by_parent.get(str(item.get("id") or ""), []):
             append_tree(child, depth + 1)
 
@@ -711,36 +715,52 @@ def format_comments(comments) -> list[str]:
     return output
 
 
+def is_section_heading(block: str) -> bool:
+    """True for a section heading written by :func:`article_fields_from_info`."""
+    if block in (_("Description"), _("Chapters"), _("Comments"), _("Subtitles")):
+        return True
+    before, _sep, after = _("Subtitles ({language})").partition("{language}")
+    return bool(
+        _sep
+        and len(block) > len(before) + len(after)
+        and block.startswith(before)
+        and block.endswith(after)
+    )
+
+
 def article_fields_from_info(info: dict, url: str, *, timeout: int = 20) -> dict:
     """Build the accessible full-text fields in the required reading order."""
     sections = []
     description = str(info.get("description") or "").strip()
-    sections.extend(("Description", description or "No video description was provided."))
+    sections.extend((_("Description"), description or _("No video description was provided.")))
 
     chapters = chapters_from_info(info, url)
-    sections.append("Chapters")
+    sections.append(_("Chapters"))
     if chapters:
         sections.extend(f"{_timestamp(item['start'])} {item['title']}" for item in chapters)
     else:
-        sections.append("No chapters were provided.")
+        sections.append(_("No chapters were provided."))
 
     language, transcript = transcript_from_info(info, timeout=timeout)
-    sections.append(f"Subtitles ({language})" if language else "Subtitles")
+    sections.append(
+        _("Subtitles ({language})").format(language=language) if language else _("Subtitles")
+    )
     if transcript:
         # Subtitles are presented as continuous readable text. Timecodes add a
         # noisy announcement before every cue in screen readers; chapter
         # timestamps remain available separately for navigation.
         sections.extend(text for _start, text in transcript)
     else:
-        sections.append("No subtitles were available.")
+        sections.append(_("No subtitles were available."))
 
-    sections.append("Comments")
+    sections.append(_("Comments"))
     if info.get("_blindrss_comments_incomplete"):
         sections.append(
-            "YouTube returned an incomplete comment page after retry; all comments received are shown below."
+            _("YouTube returned an incomplete comment page after retry; "
+              "all comments received are shown below.")
         )
     comment_lines = format_comments(info.get("comments"))
-    sections.extend(comment_lines or ["No public comments were available."])
+    sections.extend(comment_lines or [_("No public comments were available.")])
     return {
         "title": str(info.get("title") or "").strip(),
         "author": str(info.get("channel") or info.get("uploader") or "").strip(),

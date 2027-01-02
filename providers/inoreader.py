@@ -16,6 +16,7 @@ from core.models import Feed, Article
 from core.categories import UNCATEGORIZED
 from core import utils
 from core import inoreader_oauth
+from core.i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -229,7 +230,7 @@ class InoreaderProvider(HostedPodcastArchiveMixin, HostedArticleMediaMixin, RSSP
             return
         if not allow_sleep:
             retry_after = int(wait_s)
-            raise RateLimitError(retry_after, f"Inoreader rate limit active. Retry in {retry_after}s.")
+            raise RateLimitError(retry_after, _("Inoreader rate limit active. Retry in {seconds} s.").format(seconds=retry_after))
         time.sleep(wait_s)
 
     def _request(self, method: str, url: str, *, params=None, data=None, **kwargs):
@@ -251,9 +252,9 @@ class InoreaderProvider(HostedPodcastArchiveMixin, HostedArticleMediaMixin, RSSP
                 if resp.status_code == 429:
                     retry_after = self._parse_retry_after(resp.headers.get("Retry-After")) or retry_after
                     self._apply_rate_limit(retry_after)
-                    raise RateLimitError(retry_after, f"Inoreader rate limit active. Retry in {retry_after}s.")
+                    raise RateLimitError(retry_after, _("Inoreader rate limit active. Retry in {seconds} s.").format(seconds=retry_after))
             else:
-                raise RateLimitError(retry_after, f"Inoreader rate limit active. Retry in {retry_after}s.")
+                raise RateLimitError(retry_after, _("Inoreader rate limit active. Retry in {seconds} s.").format(seconds=retry_after))
         resp.raise_for_status()
         return resp
 
@@ -707,7 +708,7 @@ class InoreaderProvider(HostedPodcastArchiveMixin, HostedArticleMediaMixin, RSSP
                             "unread_count": 0,
                             "status": "error",
                             "new_items": None,
-                            "error": "Feed not found after refresh.",
+                            "error": _("Feed not found after refresh."),
                         },
                     )
                     ok = False

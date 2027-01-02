@@ -61,6 +61,7 @@ from core import sky as sky_mod
 from core import text_encoding
 from core import browser_feed as browser_feed_mod
 from core import podcast_archive as podcast_archive_mod
+from core.i18n import _
 from bs4 import BeautifulSoup as BS, MarkupResemblesLocatorWarning, XMLParsedAsHTMLWarning
 import xml.etree.ElementTree as ET
 import logging
@@ -1844,7 +1845,7 @@ class LocalProvider(RSSProvider):
             if result.warnings:
                 return str(result.warnings[0])
             if result.snapshots_found > 0:
-                return "The Wayback Machine snapshots could not be loaded."
+                return _("The Wayback Machine snapshots could not be loaded.")
         return ""
 
     def _queue_podcast_archive_scan(
@@ -1889,7 +1890,7 @@ class LocalProvider(RSSProvider):
                         self._pending_podcast_archive_results.pop(feed_id, None)
                     finish_podcast_archive_scan(
                         feed_id,
-                        error="The recovered podcast history could not be saved.",
+                        error=_("The recovered podcast history could not be saved."),
                     )
             except Exception as exc:
                 log.warning("Podcast archive recovery failed for %s: %s", feed_url, exc)

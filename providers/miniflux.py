@@ -20,6 +20,7 @@ from .base import HostedArticleMediaMixin, RSSProvider
 from core.models import Feed, Article
 from core.categories import UNCATEGORIZED
 from core import db, podcast_archive, utils
+from core.i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -558,7 +559,7 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
         else:
             status_code = (info or {}).get("status_code")
             state["status"] = "error"
-            state["error"] = f"HTTP {status_code}" if status_code else "Refresh request failed."
+            state["error"] = f"HTTP {status_code}" if status_code else _("Refresh request failed.")
         return state
 
     def get_name(self) -> str:
@@ -576,7 +577,7 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
             if result.warnings:
                 return str(result.warnings[0])
             if result.snapshots_found > 0:
-                return "The Wayback Machine snapshots could not be loaded."
+                return _("The Wayback Machine snapshots could not be loaded.")
         return ""
 
     @staticmethod
@@ -835,39 +836,41 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
             return message
         status_code = info.get("status_code")
         if status_code:
-            return f"Miniflux returned HTTP {status_code}."
+            return _("Miniflux returned HTTP {status}.").format(status=status_code)
         return None
 
     @staticmethod
     def _format_request_error(error: Exception, url: str) -> str:
         detail = " ".join(str(error or "").split())
         if isinstance(error, requests.exceptions.SSLError):
-            message = (
-                f"TLS certificate verification failed for {url}. BlindRSS uses the "
+            message = _(
+                "TLS certificate verification failed for {url}. BlindRSS uses the "
                 "operating system certificate store for Miniflux; ensure the issuing "
                 "CA is trusted and the certificate hostname matches."
-            )
+            ).format(url=url)
         elif isinstance(error, requests.Timeout):
-            message = f"The Miniflux server at {url} timed out."
+            message = _("The Miniflux server at {url} timed out.").format(url=url)
         elif isinstance(error, requests.HTTPError):
             status_code = int(
                 getattr(getattr(error, "response", None), "status_code", 0) or 0
             )
             if status_code in (401, 403):
-                message = (
-                    f"Miniflux rejected the connection with HTTP {status_code}. "
+                message = _(
+                    "Miniflux rejected the connection with HTTP {status}. "
                     "Check the Miniflux URL and API key."
-                )
+                ).format(status=status_code)
             elif status_code:
-                message = f"Miniflux returned HTTP {status_code} for {url}."
+                message = _("Miniflux returned HTTP {status} for {url}.").format(
+                    status=status_code, url=url
+                )
             else:
-                message = f"Miniflux rejected the request to {url}."
+                message = _("Miniflux rejected the request to {url}.").format(url=url)
         elif isinstance(error, requests.ConnectionError):
-            message = f"Could not connect to the Miniflux server at {url}."
+            message = _("Could not connect to the Miniflux server at {url}.").format(url=url)
         else:
-            message = f"The Miniflux request to {url} failed."
+            message = _("The Miniflux request to {url} failed.").format(url=url)
         if detail and detail.casefold() not in message.casefold():
-            message = f"{message} Details: {detail}"
+            message = f"{message} " + _("Details: {error}").format(error=detail)
         return message
 
     def _req(self, method, endpoint, json=None, params=None, data=None, extra_headers=None):
@@ -879,7 +882,7 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
                 "endpoint": str(endpoint or ""),
                 "method": str(method or "").upper(),
                 "error_body": None,
-                "error_message": "The Miniflux URL is empty.",
+                "error_message": _("The Miniflux URL is empty."),
             }
             return None
         url = f"{self.base_url}{endpoint}"
@@ -961,7 +964,7 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
                         "endpoint": str(endpoint or ""),
                         "method": method_upper,
                         "error_body": None,
-                        "error_message": f"Miniflux returned invalid JSON for {url}.",
+                        "error_message": _("Miniflux returned invalid JSON for {url}.").format(url=url),
                     }
                     return None
 
@@ -2268,7 +2271,7 @@ class MinifluxProvider(HostedArticleMediaMixin, RSSProvider):
                             "unread_count": 0,
                             "status": "error",
                             "new_items": None,
-                            "error": "Feed not found after refresh.",
+                            "error": _("Feed not found after refresh."),
                         },
                     )
                     ok = False

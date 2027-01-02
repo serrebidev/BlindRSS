@@ -17,6 +17,7 @@ import time
 
 from core import db, podcast_archive, utils
 from core.models import Article
+from core.i18n import _
 
 
 log = logging.getLogger(__name__)
@@ -54,7 +55,7 @@ class HostedPodcastArchiveMixin:
             if result.warnings:
                 return str(result.warnings[0])
             if result.snapshots_found > 0:
-                return "The Wayback Machine snapshots could not be loaded."
+                return _("The Wayback Machine snapshots could not be loaded.")
         return ""
 
     @staticmethod

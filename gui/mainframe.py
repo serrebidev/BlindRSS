@@ -46,6 +46,7 @@ from core import article_columns
 from core import article_extractor
 from core import media_url as media_url_mod
 from core import article_lang
+from core.article_markers import localize_markers
 from core import article_html
 from core import smart_folders as smart_folders_mod
 from core import filters as filters_mod
@@ -1144,7 +1145,9 @@ class MainFrame(wx.Frame):
         if include_images is None:
             include_images = self._show_images_for_feed(getattr(article, "feed_id", None))
         try:
-            text = self._strip_html(raw, include_images=bool(include_images)).strip()
+            text = localize_markers(
+                self._strip_html(raw, include_images=bool(include_images))
+            ).strip()
         except Exception:
             text = raw.strip()
         return re.sub(r"\s+([,.;:!?])", r"\1", text)
@@ -6341,8 +6344,12 @@ class MainFrame(wx.Frame):
             dlg.Destroy()
 
     def _compose_article_reader_text(self, base_text: str, article=None, chapters=None) -> str:
-        """Compose the reader text without letting chapter sections get lost or duplicated."""
-        text = str(base_text or "")
+        """Compose the reader text without letting chapter sections get lost or duplicated.
+
+        Everything the reader shows and copies passes through here, so this is
+        also where the structure markers are translated (core.article_markers).
+        """
+        text = localize_markers(base_text)
         chapter_list = list(
             chapters if chapters is not None else (getattr(article, "chapters", None) or [])
         )
@@ -7695,7 +7702,7 @@ class MainFrame(wx.Frame):
                 v = versions[i]
                 title = v.get("title") or ""
                 try:
-                    body = utils.html_to_text(v.get("content") or "")
+                    body = localize_markers(utils.html_to_text(v.get("content") or ""))
                 except Exception:
                     body = v.get("content") or ""
                 text.SetValue(f"{title}\n\n{body}")
@@ -16521,7 +16528,7 @@ class FilterRuleEditorDialog(wx.Dialog):
         )
         outer.Add(self.match_box, 0, wx.EXPAND | wx.ALL, 8)
 
-        cond_box = wx.StaticBoxSizer(wx.VERTICAL, self, "Conditions")
+        cond_box = wx.StaticBoxSizer(wx.VERTICAL, self, _("Conditions"))
         self.rows = []
         grid = wx.FlexGridSizer(cols=3, vgap=6, hgap=6)
         grid.AddGrowableCol(2, 1)
@@ -16733,7 +16740,7 @@ class FilterRulesDialog(wx.Dialog):
 
     @staticmethod
     def _format_rule(rule):
-        name = rule.get("name") or "Filter"
+        name = rule.get("name") or _("Filter")
         cond = smart_folders_mod.describe_rule(rule.get("rule"))
         acts = filters_mod.describe_actions(rule.get("actions"))
         label = _("{name}: if {condition} then {actions}").format(
@@ -16742,7 +16749,7 @@ class FilterRulesDialog(wx.Dialog):
         if rule.get("stop"):
             label += _(" [stop]")
         if not rule.get("enabled", True):
-            label += " (disabled)"
+            label += _(" (disabled)")
         return label
 
     def _selected_index(self):

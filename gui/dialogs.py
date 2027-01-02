@@ -60,7 +60,7 @@ from core.retention import (
     normalize_retention,
     retention_label,
 )
-from core.i18n import _, ngettext
+from core.i18n import _, language_label, ngettext
 from core.categories import (
     UNCATEGORIZED,
     category_display_name,
@@ -1682,12 +1682,12 @@ class SettingsDialog(wx.Dialog):
                 or code_to_name_map.get(code.replace("_", "-"))
                 or code_to_name_map.get(code.split("_")[0].split("-")[0])
             )
-            display_text = f"{name} ({code})" if name else code
+            display_text = language_label(code, name)
 
             sortable_items.append((display_text, code))
 
-        # Sort by displayed text (already translated)
-        sortable_items.sort(key=lambda x: x[0])
+        # Sort by displayed text (each language's own name first)
+        sortable_items.sort(key=lambda x: x[0].casefold())
 
         # Fill parallel lists with sorted data
         for text, code in sortable_items:
@@ -2867,7 +2867,7 @@ class SettingsDialog(wx.Dialog):
         import os
         from core import cookies_import
 
-        steps = (
+        steps = _(
             "To use your YouTube login with yt-dlp:\n\n"
             "1. Install a cookies.txt exporter extension in your browser, e.g. "
             "\"Get cookies.txt LOCALLY\".\n"
@@ -2969,7 +2969,7 @@ class SettingsDialog(wx.Dialog):
             wildcard = f'{_("All files")} (*.*)|*.*'
         dlg = wx.FileDialog(
             self,
-            f"Choose {label} executable",
+            _("Choose {label} executable").format(label=label),
             defaultFile=ctrl.GetValue(),
             wildcard=wildcard,
             style=wx.FD_OPEN | wx.FD_FILE_MUST_EXIST,
@@ -6626,7 +6626,13 @@ class FeedSearchDialog(wx.Dialog):
                 continue
 
             subs = counts.get("subscribers")
-            desc = f"{name} ({subs} subs)" if subs else name
+            desc = (
+                ngettext("{name} ({count} subscriber)", "{name} ({count} subscribers)", int(subs)).format(
+                    name=name, count=subs
+                )
+                if subs
+                else name
+            )
 
             results.append({
                 "title": title or name,
@@ -6684,7 +6690,10 @@ class FeedSearchDialog(wx.Dialog):
                 subs = it.get("num_subscribers")
                 detail = tagline
                 if isinstance(subs, int) and subs > 0:
-                    detail = f"{tagline} ({subs} subscribers)".strip() if tagline else f"{subs} subscribers"
+                    subscribers = ngettext(
+                        "{count} subscriber", "{count} subscribers", subs
+                    ).format(count=subs)
+                    detail = f"{tagline} ({subscribers})" if tagline else subscribers
                 results.append({
                     "title": str(it.get("label") or feed_url).strip(),
                     "detail": detail or "NewsBlur",
@@ -6719,7 +6728,9 @@ class FeedSearchDialog(wx.Dialog):
                     desc = d.get("public_description") or d.get("title") or f"r/{name}"
                     subs = d.get("subscribers")
                     if subs:
-                        desc = f"{desc} ({subs} subs)"
+                        desc = ngettext(
+                            "{name} ({count} subscriber)", "{name} ({count} subscribers)", int(subs)
+                        ).format(name=desc, count=subs)
                         
                     results.append({
                         "title": f"r/{name}",

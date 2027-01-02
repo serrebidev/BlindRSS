@@ -24,6 +24,8 @@ import sqlite3
 import tempfile
 import zipfile
 
+from core.i18n import _
+
 CONFIG_NAME = "config.json"
 DB_NAME = "rss.db"
 # Small state files in the data directory that are worth carrying across
@@ -78,7 +80,7 @@ def create_backup(dest_zip: str, data_dir: str, config_path: str, db_path: str) 
 def _validate(zf: zipfile.ZipFile) -> list[str]:
     names = [n for n in zf.namelist() if n in (CONFIG_NAME, DB_NAME, *EXTRA_FILES)]
     if CONFIG_NAME not in names and DB_NAME not in names:
-        raise BackupError("This file is not a BlindRSS backup.")
+        raise BackupError(_("This file is not a BlindRSS backup."))
     return names
 
 
@@ -96,7 +98,7 @@ def stage_restore(backup_zip: str, data_dir: str) -> None:
         if os.path.exists(config):
             with open(config, encoding="utf-8") as src:
                 if not isinstance(json.load(src), dict):
-                    raise BackupError("The settings in this backup are damaged.")
+                    raise BackupError(_("The settings in this backup are damaged."))
         db = os.path.join(staging, DB_NAME)
         if os.path.exists(db):
             conn = sqlite3.connect(db)
@@ -105,15 +107,15 @@ def stage_restore(backup_zip: str, data_dir: str) -> None:
             finally:
                 conn.close()
             if not ok:
-                raise BackupError("The database in this backup is damaged.")
+                raise BackupError(_("The database in this backup is damaged."))
         shutil.rmtree(pending, ignore_errors=True)
         os.replace(staging, pending)
     except zipfile.BadZipFile as exc:
-        raise BackupError("This file is not a BlindRSS backup.") from exc
+        raise BackupError(_("This file is not a BlindRSS backup.")) from exc
     except BackupError:
         raise  # a ValueError too; keep its specific message
     except (ValueError, UnicodeError, sqlite3.DatabaseError) as exc:
-        raise BackupError("The settings or database in this backup are damaged.") from exc
+        raise BackupError(_("The settings or database in this backup are damaged.")) from exc
     finally:
         shutil.rmtree(staging, ignore_errors=True)
 

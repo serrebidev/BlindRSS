@@ -28,6 +28,7 @@ from urllib.parse import parse_qsl, quote, urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
+from core import article_lang
 from core import utils
 from core import text_encoding
 # Not only when needed: the first article the user comes to needs them, on the UI
@@ -1195,6 +1196,10 @@ _INCOMPLETE_THREAD_NOTICE = (
 )
 
 
+def _no_text_html() -> str:
+    return f"<p>{html.escape(_('[no text available]'))}</p>"
+
+
 def _reddit_thread_parts(url: str) -> Optional[Tuple[str, str]]:
     """Return ``(subreddit, article_id)`` for a Reddit thread permalink."""
     try:
@@ -1500,8 +1505,11 @@ def _reddit_body_html(data: dict, *, opening: bool = False) -> str:
         permalink = str(data.get("permalink") or "").strip()
         if target and target != permalink and not target.endswith(permalink):
             safe_target = html.escape(target, quote=True)
-            return f'<p>Linked content: <a href="{safe_target}">{html.escape(target)}</a></p>'
-    return "<p>[no text available]</p>"
+            return (
+                f'<p>{html.escape(_("Linked content:"))} '
+                f'<a href="{safe_target}">{html.escape(target)}</a></p>'
+            )
+    return _no_text_html()
 
 
 def _reddit_thread_document(title: str, author: str, blocks: List[dict], *, incomplete: bool = False) -> str:
@@ -1512,8 +1520,10 @@ def _reddit_thread_document(title: str, author: str, blocks: List[dict], *, inco
     for index, block in enumerate(blocks, start=1):
         block_author = str(block.get("author") or "[deleted]").strip() or "[deleted]"
         when = _reddit_time_label(block.get("created_utc"))
-        role = "Posted" if index == 1 else "Comment"
-        details = f"#{index} {role} by u/{block_author}"
+        if index == 1:
+            details = _("#{number} Posted by {author}").format(number=index, author=f"u/{block_author}")
+        else:
+            details = _("#{number} Comment by {author}").format(number=index, author=f"u/{block_author}")
         if when:
             details += f" — {when}"
         if index > 1:
@@ -1521,18 +1531,18 @@ def _reddit_thread_document(title: str, author: str, blocks: List[dict], *, inco
                 depth = max(0, int(block.get("depth") or 0))
             except (TypeError, ValueError):
                 depth = 0
-            details += f" — Reply level {depth + 1}"
-        body = str(block.get("body_html") or "").strip() or "<p>[no text available]</p>"
+            details += " — " + _("Reply level {level}").format(level=depth + 1)
+        body = str(block.get("body_html") or "").strip() or _no_text_html()
         sections.append(
             '<section class="blindrss-reddit-post">'
-            f"<h2>{html.escape(details)}</h2>"
+            f"<h2{article_lang.ui_lang_attr()}>{html.escape(details)}</h2>"
             f'<div class="blindrss-reddit-body">{body}</div>'
             "</section>"
         )
     if incomplete:
         sections.append(
             '<section class="blindrss-reddit-post">'
-            f"<p>{html.escape(_INCOMPLETE_THREAD_NOTICE)}</p>"
+            f"<p>{html.escape(_(_INCOMPLETE_THREAD_NOTICE))}</p>"
             "</section>"
         )
     if not sections:
@@ -1885,9 +1895,10 @@ def _lemmy_post_body_html(post: dict) -> str:
     if target and target != ap_id:
         safe_target = html.escape(target, quote=True)
         chunks.append(
-            f'<p>Linked content: <a href="{safe_target}">{html.escape(target)}</a></p>'
+            f'<p>{html.escape(_("Linked content:"))} '
+            f'<a href="{safe_target}">{html.escape(target)}</a></p>'
         )
-    return "".join(chunks) or "<p>[no text available]</p>"
+    return "".join(chunks) or _no_text_html()
 
 
 def _lemmy_comment_body_html(comment: dict) -> str:
@@ -1895,7 +1906,7 @@ def _lemmy_comment_body_html(comment: dict) -> str:
         return "<p>[removed]</p>"
     if comment.get("deleted"):
         return "<p>[deleted]</p>"
-    return _lemmy_markdown_html(comment.get("content")) or "<p>[no text available]</p>"
+    return _lemmy_markdown_html(comment.get("content")) or _no_text_html()
 
 
 def _lemmy_thread_document(post_view: dict, comments: List[dict], *, incomplete: bool = False) -> str:
@@ -1923,23 +1934,27 @@ def _lemmy_thread_document(post_view: dict, comments: List[dict], *, incomplete:
 
     sections = []
     for index, block in enumerate(blocks, start=1):
-        role = "Posted" if index == 1 else "Comment"
-        details = f"#{index} {role} by @{block['author']}"
+        if index == 1:
+            details = _("#{number} Posted by {author}").format(number=index, author=f"@{block['author']}")
+        else:
+            details = _("#{number} Comment by {author}").format(number=index, author=f"@{block['author']}")
         when = _lemmy_time_label(block.get("published"))
         if when:
             details += f" — {when}"
         if index > 1:
-            details += f" — Reply level {int(block.get('depth') or 0) + 1}"
+            details += " — " + _("Reply level {level}").format(
+                level=int(block.get("depth") or 0) + 1
+            )
         sections.append(
             '<section class="blindrss-lemmy-post">'
-            f"<h2>{html.escape(details)}</h2>"
+            f"<h2{article_lang.ui_lang_attr()}>{html.escape(details)}</h2>"
             f'<div class="blindrss-lemmy-body">{block["body_html"]}</div>'
             "</section>"
         )
     if incomplete:
         sections.append(
             '<section class="blindrss-lemmy-post">'
-            f"<p>{html.escape(_INCOMPLETE_THREAD_NOTICE)}</p>"
+            f"<p>{html.escape(_(_INCOMPLETE_THREAD_NOTICE))}</p>"
             "</section>"
         )
     return (
@@ -3940,7 +3955,7 @@ def _flourish_table_nodes(soup: BeautifulSoup, embed_html: str) -> List:
         max_columns = max([len(headers)] + [len(row) for row in row_values])
         clean_headers = [str(value or "").strip() for value in headers]
         clean_headers.extend(
-            f"Column {index}" for index in range(len(clean_headers) + 1, max_columns + 1)
+            _("Column {number}").format(number=index) for index in range(len(clean_headers) + 1, max_columns + 1)
         )
         dataset_metadata = metadata.get(dataset_name)
         column_metadata = (
@@ -3951,7 +3966,9 @@ def _flourish_table_nodes(soup: BeautifulSoup, embed_html: str) -> List:
             table = soup.new_tag("table")
             if part_count > 1:
                 caption = soup.new_tag("caption")
-                caption.string = f"Table, part {part_index + 1} of {part_count}"
+                caption.string = _("Table, part {number} of {count}").format(
+                    number=part_index + 1, count=part_count
+                )
                 table.append(caption)
             thead = soup.new_tag("thead")
             head_row = soup.new_tag("tr")
