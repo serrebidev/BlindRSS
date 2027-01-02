@@ -7660,7 +7660,7 @@ class MainFrame(wx.Frame):
         sizer = wx.BoxSizer(wx.VERTICAL)
 
         heading = wx.StaticText(
-            dlg, label=_("{total} versions of: {title}").format(title=getattr(article, 'title', '') or '')
+            dlg, label=_("{total} versions of: {title}").format(total=total, title=getattr(article, 'title', '') or '')
         )
         sizer.Add(heading, 0, wx.ALL, 8)
 
