@@ -89,6 +89,18 @@ def test_cjk_labels_get_suffix_key():
     assert len(keys) == 2
 
 
+def test_cyrillic_labels_get_their_own_letters():
+    menu = _Menu([_Item("Зупинити"), _Item("Закрити"), _Item("Експорт OPML...")])
+    mn.apply_menu_mnemonics(menu)
+    assert _labels(menu) == ["&Зупинити", "З&акрити", "&Експорт OPML..."]
+
+
+def test_accented_latin_labels_keep_plain_letters():
+    menu = _Menu([_Item("Öffnen"), _Item("Łącza")])
+    mn.apply_menu_mnemonics(menu)
+    assert _labels(menu) == ["Ö&ffnen", "Łą&cza"]
+
+
 def test_recurses_into_submenus_with_fresh_scope():
     sub = _Menu([_Item("Alpha"), _Item("Beta")])
     menu = _Menu([_Item("Alpha"), _Item("Sub", submenu=sub)])
