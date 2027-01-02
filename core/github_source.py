@@ -34,8 +34,10 @@ from datetime import datetime, timezone
 from typing import Optional
 from urllib.parse import quote, urlencode, urlsplit
 
+from core import article_lang
 from core import config as config_mod
 from core import utils
+from core.i18n import _, ngettext
 
 
 log = logging.getLogger(__name__)
@@ -336,15 +338,22 @@ def _diff_pre(patch: str, *, max_lines: int) -> tuple[str, int]:
     body = _pre_block(shown)
     trailer = ""
     if len(lines) > len(shown):
-        trailer = f"<p>[Diff truncated: {len(lines) - len(shown)} more lines. Open the page on GitHub for the rest.]</p>"
+        left = len(lines) - len(shown)
+        notice = ngettext(
+            "[Diff truncated: {count} more line. Open the page on GitHub for the rest.]",
+            "[Diff truncated: {count} more lines. Open the page on GitHub for the rest.]",
+            left,
+        ).format(count=left)
+        trailer = f"<p>{_escape(notice)}</p>"
     return f"{body}{trailer}", len(shown)
 
 
 def _section(index: int, heading: str, body_html: str) -> str:
+    body_html = body_html or f"<p>{_escape(_('[no text available]'))}</p>"
     return (
         '<section class="blindrss-github-post">'
-        f"<h2>{_escape(f'#{index} {heading}'.strip())}</h2>"
-        f'<div class="blindrss-github-body">{body_html or "<p>[no text available]</p>"}</div>'
+        f"<h2{article_lang.ui_lang_attr()}>{_escape(f'#{index} {heading}'.strip())}</h2>"
+        f'<div class="blindrss-github-body">{body_html}</div>'
         "</section>"
     )
 
@@ -360,21 +369,48 @@ def _document(title: str, canonical_url: str, author: str, sections: list) -> st
         '<!doctype html><html lang="en"><head><meta charset="utf-8">'
         f"<title>{safe_title}</title>{meta_author}</head><body>"
         f"<h1>{safe_title}</h1>"
-        f'<p>{_link(canonical_url, "Open this page on GitHub")}</p>'
+        f'<p>{_link(canonical_url, _("Open this page on GitHub"))}</p>'
         + "".join(sections)
         + "</body></html>"
     )
 
 
+def _field(template: str, value_html: str) -> str:
+    """Fill a translated ``Name: {value}`` template with an already escaped value."""
+    return _escape(template).format(value=value_html)
+
+
+def _repository_bullet(target: GitHubTarget) -> str:
+    return _field(
+        _("Repository: {value}"), _link(f"https://github.com/{target.slug}", target.slug)
+    )
+
+
+def _commits_label(count: int) -> str:
+    return ngettext("{count} commit", "{count} commits", count).format(count=count)
+
+
+def _files_changed_label(count: int) -> str:
+    return ngettext("{count} file changed", "{count} files changed", count).format(count=count)
+
+
+def _additions_label(count: int) -> str:
+    return ngettext("{count} addition", "{count} additions", count).format(count=count)
+
+
+def _deletions_label(count: int) -> str:
+    return ngettext("{count} deletion", "{count} deletions", count).format(count=count)
+
+
 def _state_label(pull: dict) -> str:
     state = str(pull.get("state") or "").strip().lower()
     if pull.get("merged") or pull.get("merged_at"):
-        return "Merged"
+        return _("Merged")
     if state == "closed":
-        return "Closed"
+        return _("Closed")
     if pull.get("draft"):
-        return "Draft"
-    return "Open" if state == "open" else (state.capitalize() or "Unknown state")
+        return _("Draft")
+    return _("Open") if state == "open" else (state.capitalize() or _("Unknown state"))
 
 
 def _name_list(values: object, key: str = "name") -> str:
@@ -394,50 +430,52 @@ def _issue_summary_bullets(issue: dict, target: GitHubTarget) -> list:
     bullets = []
     labels = _name_list(issue.get("labels"))
     if labels:
-        bullets.append(f"Labels: {_escape(labels)}")
+        bullets.append(_field(_("Labels: {value}"), _escape(labels)))
     assignees = _name_list(issue.get("assignees"), key="login")
     if assignees:
-        bullets.append(f"Assignees: {_escape(assignees)}")
+        bullets.append(_field(_("Assignees: {value}"), _escape(assignees)))
     milestone = issue.get("milestone")
     if isinstance(milestone, dict) and milestone.get("title"):
-        bullets.append(f"Milestone: {_escape(milestone.get('title'))}")
+        bullets.append(_field(_("Milestone: {value}"), _escape(milestone.get("title"))))
     closed = _time_label(issue.get("closed_at"))
     if closed:
-        bullets.append(f"Closed: {_escape(closed)}")
-    bullets.append(f"Repository: {_link(f'https://github.com/{target.slug}', target.slug)}")
+        bullets.append(_field(_("Closed: {value}"), _escape(closed)))
+    bullets.append(_repository_bullet(target))
     return bullets
 
 
 def _pull_summary_bullets(pull: dict, target: GitHubTarget) -> list:
     base = _sub_dict(pull, "base")
     head = _sub_dict(pull, "head")
-    bullets = [f"State: {_escape(_state_label(pull))}"]
+    bullets = [_field(_("State: {value}"), _escape(_state_label(pull)))]
     if base.get("ref") or head.get("label"):
         bullets.append(
-            f"Merges {_escape(head.get('label') or head.get('ref') or '?')} "
-            f"into {_escape(base.get('ref') or '?')}"
+            _escape(_("Merges {source} into {target}")).format(
+                source=_escape(head.get("label") or head.get("ref") or "?"),
+                target=_escape(base.get("ref") or "?"),
+            )
         )
     stats = []
     for key, label in (
-        ("commits", "commit"),
-        ("changed_files", "file changed"),
-        ("additions", "addition"),
-        ("deletions", "deletion"),
+        ("commits", _commits_label),
+        ("changed_files", _files_changed_label),
+        ("additions", _additions_label),
+        ("deletions", _deletions_label),
     ):
         value = pull.get(key)
         if isinstance(value, int):
-            plural = "" if value == 1 else "s"
-            if label == "file changed":
-                stats.append(f"{value} file{plural} changed")
-            else:
-                stats.append(f"{value} {label}{plural}")
+            stats.append(label(value))
     if stats:
         bullets.append(_escape(", ".join(stats)))
     merged = _time_label(pull.get("merged_at"))
     if merged:
         merged_by = pull.get("merged_by")
         who = str(merged_by.get("login") or "").strip() if isinstance(merged_by, dict) else ""
-        bullets.append(f"Merged: {_escape(merged + (f' by {who}' if who else ''))}")
+        if who:
+            line = _("Merged: {date} by {author}").format(date=merged, author=who)
+        else:
+            line = _("Merged: {date}").format(date=merged)
+        bullets.append(_escape(line))
     bullets.extend(_issue_summary_bullets(pull, target))
     return bullets
 
@@ -456,14 +494,14 @@ def _sort_key(event: dict) -> tuple:
     return (str(event.get("created") or ""), int(event.get("order") or 0))
 
 
-def _comment_events(comments: list, label: str) -> list:
+def _comment_events(comments: list) -> list:
     events = []
     for order, comment in enumerate(comments):
         body = _body_html(comment)
         if not body.strip():
             continue
         when = _time_label(comment.get("created_at") or comment.get("submitted_at"))
-        heading = f"{label} by {_login(comment)}"
+        heading = _("Comment by {author}").format(author=_login(comment))
         if when:
             heading += f" — {when}"
         events.append({
@@ -478,10 +516,10 @@ def _comment_events(comments: list, label: str) -> list:
 def _review_events(reviews: list) -> list:
     """Review submissions ("Approved", "Changes requested") with their bodies."""
     states = {
-        "APPROVED": "approved",
-        "CHANGES_REQUESTED": "requested changes",
-        "COMMENTED": "commented",
-        "DISMISSED": "review dismissed",
+        "APPROVED": _("approved"),
+        "CHANGES_REQUESTED": _("requested changes"),
+        "COMMENTED": _("commented"),
+        "DISMISSED": _("review dismissed"),
     }
     events = []
     for order, review in enumerate(reviews):
@@ -489,21 +527,21 @@ def _review_events(reviews: list) -> list:
         if state == "PENDING":
             continue
         body = _body_html(review)
-        verdict = states.get(state, state.replace("_", " ").lower() or "reviewed")
+        verdict = states.get(state, state.replace("_", " ").lower() or _("reviewed"))
         # A bodyless "commented" review is only the container GitHub creates for
         # inline comments, which are rendered separately — it would read as an
         # empty post.
         if not body.strip() and state in ("COMMENTED", "DISMISSED"):
             continue
         when = _time_label(review.get("submitted_at"))
-        heading = f"Review by {_login(review)} — {verdict}"
+        heading = _("Review by {author}").format(author=_login(review)) + f" — {verdict}"
         if when:
             heading += f" — {when}"
         events.append({
             "created": review.get("submitted_at") or "",
             "order": order,
             "heading": heading,
-            "body": body or f"<p>{_escape(_login(review).capitalize())} {_escape(verdict)}.</p>",
+            "body": body or f"<p>{_escape(_login(review).capitalize())}: {_escape(verdict)}.</p>",
         })
     return events
 
@@ -519,12 +557,15 @@ def _review_comment_events(comments: list) -> list:
         line = comment.get("line") or comment.get("original_line") or comment.get("position")
         where = path
         if path and line:
-            where = f"{path} line {line}"
-        heading = f"Review comment by {_login(comment)}"
+            where = _("{path} line {line}").format(path=path, line=line)
         if where:
-            heading += f" on {where}"
+            heading = _("Review comment by {author} on {place}").format(
+                author=_login(comment), place=where
+            )
+        else:
+            heading = _("Review comment by {author}").format(author=_login(comment))
         if comment.get("in_reply_to_id"):
-            heading += " — reply"
+            heading += " — " + _("reply")
         when = _time_label(comment.get("created_at"))
         if when:
             heading += f" — {when}"
@@ -533,7 +574,7 @@ def _review_comment_events(comments: list) -> list:
         if hunk:
             lines = hunk.splitlines()[-_MAX_HUNK_CONTEXT_LINES:]
             context = (
-                "<p>Code the comment is attached to:</p><pre>"
+                f"<p>{_escape(_('Code the comment is attached to:'))}</p><pre>"
                 + "\n".join(html.escape(entry) for entry in lines)
                 + "</pre>"
             )
@@ -546,25 +587,37 @@ def _review_comment_events(comments: list) -> list:
     return events
 
 
-def _files_sections(files: list, start_index: int, *, changed_label: str) -> list:
+def _files_sections(files: list, start_index: int) -> list:
     """A changed-files summary, then one section per file diff (bounded)."""
     if not files:
         return []
+    statuses = {
+        "added": _("added"),
+        "removed": _("removed"),
+        "modified": _("modified"),
+        "renamed": _("renamed"),
+        "copied": _("copied"),
+        "changed": _("changed"),
+        "unchanged": _("unchanged"),
+    }
     sections = []
     index = start_index
     rows = []
     for entry in files:
-        name = str(entry.get("filename") or "").strip() or "(unnamed file)"
+        name = str(entry.get("filename") or "").strip() or _("(unnamed file)")
         status = str(entry.get("status") or "").strip() or "modified"
+        status = statuses.get(status, status)
         added = _int_field(entry, "additions")
         removed = _int_field(entry, "deletions")
         previous = str(entry.get("previous_filename") or "").strip()
-        label = f"{name} — {status}, {added} added, {removed} removed"
+        label = _("{name} — {status}, {added} added, {removed} removed").format(
+            name=name, status=status, added=added, removed=removed
+        )
         if previous:
-            label += f" (was {previous})"
+            label += _(" (was {name})").format(name=previous)
         rows.append(_escape(label))
     sections.append(
-        _section(index, f"{changed_label} ({len(files)})", _bullets(rows))
+        _section(index, _("Changed files ({count})").format(count=len(files)), _bullets(rows))
     )
     index += 1
 
@@ -580,18 +633,25 @@ def _files_sections(files: list, start_index: int, *, changed_label: str) -> lis
             continue
         used += lines_used
         rendered += 1
-        name = str(entry.get("filename") or "").strip() or "(unnamed file)"
-        sections.append(_section(index, f"Diff: {name}", block))
+        name = str(entry.get("filename") or "").strip() or _("(unnamed file)")
+        sections.append(_section(index, _("Diff: {name}").format(name=name), block))
         index += 1
 
     # Never drop diffs silently: the reader must be able to tell "that is the whole
     # change" from "the rest is on the page".
     dropped = len(with_patch) - rendered
     if dropped > 0:
+        notice = ngettext(
+            "{count} more changed file is not included here (the diff is too large to read in full). "
+            "Open the page on GitHub to see it.",
+            "{count} more changed files are not included here (the diff is too large to read in full). "
+            "Open the page on GitHub to see them.",
+            dropped,
+        ).format(count=dropped)
         sections.append(_section(
             index,
-            "Remaining diffs not shown",
-            f"<p>{_escape(f'{dropped} more changed files are not included here (the diff is too large to read in full). Open the page on GitHub to see them.')}</p>",
+            _("Remaining diffs not shown"),
+            f"<p>{_escape(notice)}</p>",
         ))
     return sections
 
@@ -602,10 +662,10 @@ def _pull_document(target: GitHubTarget, *, timeout: float) -> str:
     if not isinstance(pull, dict) or not pull.get("number"):
         return ""
 
-    title = str(pull.get("title") or "").strip() or f"Pull request #{target.ref}"
+    title = str(pull.get("title") or "").strip() or _("Pull request #{number}").format(number=target.ref)
     author = _login(pull)
     opened = _time_label(pull.get("created_at"))
-    heading = f"Pull request opened by {author}"
+    heading = _("Pull request opened by {author}").format(author=author)
     if opened:
         heading += f" — {opened}"
 
@@ -619,20 +679,19 @@ def _pull_document(target: GitHubTarget, *, timeout: float) -> str:
         for commit in commits:
             info = _sub_dict(commit, "commit")
             message = str(info.get("message") or "").strip().splitlines()
-            subject = message[0] if message else "(no commit message)"
+            subject = message[0] if message else _("(no commit message)")
             sha = str(commit.get("sha") or "")[:7]
             who = _login(commit)
             if who == "ghost":
                 author_info = _sub_dict(info, "author")
-                who = str(author_info.get("name") or "").strip() or "unknown"
+                who = str(author_info.get("name") or "").strip() or _("unknown")
             rows.append(_escape(f"{sha} {subject} — {who}"))
-        sections.append(_section(index, f"Commits ({len(commits)})", _bullets(rows)))
+        sections.append(_section(index, _("Commits ({count})").format(count=len(commits)), _bullets(rows)))
         index += 1
 
     events = []
     events.extend(_comment_events(
         _api_list(f"{base}/issues/{target.ref}/comments", timeout=timeout, max_items=_MAX_COMMENTS),
-        "Comment",
     ))
     events.extend(_review_events(
         _api_list(f"{base}/pulls/{target.ref}/reviews", timeout=timeout, max_items=_MAX_COMMENTS)
@@ -645,7 +704,7 @@ def _pull_document(target: GitHubTarget, *, timeout: float) -> str:
     sections.extend(timeline)
 
     files = _api_list(f"{base}/pulls/{target.ref}/files", timeout=timeout, max_items=_MAX_FILES)
-    sections.extend(_files_sections(files, index, changed_label="Changed files"))
+    sections.extend(_files_sections(files, index))
 
     return _document(f"{title} ({target.slug}#{target.ref})", target.canonical_url, author, sections)
 
@@ -663,11 +722,11 @@ def _issue_document(target: GitHubTarget, *, timeout: float) -> str:
         if document:
             return document
 
-    title = str(issue.get("title") or "").strip() or f"Issue #{target.ref}"
+    title = str(issue.get("title") or "").strip() or _("Issue #{number}").format(number=target.ref)
     author = _login(issue)
     opened = _time_label(issue.get("created_at"))
-    state = "Closed" if str(issue.get("state") or "").lower() == "closed" else "Open"
-    heading = f"Issue opened by {author}"
+    state = _("Closed") if str(issue.get("state") or "").lower() == "closed" else _("Open")
+    heading = _("Issue opened by {author}").format(author=author)
     if opened:
         heading += f" — {opened}"
     heading += f" — {state}"
@@ -676,7 +735,6 @@ def _issue_document(target: GitHubTarget, *, timeout: float) -> str:
     sections = [_section(1, heading, lead)]
     events = _comment_events(
         _api_list(f"{base}/issues/{target.ref}/comments", timeout=timeout, max_items=_MAX_COMMENTS),
-        "Comment",
     )
     events.sort(key=_sort_key)
     sections.extend(_timeline_sections(events, 2)[0])
@@ -692,25 +750,29 @@ def _commit_document(target: GitHubTarget, *, timeout: float) -> str:
     author_info = _sub_dict(info, "author")
     author = _login(commit)
     if author == "ghost":
-        author = str(author_info.get("name") or "").strip() or "unknown"
+        author = str(author_info.get("name") or "").strip() or _("unknown")
     when = _time_label(author_info.get("date"))
     message = str(info.get("message") or "").strip()
-    subject = (message.splitlines() or ["(no commit message)"])[0]
+    subject = (message.splitlines() or [_("(no commit message)")])[0]
 
-    bullets = [f"Commit: {_escape(str(commit.get('sha') or '')[:12])}"]
+    bullets = [_field(_("Commit: {value}"), _escape(str(commit.get("sha") or "")[:12]))]
     stats = _sub_dict(commit, "stats")
     if stats:
         bullets.append(_escape(
-            f"{stats.get('additions', 0)} additions, {stats.get('deletions', 0)} deletions"
+            _additions_label(_int_field(stats, "additions"))
+            + ", "
+            + _deletions_label(_int_field(stats, "deletions"))
         ))
     parents = _sub_list(commit, "parents")
     if parents:
         bullets.append(_escape(
-            "Parents: " + ", ".join(str(p.get("sha") or "")[:7] for p in parents if isinstance(p, dict))
+            _("Parents: {value}").format(
+                value=", ".join(str(p.get("sha") or "")[:7] for p in parents if isinstance(p, dict))
+            )
         ))
-    bullets.append(f"Repository: {_link(f'https://github.com/{target.slug}', target.slug)}")
+    bullets.append(_repository_bullet(target))
 
-    heading = f"Commit by {author}"
+    heading = _("Commit by {author}").format(author=author)
     if when:
         heading += f" — {when}"
     sections = [_section(1, heading, _bullets(bullets) + _plain_text_html(message))]
@@ -718,14 +780,13 @@ def _commit_document(target: GitHubTarget, *, timeout: float) -> str:
 
     events = _comment_events(
         _api_list(f"{base}/commits/{target.ref}/comments", timeout=timeout, max_items=_MAX_COMMENTS),
-        "Comment",
     )
     events.sort(key=_sort_key)
     timeline, index = _timeline_sections(events, index)
     sections.extend(timeline)
 
     files = _sub_list(commit, "files")
-    sections.extend(_files_sections(files[:_MAX_FILES], index, changed_label="Changed files"))
+    sections.extend(_files_sections(files[:_MAX_FILES], index))
     return _document(f"{subject} ({target.slug})", target.canonical_url, author, sections)
 
 
@@ -737,16 +798,16 @@ def _release_document(target: GitHubTarget, *, timeout: float) -> str:
     author = _login(release)
     title = str(release.get("name") or "").strip() or str(release.get("tag_name") or "").strip()
     published = _time_label(release.get("published_at") or release.get("created_at"))
-    heading = f"Release published by {author}"
+    heading = _("Release published by {author}").format(author=author)
     if published:
         heading += f" — {published}"
 
-    bullets = [f"Tag: {_escape(release.get('tag_name'))}"]
+    bullets = [_field(_("Tag: {value}"), _escape(release.get("tag_name")))]
     if release.get("prerelease"):
-        bullets.append("Pre-release")
+        bullets.append(_escape(_("Pre-release")))
     if release.get("draft"):
-        bullets.append("Draft")
-    bullets.append(f"Repository: {_link(f'https://github.com/{target.slug}', target.slug)}")
+        bullets.append(_escape(_("Draft")))
+    bullets.append(_repository_bullet(target))
     sections = [_section(1, heading, _bullets(bullets) + _body_html(release))]
 
     assets = _sub_list(release, "assets")
@@ -754,13 +815,17 @@ def _release_document(target: GitHubTarget, *, timeout: float) -> str:
     for asset in assets:
         if not isinstance(asset, dict):
             continue
-        name = str(asset.get("name") or "").strip() or "asset"
+        name = str(asset.get("name") or "").strip() or _("asset")
         href = str(asset.get("browser_download_url") or "").strip()
         downloads = asset.get("download_count")
-        label = name if not isinstance(downloads, int) else f"{name} ({downloads} downloads)"
+        label = name
+        if isinstance(downloads, int):
+            label = ngettext(
+                "{name} ({count} download)", "{name} ({count} downloads)", downloads
+            ).format(name=name, count=downloads)
         rows.append(_link(href, label) if href else _escape(label))
     if rows:
-        sections.append(_section(2, f"Assets ({len(rows)})", _bullets(rows)))
+        sections.append(_section(2, _("Assets ({count})").format(count=len(rows)), _bullets(rows)))
     return _document(f"{title} ({target.slug})", target.canonical_url, author, sections)
 
 
@@ -785,27 +850,29 @@ def _discussion_from_api(target: GitHubTarget, *, timeout: float) -> str:
     if not isinstance(discussion, dict) or not discussion.get("number"):
         return ""
 
-    title = str(discussion.get("title") or "").strip() or f"Discussion #{target.ref}"
+    title = str(discussion.get("title") or "").strip() or _("Discussion #{number}").format(number=target.ref)
     author = _login(discussion)
     opened = _time_label(discussion.get("created_at"))
-    heading = f"Discussion opened by {author}"
+    heading = _("Discussion opened by {author}").format(author=author)
     if opened:
         heading += f" — {opened}"
 
     bullets = []
     category = _sub_dict(discussion, "category")
     if category.get("name"):
-        bullets.append(f"Category: {_escape(category.get('name'))}")
+        bullets.append(_field(_("Category: {value}"), _escape(category.get("name"))))
     labels = _name_list(discussion.get("labels"))
     if labels:
-        bullets.append(f"Labels: {_escape(labels)}")
+        bullets.append(_field(_("Labels: {value}"), _escape(labels)))
     answered = _time_label(discussion.get("answer_chosen_at"))
     if answered:
         chooser = _sub_dict(discussion, "answer_chosen_by").get("login") or ""
-        bullets.append(_escape(
-            f"Marked answered: {answered}" + (f" by {chooser}" if chooser else "")
-        ))
-    bullets.append(f"Repository: {_link(f'https://github.com/{target.slug}', target.slug)}")
+        if chooser:
+            line = _("Marked answered: {date} by {author}").format(date=answered, author=chooser)
+        else:
+            line = _("Marked answered: {date}").format(date=answered)
+        bullets.append(_escape(line))
+    bullets.append(_repository_bullet(target))
     sections = [_section(1, heading, _bullets(bullets) + _body_html(discussion))]
 
     answer_url = str(discussion.get("answer_html_url") or "").strip()
@@ -821,13 +888,13 @@ def _discussion_from_api(target: GitHubTarget, *, timeout: float) -> str:
             continue
         identity = comment.get("id")
         numbers[identity] = index
-        label = "Comment"
         if answer_url and str(comment.get("html_url") or "").strip() == answer_url:
-            label = "Answer"
-        heading = f"{label} by {_login(comment)}"
+            heading = _("Answer by {author}").format(author=_login(comment))
+        else:
+            heading = _("Comment by {author}").format(author=_login(comment))
         parent = numbers.get(comment.get("parent_id"))
         if parent:
-            heading += f" — reply to #{parent}"
+            heading += " — " + _("reply to #{number}").format(number=parent)
         when = _time_label(comment.get("created_at"))
         if when:
             heading += f" — {when}"
@@ -880,7 +947,7 @@ def _discussion_from_html(target: GitHubTarget, *, timeout: float) -> str:
     if not title and soup.title:
         title = soup.title.get_text(" ", strip=True)
     # "Some title · community · Discussion #16925" — keep the discussion's own title.
-    title = title.split(" · ")[0].strip() or f"Discussion #{target.ref}"
+    title = title.split(" · ")[0].strip() or _("Discussion #{number}").format(number=target.ref)
 
     sections = []
     author = ""
@@ -903,10 +970,12 @@ def _discussion_from_html(target: GitHubTarget, *, timeout: float) -> str:
             if value[:1].isdigit():
                 when = _time_label(value)
                 break
-        label = "Discussion opened by" if index == 1 else "Comment by"
-        heading = f"{label} {who}"
+        if index == 1:
+            heading = _("Discussion opened by {author}").format(author=who)
+        else:
+            heading = _("Comment by {author}").format(author=who)
         if group.find_parent("div", class_="timeline-comment-group") is not None:
-            heading += " — reply"
+            heading += " — " + _("reply")
         if when:
             heading += f" — {when}"
         sections.append(_section(index, heading, str(body)))

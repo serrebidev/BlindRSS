@@ -25,8 +25,10 @@ from urllib.parse import parse_qs, quote, urlencode, urljoin, urlsplit, urlunspl
 
 from bs4 import BeautifulSoup
 
+from core import article_lang
 from core import config as config_mod
 from core import utils
+from core.i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -362,39 +364,40 @@ def _render_document(title: str, messages: list[dict], canonical_url: str, *, in
         if number in seen:
             continue
         seen.add(number)
-        author = str(message.get("name") or message.get("author") or "Unknown author").strip()
+        author = str(message.get("name") or message.get("author") or _("Unknown author")).strip()
         created = _message_timestamp(message.get("created") or message.get("published"))
-        heading = f"#{index} Message by {author}"
+        heading = _("#{number} Message by {author}").format(number=index, author=author)
         if created:
             heading += f" — {created}"
         if number:
-            heading += f" — Message #{number}"
+            heading += " — " + _("Message #{number}").format(number=number)
         body = _clean_message_body(message.get("body") or "", plain=bool(message.get("is_plain_text")))
         attachment_links = []
         for attachment in message.get("attachments") or []:
             if not isinstance(attachment, dict):
                 continue
             href = str(attachment.get("download_url") or attachment.get("url") or "").strip()
-            label = str(attachment.get("name") or attachment.get("filename") or "Attachment").strip()
+            label = str(attachment.get("name") or attachment.get("filename") or _("Attachment")).strip()
             if href:
                 attachment_links.append(f'<p><a href="{html.escape(href, quote=True)}">{html.escape(label)}</a></p>')
         sections.append(
             '<section class="blindrss-groupsio-post">'
-            f"<h2>{html.escape(heading)}</h2>"
+            f"<h2{article_lang.ui_lang_attr()}>{html.escape(heading)}</h2>"
             f'<div class="blindrss-groupsio-body">{body}{"".join(attachment_links)}</div>'
             "</section>"
         )
     if incomplete and sections:
         sections.append(
             '<section class="blindrss-groupsio-post">'
-            f"<p>{html.escape(_INCOMPLETE_THREAD_NOTICE)}</p>"
+            f"<p>{html.escape(_(_INCOMPLETE_THREAD_NOTICE))}</p>"
             "</section>"
         )
     return (
         "<!doctype html><html><head><meta charset=\"utf-8\">"
         f"<title>{html.escape(title or 'Groups.io topic')}</title></head><body>"
         f"<h1>{html.escape(title or 'Groups.io topic')}</h1>"
-        f'<p><a href="{html.escape(canonical_url, quote=True)}">Open topic on Groups.io</a></p>'
+        f'<p><a href="{html.escape(canonical_url, quote=True)}">'
+        f'{html.escape(_("Open topic on {site}").format(site="Groups.io"))}</a></p>'
         + "".join(sections)
         + "</body></html>"
     )
@@ -439,7 +442,7 @@ def _html_topic(url: str, *, timeout: float = 20) -> tuple[str, list[dict]]:
                 continue
             messages.append({
                 "msg_num": number or len(messages) + 1,
-                "name": author_node.get_text(" ", strip=True) if author_node else "Unknown author",
+                "name": author_node.get_text(" ", strip=True) if author_node else _("Unknown author"),
                 "created": _display_time(block),
                 "body": str(body_node),
             })

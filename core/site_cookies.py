@@ -38,6 +38,7 @@ import urllib.parse
 
 from core import config as config_mod
 from core.cookies_import import _read_text, is_netscape_cookie_jar, _iter_cookie_records
+from core.i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -86,13 +87,13 @@ def host_ua_path() -> str:
 def validate_jar_file(path: str) -> tuple[bool, str]:
     """Return (ok, message) for a user-picked cookies.txt (any domains)."""
     if not path or not os.path.isfile(path):
-        return False, "File not found."
+        return False, _("File not found.")
     text = _read_text(path)
     if text is None:
-        return False, "Could not read the file (too large or unreadable)."
+        return False, _("Could not read the file (too large or unreadable).")
     if not is_netscape_cookie_jar(text):
-        return False, "This does not look like a Netscape cookies.txt export."
-    return True, "Looks like a valid cookie export."
+        return False, _("This does not look like a Netscape cookies.txt export.")
+    return True, _("Looks like a valid cookie export.")
 
 
 def import_jar(src_path: str) -> str:

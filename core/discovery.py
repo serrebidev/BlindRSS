@@ -20,6 +20,7 @@ from functools import lru_cache
 from bs4 import BeautifulSoup
 from urllib.parse import urljoin, urlparse, parse_qs, quote_plus, quote, unquote, urlencode
 from core import utils
+from core.i18n import _, ngettext
 from core.youtube_fulltext import run_ytdlp
 
 
@@ -1025,13 +1026,23 @@ def _infer_ytdlp_search_result_kind(url: str, entry: dict, site_id: str | None =
     return "media"
 
 
+def _followers_label(count: int) -> str:
+    return ngettext("{count} follower", "{count} followers", count).format(count=f"{count:,}")
+
+
+def _plays_label(count: int) -> str:
+    return ngettext("{count} play", "{count} plays", count).format(count=f"{count:,}")
+
+
 def _build_ytdlp_search_result_detail(entry: dict, site_label: str, kind: str) -> str:
     if not isinstance(entry, dict):
         return site_label
 
     bits = []
     if kind and kind != "media":
-        bits.append(kind.title())
+        bits.append(
+            {"user": _("User"), "playlist": _("Playlist"), "feed": _("Feed")}.get(kind.lower(), kind.title())
+        )
 
     entry_url = str(entry.get("webpage_url") or entry.get("url") or "").strip()
     owner_label = _extract_ytdlp_search_entry_owner_label(entry, entry_url, allow_oembed=False)
@@ -1283,7 +1294,7 @@ def _rokfin_public_api_enrichment(url: str, timeout: int = 10) -> dict:
     except Exception:
         timeout = 10
 
-    rk_kind, _, rk_num = rk_id.partition("/")
+    rk_kind, _sep, rk_num = rk_id.partition("/")
     api_url = f"{_ROKFIN_PUBLIC_API_BASE}/{rk_id}"
     try:
         resp = utils.safe_requests_get(api_url, timeout=timeout)
@@ -2525,7 +2536,7 @@ def search_mixcloud_feeds(term: str, limit: int = 20, timeout: int = 15) -> list
             followers = int(u.get("follower_count") or 0)
         except Exception:
             followers = 0
-        detail = "Mixcloud user" + (f" • {followers:,} followers" if followers else "")
+        detail = _("Mixcloud user") + (f" • {_followers_label(followers)}" if followers else "")
         out.append({"title": name, "detail": detail, "url": url, "kind": "user"})
 
         # Surface a few of this user's playlists too, since Mixcloud playlists are
@@ -2544,7 +2555,7 @@ def search_mixcloud_feeds(term: str, limit: int = 20, timeout: int = 15) -> list
                 out.append(
                     {
                         "title": f"{pl_name} ({name})",
-                        "detail": "Mixcloud playlist",
+                        "detail": _("Mixcloud playlist"),
                         "url": pl_url,
                         "kind": "playlist",
                     }
@@ -2759,7 +2770,7 @@ def search_soundcloud_feeds(term: str, limit: int = 20, timeout: int = 15) -> li
             followers = int(u.get("followers_count") or 0)
         except Exception:
             followers = 0
-        detail = "SoundCloud user" + (f" • {followers:,} followers" if followers else "")
+        detail = _("SoundCloud user") + (f" • {_followers_label(followers)}" if followers else "")
         out.append({"title": name, "detail": detail, "url": url, "kind": "user"})
 
     playlists = ((_soundcloud_api_v2_get("/search/playlists", {"q": query, "limit": per}, timeout=timeout) or {}).get("collection")) or []
@@ -2780,7 +2791,7 @@ def search_soundcloud_feeds(term: str, limit: int = 20, timeout: int = 15) -> li
             count = int(pl.get("track_count") or 0)
         except Exception:
             count = 0
-        detail = "SoundCloud playlist"
+        detail = _("SoundCloud playlist")
         if owner:
             detail += f" • {owner}"
         if count:
@@ -3245,11 +3256,11 @@ def _youtube_search_entries_to_channel_feeds(entries, limit: int = 10) -> list[d
         )
         owner_label = _youtube_owner_label(entry)
         play_count = _extract_ytdlp_search_entry_play_count(entry)
-        detail = "YouTube channel"
+        detail = _("YouTube channel")
         if owner_label:
             detail = f"{detail} ({owner_label})"
         if play_count is not None:
-            detail = f"{detail} | {int(play_count):,} plays"
+            detail = f"{detail} | {_plays_label(int(play_count))}"
 
         ranked.append(
             (
@@ -3311,11 +3322,11 @@ def _youtube_search_entries_to_playlist_feeds(entries, limit: int = 10, query: s
         )
         owner_label = _youtube_owner_label(entry)
         play_count = _extract_ytdlp_search_entry_play_count(entry)
-        detail = "YouTube playlist"
+        detail = _("YouTube playlist")
         if owner_label:
             detail = f"{detail} ({owner_label})"
         if play_count is not None:
-            detail = f"{detail} | {int(play_count):,} plays"
+            detail = f"{detail} | {_plays_label(int(play_count))}"
 
         ranked.append(
             (
@@ -3376,10 +3387,10 @@ def _youtube_search_entries_to_playlist_feeds(entries, limit: int = 10, query: s
                     continue
                 if not owner_label:
                     continue
-                detail = f"YouTube playlist ({owner_label})"
+                detail = _("YouTube playlist") + f" ({owner_label})"
                 play_count = item.get("play_count")
                 if play_count is not None:
-                    detail = f"{detail} | {int(play_count):,} plays"
+                    detail = f"{detail} | {_plays_label(int(play_count))}"
                 item["detail"] = detail
 
     for item in out:
@@ -3713,12 +3724,12 @@ def _mastodon_search_response_to_feeds(data, instance_base: str, limit: int = 12
         acct_name = str(acct.get("acct") or "").strip()
         display_name = str(acct.get("display_name") or "").strip()
         followers = acct.get("followers_count")
-        detail = "Mastodon user"
+        detail = _("Mastodon user")
         if acct_name:
             detail = f"{detail} (@{acct_name})"
         try:
             if followers is not None:
-                detail = f"{detail} ({int(followers)} followers)"
+                detail = f"{detail} ({_followers_label(int(followers))})"
         except Exception:
             pass
         _add(
@@ -3750,9 +3761,9 @@ def _mastodon_search_response_to_feeds(data, instance_base: str, limit: int = 12
         except Exception:
             uses_latest = None
 
-        detail = "Mastodon tag"
+        detail = _("Mastodon tag")
         if uses_latest is not None:
-            detail = f"{detail} ({uses_latest} recent uses)"
+            detail = f"{detail} (" + _("recent uses: {count}").format(count=uses_latest) + ")"
         _add(
             {
                 "title": f"#{tag_name}" if tag_name else (tag_url or "Mastodon tag"),
@@ -3884,7 +3895,7 @@ def _bluesky_search_response_to_feeds(data, query: str = "", limit: int = 12) ->
                 continue
             display_name = str(actor.get("displayName") or "").strip()
             did = str(actor.get("did") or "").strip()
-            detail = f"Bluesky user (@{handle})"
+            detail = _("Bluesky user") + f" (@{handle})"
             if did:
                 detail = f"{detail} ({did})"
             _add(
@@ -3905,7 +3916,7 @@ def _bluesky_search_response_to_feeds(data, query: str = "", limit: int = 12) ->
             _add(
                 {
                     "title": f"#{tag_name}",
-                    "detail": "Bluesky tag (OpenRSS, third-party)",
+                    "detail": _("Bluesky tag (OpenRSS, third-party)"),
                     "url": rss_url,
                 }
             )
@@ -4029,7 +4040,7 @@ def _piefed_search_response_to_feeds(data, limit: int = 12) -> list[dict]:
         name = str(comm.get("name") or "").strip()
         subs = counts.get("subscriptions_count") or counts.get("total_subscriptions_count")
         ap_domain = str(comm.get("ap_domain") or "").strip()
-        detail = "PieFed community"
+        detail = _("PieFed community")
         if name:
             detail = f"{detail} ({name})"
         if ap_domain:
@@ -4054,7 +4065,7 @@ def _piefed_search_response_to_feeds(data, limit: int = 12) -> list[dict]:
             continue
         title = str(person.get("title") or person.get("user_name") or actor_id).strip()
         user_name = str(person.get("user_name") or "").strip()
-        detail = "Fediverse user (via PieFed)"
+        detail = _("Fediverse user (via PieFed)")
         if user_name:
             detail = f"{detail} (@{user_name})"
         try:
@@ -5055,7 +5066,7 @@ def _vbulletin_feed_candidates(soup: BeautifulSoup, page_url: str) -> list[dict]
         return []
 
     origin = f"{parsed_page.scheme}://{parsed_page.netloc}"
-    results = [{"title": "All forums", "url": origin + "/external.php?type=RSS2"}]
+    results = [{"title": _("All forums"), "url": origin + "/external.php?type=RSS2"}]
     seen_ids: set[str] = set()
     for anchor in soup.find_all("a", href=True):
         try:
@@ -5359,26 +5370,26 @@ def search_google_news_localized(term, country=None, language=None):
     if t:
         results.append({
             "title": f"Google News: {t}",
-            "detail": "News search feed (not a single publisher)",
+            "detail": _("News search feed (not a single publisher)"),
             "url": google_news_url("search", t, country, language),
         })
         topic = GOOGLE_NEWS_TOPIC_IDS.get(t.lower())
         if topic:
             results.append({
-                "title": f"Google News: {t.capitalize()} headlines",
-                "detail": "News topic feed",
+                "title": _("Google News: {topic} headlines").format(topic=t.capitalize()),
+                "detail": _("News topic feed"),
                 "url": google_news_url("topic", country=country, language=language, topic=topic),
             })
     place = " ".join(x for x in (city, region) if x).strip()
     if place:
         results.append({
-            "title": f"Google News: {place} local news",
-            "detail": "Local news search feed (not a single publisher)",
+            "title": _("Google News: {place} local news").format(place=place),
+            "detail": _("Local news search feed (not a single publisher)"),
             "url": google_news_url("search", place, country, language),
         })
     results.append({
-        "title": f"Google News: {country} headlines",
-        "detail": "National headlines feed",
+        "title": _("Google News: {topic} headlines").format(topic=country),
+        "detail": _("National headlines feed"),
         "url": google_news_url("headlines", country=country, language=language),
     })
     return results
@@ -5517,7 +5528,7 @@ def search_awesome_rss_feeds(term, timeout=15):
     for e in load_awesome_rss_catalogue(timeout=timeout):
         hay = f"{e.get('title','')} {e.get('detail','')} {e.get('category','')} {e.get('country','')} {e.get('url','')}".lower()
         if not t or t in hay or any(w in hay for w in t.split() if len(w) > 3):
-            out.append({"title": e.get("title") or e.get("url"), "detail": (e.get("detail") or e.get("category") or "Publisher catalogue"), "url": e.get("url")})
+            out.append({"title": e.get("title") or e.get("url"), "detail": (e.get("detail") or e.get("category") or _("Publisher catalogue")), "url": e.get("url")})
     return out
 
 
@@ -5540,7 +5551,7 @@ def search_newsapi_publishers(term, timeout=10):
             if key in seen:
                 continue
             seen.add(key)
-            out.append({"title": name or feed, "detail": detail or "Publisher feed (verified on website)", "url": feed})
+            out.append({"title": name or feed, "detail": detail or _("Publisher feed (verified on website)"), "url": feed})
     if newsapi_key:
         try:
             resp = utils.safe_requests_get(f"https://newsapi.org/v2/top-headlines/sources?apiKey={quote_plus(newsapi_key)}", timeout=timeout)

@@ -19,6 +19,8 @@ from html.parser import HTMLParser
 from urllib.parse import urlparse
 from xml.etree import ElementTree as ET
 
+from core.i18n import _
+
 
 _MAX_MEMBER_BYTES = 64 * 1024 * 1024
 _MAX_ARCHIVE_MEMBERS = 20_000
@@ -65,7 +67,9 @@ class TakeoutError(ValueError):
 
 def _read_member(zf: zipfile.ZipFile, info: zipfile.ZipInfo) -> str:
     if info.file_size > _MAX_MEMBER_BYTES:
-        raise TakeoutError(f"Takeout member is too large: {info.filename}")
+        raise TakeoutError(
+            _("A file in the Takeout archive is too large: {name}").format(name=info.filename)
+        )
     return zf.read(info).decode("utf-8-sig", errors="replace")
 
 
@@ -127,7 +131,7 @@ def parse_youtube_takeout(path: str | os.PathLike[str]) -> TakeoutImport:
     """Return all deduplicated channel and playlist feeds in a Takeout ZIP."""
     archive_path = os.fspath(path)
     if not zipfile.is_zipfile(archive_path):
-        raise TakeoutError("The selected file is not a valid ZIP archive.")
+        raise TakeoutError(_("The selected file is not a valid ZIP archive."))
 
     discovered: list[TakeoutFeed] = []
     seen_by_source: set[tuple[str, str]] = set()
@@ -146,13 +150,15 @@ def parse_youtube_takeout(path: str | os.PathLike[str]) -> TakeoutImport:
         with zipfile.ZipFile(archive_path) as zf:
             infos = zf.infolist()
             if len(infos) > _MAX_ARCHIVE_MEMBERS:
-                raise TakeoutError("The selected archive contains too many files.")
+                raise TakeoutError(_("The selected archive contains too many files."))
             youtube_infos = [
                 info for info in infos
                 if "/youtube and youtube music/" in ("/" + info.filename.lower())
             ]
             if not youtube_infos:
-                raise TakeoutError("No YouTube and YouTube Music export was found in this archive.")
+                raise TakeoutError(
+                    _("No YouTube and YouTube Music export was found in this archive.")
+                )
 
             for info in youtube_infos:
                 name = info.filename.replace("\\", "/").lower()
@@ -174,10 +180,12 @@ def parse_youtube_takeout(path: str | os.PathLike[str]) -> TakeoutImport:
                     for channel_id, title in parser.channels:
                         add(title, _channel_feed(channel_id), "history")
     except (OSError, zipfile.BadZipFile) as exc:
-        raise TakeoutError(f"Could not read the Takeout archive: {exc}") from exc
+        raise TakeoutError(
+            _("Could not read the Takeout archive: {error}").format(error=exc)
+        ) from exc
 
     if not discovered:
-        raise TakeoutError("No subscribable YouTube channels or playlists were found.")
+        raise TakeoutError(_("No subscribable YouTube channels or playlists were found."))
     return TakeoutImport(
         feeds=tuple(discovered),
         subscriptions=counts["subscriptions"],

@@ -24,6 +24,7 @@ This module is GUI-free so the priority logic is testable without wx.
 
 from __future__ import annotations
 
+import html
 import re
 from typing import Optional
 
@@ -96,6 +97,17 @@ def app_ui_language() -> str:
         return normalize_lang(i18n.current_language()) or DEFAULT_LANG
     except Exception:
         return DEFAULT_LANG
+
+
+def ui_lang_attr() -> str:
+    """``lang`` attribute for a label the program writes into a fetched page.
+
+    Rebuilt forum and GitHub pages keep the page's own language, while their
+    post headings follow the interface language. Empty for an English interface,
+    whose markup stays exactly as it was.
+    """
+    lang = app_ui_language()
+    return "" if lang.split("-")[0] == "en" else f' lang="{html.escape(lang, quote=True)}"'
 
 
 def resolve_content_language(

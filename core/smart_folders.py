@@ -281,6 +281,20 @@ def normalize_rule(rule) -> dict:
     return {"match": match, "conditions": conditions}
 
 
+def _field_label(field: str) -> str:
+    """The field's name as the rule editor shows it, for use inside a sentence."""
+    labels = {
+        "title": _("title"),
+        "content": _("content"),
+        "description": _("description"),
+        "author": _("author"),
+        "feed": _("feed"),
+        "url": _("URL"),
+        "tag": _("tag"),
+    }
+    return labels.get(field, field)
+
+
 def _describe_leaf(cond) -> str:
     field = str(cond.get("field") or "").lower()
     op = str(cond.get("op") or "").lower()
@@ -305,7 +319,9 @@ def _describe_leaf(cond) -> str:
             "equals": _("equals"),
             "starts_with": _("starts with"),
         }.get(op, _("contains"))
-        return _('{field} {verb} "{value}"').format(field=field, verb=verb, value=value)
+        return _('{field} {verb} "{value}"').format(
+            field=_field_label(field), verb=verb, value=value
+        )
     return ""
 
 

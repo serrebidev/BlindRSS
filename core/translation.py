@@ -9,6 +9,7 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import requests
 
 from core import utils
+from core.i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -347,18 +348,20 @@ def list_openrouter_models(api_key: str | None = None, timeout_s: int = 20) -> l
             timeout=timeout,
         )
     except Exception as e:
-        raise RuntimeError(f"OpenRouter models request failed: {e}") from e
+        raise RuntimeError(_("OpenRouter models request failed: {error}").format(error=e)) from e
 
     if not getattr(resp, "ok", False):
         detail = _response_error_detail(resp)
         if detail:
-            raise RuntimeError(f"OpenRouter models request failed ({detail})")
-        raise RuntimeError("OpenRouter models request failed")
+            raise RuntimeError(_("OpenRouter models request failed: {error}").format(error=detail))
+        raise RuntimeError(_("OpenRouter models request failed"))
 
     try:
         payload = resp.json() if resp is not None else {}
     except Exception as e:
-        raise RuntimeError(f"OpenRouter models response was not valid JSON: {e}") from e
+        raise RuntimeError(
+            _("OpenRouter models response was not valid JSON: {error}").format(error=e)
+        ) from e
 
     models = []
     try:
@@ -422,7 +425,7 @@ def _translate_chunk_chat_completions(
 ) -> str:
     api_key = str(api_key or "").strip()
     if not api_key:
-        raise RuntimeError(f"Missing {provider_label} API key.")
+        raise RuntimeError(_("Missing {provider} API key.").format(provider=provider_label))
     target_language = _clean_target_language(target_language)
     chunk = str(chunk or "")
     if not chunk:
@@ -442,7 +445,9 @@ def _translate_chunk_chat_completions(
 
     candidates = _resolve_model_candidates(model, model_candidates, default_candidates)
     if not candidates:
-        raise RuntimeError(f"No {provider_label} translation models configured.")
+        raise RuntimeError(
+            _("No {provider} translation models configured.").format(provider=provider_label)
+        )
 
     system_prompt = (
         "You are a translation engine. Translate the user's text into the requested target language. "
@@ -631,7 +636,7 @@ def _translate_chunk_gemini(
 ) -> str:
     api_key = str(api_key or "").strip()
     if not api_key:
-        raise RuntimeError("Missing Gemini API key.")
+        raise RuntimeError(_("Missing {provider} API key.").format(provider="Gemini"))
     target_language = _clean_target_language(target_language)
     chunk = str(chunk or "")
     if not chunk:
@@ -644,7 +649,9 @@ def _translate_chunk_gemini(
 
     candidates = _resolve_model_candidates(model, model_candidates, _DEFAULT_GEMINI_MODEL_CANDIDATES)
     if not candidates:
-        raise RuntimeError("No Gemini translation models configured.")
+        raise RuntimeError(
+            _("No {provider} translation models configured.").format(provider="Gemini")
+        )
 
     prompt = (
         "Translate this text into the target language.\n"
@@ -1017,4 +1024,6 @@ def translate_text(
             timeout_s=timeout_s,
             chunk_chars=chunk_chars,
         )
-    raise RuntimeError(f"Unsupported translation provider: {provider}")
+    raise RuntimeError(
+        _("Unsupported translation provider: {provider}").format(provider=provider)
+    )

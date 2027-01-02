@@ -40,6 +40,8 @@ import uuid as uuidlib
 from enum import Enum
 from typing import Any, Dict, List, Optional
 
+from core.i18n import _
+
 LOG = logging.getLogger(__name__)
 
 #: How long discovery listens; the protocols run in parallel.
@@ -520,7 +522,7 @@ class CastingManager:
                 raise
 
     def start_pairing(self, device: CastDevice, protocol: Optional[object] = None) -> object:
-        raise CastError("AirPlay receivers that need pairing are not supported.")
+        raise CastError(_("AirPlay receivers that need pairing are not supported."))
 
     def finish_pairing(self, device: CastDevice, pin: Optional[object]) -> Optional[Dict[str, str]]:
         return None
@@ -591,7 +593,9 @@ class CastingManager:
         elif kind == "kodi":
             self._play_kodi(device, source, start)
         else:
-            raise CastError(f"{device.display_name} cannot be cast to.")
+            raise CastError(
+                _("{device} cannot be cast to.").format(device=device.display_name)
+            )
         self._clock_set("playing", start)
 
     def play_async(self, url: str, title: str = "", channel: Optional[Dict[str, str]] = None,
@@ -889,7 +893,7 @@ class CastingManager:
                 self._relays.append(relay)
         if stale:
             relay.stop()
-            raise PlaybackError("Casting was stopped.")
+            raise PlaybackError(_("Casting was stopped."))
 
     def _drop_relay(self, relay) -> None:
         if relay is None:
@@ -947,7 +951,7 @@ class CastingManager:
             from pychromecast.const import CAST_TYPE_CHROMECAST
             from pychromecast.models import CastInfo, HostServiceInfo
         except ImportError as err:
-            raise CastError("Chromecast support is not installed (pychromecast).") from err
+            raise CastError(_("Chromecast support is not installed (pychromecast).")) from err
         device = self.active_device
         key = device.device.key
         host, port = key["host"], key.get("port", 8009)
@@ -962,7 +966,7 @@ class CastingManager:
         cast.wait(20)
         if not cast.socket_client.is_connected:
             self._release_cast(cast, stop_media=False)
-            raise ConnectionError(f"Could not connect to {device.name}.")
+            raise ConnectionError(_("Could not connect to {device}.").format(device=device.name))
         self._cast = cast
         return cast
 
@@ -1064,7 +1068,7 @@ class CastingManager:
             warm.join(timeout=10)
             self._ensure_receiver(cast)
             if self._abandoned(generation):
-                raise PlaybackError("Casting was stopped.")
+                raise PlaybackError(_("Casting was stopped."))
 
             settled = self._load(mc, play_url, load_mime, stream_type, title, start)
             if not settled and native_url and not self._abandoned(generation):
@@ -1080,10 +1084,14 @@ class CastingManager:
                 load_mime, stream_type = "application/vnd.apple.mpegurl", "BUFFERED"
                 settled = self._load(mc, play_url, load_mime, stream_type, title, start)
             if self._abandoned(generation):
-                raise PlaybackError("Casting was stopped.")
+                raise PlaybackError(_("Casting was stopped."))
             if not settled:
-                reason = getattr(mc.status, "idle_reason", None) or "no answer"
-                raise PlaybackError(f"{device.name} did not start playing ({reason}).")
+                reason = getattr(mc.status, "idle_reason", None) or _("no answer")
+                raise PlaybackError(
+                    _("{device} did not start playing ({reason}).").format(
+                        device=device.name, reason=reason
+                    )
+                )
             if start > 5 and stream_type == "BUFFERED":
                 # Some receivers ignore currentTime on load; one bounded seek.
                 current = getattr(mc.status, "current_time", None) or 0.0
@@ -1200,7 +1208,7 @@ class CastingManager:
             import pyatv
             from pyatv.const import Protocol
         except ImportError as err:
-            raise CastError("AirPlay support is not installed (pyatv).") from err
+            raise CastError(_("AirPlay support is not installed (pyatv).")) from err
         engine = _engine()
         loop = self._loop_thread.loop
         air = _AirSession(generation)
@@ -1295,7 +1303,9 @@ class CastingManager:
         air.loop_future = asyncio.run_coroutine_threadsafe(runner(), loop)
         if not started.wait(AIRPLAY_START_TIMEOUT):
             self._end_air(air)
-            raise PlaybackError(f"{device.name} did not start playing in time.")
+            raise PlaybackError(
+                _("{device} did not start playing in time.").format(device=device.name)
+            )
         try:
             air.loop_future.result(timeout=1.5)  # a refusal comes at once
         except concurrent.futures.TimeoutError:
@@ -1303,9 +1313,11 @@ class CastingManager:
         except Exception:
             LOG.debug("CastingManager._play_airplay: runner", exc_info=True)
         if failure:
-            raise PlaybackError(f"AirPlay could not play the stream: {failure[0]}")
+            raise PlaybackError(
+                _("AirPlay could not play the stream: {error}").format(error=failure[0])
+            )
         if self._abandoned(generation):
-            raise PlaybackError("Casting was stopped.")
+            raise PlaybackError(_("Casting was stopped."))
 
     async def _raop_source(self, url: str, air: _AirSession):
         """ffmpeg extracting audio as WAV for pyatv, from the pending seek (Caster's pipe)."""
@@ -1433,7 +1445,7 @@ class CastingManager:
                 relay, play_url = self._start_relay(url, generation)
                 mime = "application/vnd.apple.mpegurl"
             if self._abandoned(generation):
-                raise PlaybackError("Casting was stopped.")
+                raise PlaybackError(_("Casting was stopped."))
             self._upnp_push(device, play_url, mime, title)
         except Exception:
             self._drop_relay(relay)
@@ -1472,7 +1484,9 @@ class CastingManager:
                       "object.item.audioItem.musicTrack" if mime.startswith("audio/")
                       else "object.item.videoItem")
         except Exception as err:
-            raise PlaybackError(f"{device.name} refused the stream: {err}") from err
+            raise PlaybackError(
+                _("{device} refused the stream: {error}").format(device=device.name, error=err)
+            ) from err
 
     @staticmethod
     def _upnp_action(device: CastDevice, action: str, extra: str) -> None:
@@ -1523,7 +1537,7 @@ class CastingManager:
         try:
             sonos_play(device.device.key["ip"], url, title, mime)
         except Exception as err:
-            raise PlaybackError(f"Sonos error: {err}") from err
+            raise PlaybackError(_("{device} error: {error}").format(device="Sonos", error=err)) from err
         if start > 0 and not probe["is_live"]:
             try:
                 self._sonos_zone(device).seek(_hms(start))
@@ -1548,7 +1562,7 @@ class CastingManager:
             raise
         except Exception as err:
             self._drop_relay(relay)
-            raise PlaybackError(f"Roku error: {err}") from err
+            raise PlaybackError(_("{device} error: {error}").format(device="Roku", error=err)) from err
 
     @staticmethod
     def _kodi_player(device: CastDevice) -> Optional[int]:
@@ -1564,11 +1578,13 @@ class CastingManager:
             kodi_play(device.device.key["base"], url)
         except urllib.error.HTTPError as err:
             if err.code == 401:
-                raise PlaybackError("Kodi refused the request. In Kodi, allow remote "
-                                    "control over HTTP without a password.") from err
-            raise PlaybackError(f"Kodi error: {err}") from err
+                raise PlaybackError(
+                    _("Kodi refused the request. In Kodi, allow remote "
+                      "control over HTTP without a password.")
+                ) from err
+            raise PlaybackError(_("{device} error: {error}").format(device="Kodi", error=err)) from err
         except Exception as err:
-            raise PlaybackError(f"Kodi error: {err}") from err
+            raise PlaybackError(_("{device} error: {error}").format(device="Kodi", error=err)) from err
         if start > 0:
             deadline = time.monotonic() + 8
             while time.monotonic() < deadline:

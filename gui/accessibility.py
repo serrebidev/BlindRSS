@@ -18,6 +18,7 @@ from core import utils
 from core import article_extractor
 from core import article_html
 from core import article_lang
+from core.article_markers import localize_markers
 from core.i18n import _
 from core.categories import UNCATEGORIZED, category_display_name
 from .clipboard_utils import copy_text_to_clipboard, copy_textctrl_selection_to_clipboard
@@ -710,7 +711,7 @@ class AccessibleBrowserFrame(wx.Frame):
             except Exception:
                 text = str(getattr(art, "content", "") or "")
         if text:
-            copy_text_to_clipboard(text)
+            copy_text_to_clipboard(localize_markers(text))
 
     def on_menu_copy_media_link(self, _event):
         _idx, art = self._selected_article()
@@ -1543,7 +1544,7 @@ class AccessibleBrowserFrame(wx.Frame):
         return ""
 
     def _compose_article_content(self, article, art_id, body) -> str:
-        text = self._article_header(article) + str(body or "")
+        text = self._article_header(article) + localize_markers(body)
         chapter_text = self._chapter_text(art_id)
         if chapter_text:
             text = text.rstrip() + "\n\n" + chapter_text + "\n"

@@ -11,6 +11,7 @@ from typing import Dict, Optional, Tuple
 import requests
 
 from core import utils
+from core.i18n import _
 
 AUTH_URL = "https://www.inoreader.com/oauth2/auth"
 TOKEN_URL = "https://www.inoreader.com/oauth2/token"
@@ -167,13 +168,19 @@ def wait_for_oauth_code(
             while time.time() - start < timeout_s and result["code"] is None and result["error"] is None:
                 httpd.handle_request()
     except OSError as exc:
-        raise RuntimeError(f"Could not start local callback server on {host}:{port}: {exc}") from exc
+        raise RuntimeError(
+            _("Could not start local callback server on {host}:{port}: {error}").format(
+                host=host, port=port, error=exc
+            )
+        ) from exc
 
     if result["code"]:
         return result["code"]
     if result["error"]:
-        raise RuntimeError(f"Inoreader authorization failed: {result['error']}")
-    raise TimeoutError("Timed out waiting for Inoreader authorization.")
+        raise RuntimeError(
+            _("Inoreader authorization failed: {error}").format(error=result["error"])
+        )
+    raise TimeoutError(_("Timed out waiting for Inoreader authorization."))
 
 
 def exchange_code_for_tokens(

@@ -318,7 +318,9 @@ def replace_tables_with_text(
 # The reader pane is a plain text control, so structural HTML is preserved as
 # short English marker lines, exactly like the table linearization above:
 # downstream merge heuristics in the extractor recognize the markers by
-# pattern, so they must never be localized or reworded. Each element type is
+# pattern, so they must never be localized or reworded here. The reader
+# translates them as the last step before display (core/article_markers.py), so
+# a new or changed marker has to be added there too. Each element type is
 # an opt-in Settings toggle; the GUI pushes the config values in here so core
 # code stays config-free.
 # ---------------------------------------------------------------------------
@@ -2928,21 +2930,21 @@ def build_open_command(template, url):
     """
     template = str(template or "").strip()
     if not template:
-        raise ValueError("The command is empty.")
+        raise ValueError(_("The command is empty."))
     # On Windows, parse in non-POSIX mode so backslashes in paths survive; that
     # mode keeps surrounding quotes on tokens, so strip them afterwards.
     posix = not sys.platform.startswith("win")
     try:
         parts = shlex.split(template, posix=posix)
     except ValueError as exc:
-        raise ValueError(f"Could not parse the command: {exc}")
+        raise ValueError(_("Could not parse the command: {error}").format(error=exc))
     cleaned = []
     for part in parts:
         if not posix and len(part) >= 2 and part[0] == '"' and part[-1] == '"':
             part = part[1:-1]
         cleaned.append(part)
     if not cleaned:
-        raise ValueError("The command is empty.")
+        raise ValueError(_("The command is empty."))
 
     url = str(url or "")
     argv = []
@@ -2974,7 +2976,7 @@ def launch_open_command(template, url):
         subprocess.Popen(argv)
         return True, ""
     except FileNotFoundError:
-        return False, f"Command not found: {argv[0]}"
+        return False, _("Command not found: {command}").format(command=argv[0])
     except OSError as exc:
         return False, str(exc)
 

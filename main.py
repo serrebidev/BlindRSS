@@ -140,7 +140,7 @@ except Exception:
 import wx
 from core.config import ConfigManager
 from core.factory import get_provider
-from core.i18n import _
+from core.i18n import _, ngettext
 from core import updater as app_updater
 from core import utils
 from core import windows_integration
@@ -440,9 +440,9 @@ class RSSApp(wx.App):
         def _notify():
             try:
                 frame = getattr(self, "frame", None)
-                msg = "Imported YouTube login cookies from your browser export. They will be used for restricted videos."
+                msg = _("Imported YouTube login cookies from your browser export. They will be used for restricted videos.")
                 if frame is not None and hasattr(frame, "_show_windows_notification"):
-                    frame._show_windows_notification("BlindRSS cookies updated", msg)
+                    frame._show_windows_notification(_("BlindRSS cookies updated"), msg)
                 else:
                     log.info(msg)
             except Exception as e:
@@ -459,12 +459,12 @@ class RSSApp(wx.App):
             try:
                 frame = getattr(self, "frame", None)
                 name = os.path.basename(str(src_path or ""))
-                msg = (
-                    f"Imported website cookies from {name}. "
+                msg = _(
+                    "Imported website cookies from {name}. "
                     "Sites behind a browser verification page should now load."
-                )
+                ).format(name=name)
                 if frame is not None and hasattr(frame, "_show_windows_notification"):
-                    frame._show_windows_notification("BlindRSS cookies updated", msg)
+                    frame._show_windows_notification(_("BlindRSS cookies updated"), msg)
                 else:
                     log.info(msg)
             except Exception as e:
@@ -482,11 +482,15 @@ class RSSApp(wx.App):
                 frame = getattr(self, "frame", None)
                 count = int((stats or {}).get("new", 0) or 0)
                 youtube = int((stats or {}).get("youtube", 0) or 0)
-                msg = f"Read {count} new cookie(s) from your installed browsers."
+                msg = ngettext(
+                    "Read {count} new cookie from your installed browsers.",
+                    "Read {count} new cookies from your installed browsers.",
+                    count,
+                ).format(count=count)
                 if youtube:
-                    msg += " YouTube login is now available."
+                    msg += " " + _("YouTube login is now available.")
                 if frame is not None and hasattr(frame, "_show_windows_notification"):
-                    frame._show_windows_notification("BlindRSS cookies updated", msg)
+                    frame._show_windows_notification(_("BlindRSS cookies updated"), msg)
                 else:
                     log.info(msg)
             except Exception as e:

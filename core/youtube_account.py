@@ -34,6 +34,7 @@ from datetime import datetime, timedelta, timezone
 import requests
 
 from core.youtube_takeout import TakeoutFeed, TakeoutImport, _channel_feed
+from core.i18n import _
 
 LOG = logging.getLogger(__name__)
 
@@ -137,7 +138,7 @@ def list_subscriptions(refresh_token: str) -> list[tuple[str, str]]:
     if not channels:
         # An empty list from a changed response shape must not look like
         # "unsubscribed from everything".
-        raise SignInError("YouTube returned no subscriptions")
+        raise SignInError(_("YouTube returned no subscriptions"))
     return channels
 
 
@@ -190,7 +191,7 @@ def list_recommendations(refresh_token: str) -> list[tuple[str, str, str]]:
     resp.raise_for_status()
     videos = parse_recommendations(resp.json())
     if not videos:
-        raise SignInError("YouTube returned no recommendations")
+        raise SignInError(_("YouTube returned no recommendations"))
     # shortcut: current home-page shelves only; add continuations if YouTube
     # stops returning recommended videos in the initial home response.
     return videos
@@ -212,7 +213,7 @@ def save_recommendations(config, videos) -> None:
 
     account = account_key(config)
     if not account:
-        raise SignInError("not signed in")
+        raise SignInError(_("not signed in"))
     checked_at = datetime.now(timezone.utc)
     with closing(get_connection()) as conn, conn:
         conn.execute("UPDATE youtube_recommendations SET current = 0 WHERE account = ?", (account,))
@@ -247,10 +248,10 @@ def sync(config, provider) -> int:
 
     token = str(config.get("youtube_account_refresh_token", "") or "")
     if not token:
-        raise SignInError("not signed in")
+        raise SignInError(_("not signed in"))
     subscriptions = list_subscriptions(token)
     if token != config.get("youtube_account_refresh_token"):
-        raise SignInError("YouTube account changed during the update")
+        raise SignInError(_("YouTube account changed during the update"))
     known = list(config.get("youtube_account_known_channels", []) or [])
     existing = set()
     for feed in provider.get_feeds() or []:

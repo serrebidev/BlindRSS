@@ -24,6 +24,7 @@ from urllib.parse import quote, unquote, urljoin, urlsplit, urlunsplit
 
 from bs4 import BeautifulSoup
 
+from core import article_lang
 from core import utils
 from core.i18n import _
 
@@ -255,26 +256,30 @@ def _render_thread_document(
             continue
         seen.add(identity)
         number = str(post.get("number") or fallback_number)
-        role = "Posted" if fallback_number == 1 else "Message"
-        author = str(post.get("author") or "Unknown author").strip() or "Unknown author"
-        heading = f"#{number} {role} by {author}"
+        author = str(post.get("author") or "").strip() or _("Unknown author")
+        if fallback_number == 1:
+            heading = _("#{number} Posted by {author}").format(number=number, author=author)
+        else:
+            heading = _("#{number} Message by {author}").format(number=number, author=author)
         created = str(post.get("created") or "").strip()
         if created:
             heading += f" — {created}"
         reply_to = str(post.get("reply_to") or "").strip()
         if reply_to:
-            heading += f" — Reply to #{reply_to}"
-        body = str(post.get("body") or "").strip() or "<p>[no text available]</p>"
+            heading += " — " + _("Reply to #{number}").format(number=reply_to)
+        body = str(post.get("body") or "").strip() or (
+            f"<p>{html.escape(_('[no text available]'))}</p>"
+        )
         sections.append(
             f'<section class="blindrss-{css_prefix}-post">'
-            f"<h2>{html.escape(heading)}</h2>"
+            f"<h2{article_lang.ui_lang_attr()}>{html.escape(heading)}</h2>"
             f'<div class="blindrss-{css_prefix}-body">{body}</div>'
             "</section>"
         )
     if incomplete and sections:
         sections.append(
             f'<section class="blindrss-{css_prefix}-post">'
-            f"<p>{html.escape(_INCOMPLETE_THREAD_NOTICE)}</p>"
+            f"<p>{html.escape(_(_INCOMPLETE_THREAD_NOTICE))}</p>"
             "</section>"
         )
     if not sections:
@@ -285,7 +290,7 @@ def _render_thread_document(
         '<!doctype html><html><head><meta charset="utf-8">'
         f"<title>{safe_title}</title></head><body>"
         f"<h1>{safe_title}</h1>"
-        f'<p><a href="{safe_url}">Open thread on {html.escape(source_label)}</a></p>'
+        f'<p><a href="{safe_url}">{html.escape(_("Open thread on {site}").format(site=source_label))}</a></p>'
         + "".join(sections)
         + "</body></html>"
     )
@@ -318,7 +323,7 @@ def download_google_groups_thread_html(url: str, *, timeout: float = 20) -> str:
             {
                 "id": str(id_node.get("data-message-id") or "") if id_node else "",
                 "number": len(posts) + 1,
-                "author": header.get_text(" ", strip=True) if header else "Unknown author",
+                "author": header.get_text(" ", strip=True) if header else _("Unknown author"),
                 "created": date_node.get_text(" ", strip=True) if date_node else "",
                 "body": body,
             }
@@ -386,7 +391,7 @@ def google_support_thread_document(page_html: str, url: str) -> str:
         return ""
     title = str(_nested(topic, 8, default="") or "Google Support thread").strip()
     body = _clean_post_html(_nested(topic, 12, default=""))
-    author = str(_nested(data, 3, 0, 0, default="") or "Unknown author").strip()
+    author = str(_nested(data, 3, 0, 0, default="") or _("Unknown author")).strip()
     posts = [
         {
             "id": str(_nested(topic, 0, 0, default="") or "1"),
@@ -410,7 +415,7 @@ def google_support_thread_document(page_html: str, url: str) -> str:
                     "id": str(_nested(post, 0, 0, default="") or len(posts) + 1),
                     "number": len(posts) + 1,
                     "author": str(
-                        _nested(wrapper, 2, 0, 0, default="") or "Unknown author"
+                        _nested(wrapper, 2, 0, 0, default="") or _("Unknown author")
                     ).strip(),
                     "created": _timestamp_label(_nested(post, 0, 1, default=0)),
                     "body": reply_body,
@@ -554,7 +559,7 @@ def download_discourse_thread_html(url: str, *, timeout: float = 20) -> str:
             continue
         username = str(post.get("username") or "").strip()
         display = str(post.get("name") or "").strip()
-        author = display or (f"@{username}" if username else "Unknown author")
+        author = display or (f"@{username}" if username else _("Unknown author"))
         posts.append(
             {
                 "id": post.get("id"),

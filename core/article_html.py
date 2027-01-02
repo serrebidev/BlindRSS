@@ -36,6 +36,7 @@ from bs4 import BeautifulSoup
 
 from core import article_lang
 from core import utils
+from core.i18n import _
 
 
 # Tags whose *content* is worth keeping in a cleaned article body.
@@ -144,6 +145,8 @@ _CHROME_RE = re.compile(
 # Attributes kept, per tag. Everything else (on* handlers, style, class, id,
 # data-*, tracking params) is dropped.
 _ATTR_KEEP = {
+    # Post headings of rebuilt forum/GitHub pages (article_lang.ui_lang_attr).
+    "h2": {"lang"},
     "a": {"href", "title"},
     "img": {"src", "srcset", "alt", "title"},
     "source": {"src", "srcset", "type", "media"},
@@ -422,7 +425,7 @@ def _convert_social_embeds(soup, node, base_url: str) -> None:
             if quoted:
                 new.append(soup.new_string(quoted + " — "))
             a = soup.new_tag("a", href=permalink)
-            a.string = f"View this post on {label}"
+            a.string = _("View this post on {site}").format(site=label)
             new.append(a)
         else:
             continue
@@ -500,12 +503,18 @@ def _forum_reconstruct(soup, url: str):
     if layout is None:
         return None
     container = soup.new_tag("article")
+    # Headings the program wrote itself may be in the interface language, not
+    # the page's; carry their language tag over (article_lang.ui_lang_attr).
+    own_heading = soup.select_one('section[class^="blindrss-"] > h2[lang]')
+    heading_lang = str(own_heading.get("lang") or "") if own_heading is not None else ""
     for header, body in ae._forum_blocks(soup, layout):
         if not body.get_text(strip=True):
             continue
         if header:
             heading = soup.new_tag("h2")
             heading.string = header
+            if heading_lang:
+                heading["lang"] = heading_lang
             container.append(heading)
         container.append(body.extract())
     return container if container.find(True) is not None else None
@@ -971,12 +980,13 @@ def _structured_youtube_text_html(text: str) -> str:
     multi-megabyte accessibility object, while retaining every character.
     """
     blocks = [block.strip() for block in re.split(r"\n{2,}", str(text or "")) if block.strip()]
-    heading_re = re.compile(r"^(?:Description|Chapters|Comments|Subtitles(?: \(.+\))?)$")
+    from core import youtube_fulltext  # lazy: avoid import cycle at load
+
     sections = []
     heading = ""
     content = []
     for block in blocks:
-        if heading_re.fullmatch(block):
+        if youtube_fulltext.is_section_heading(block):
             if heading:
                 sections.append((heading, content))
             heading = block

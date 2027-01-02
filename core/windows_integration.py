@@ -250,7 +250,9 @@ def _run_powershell(script: str, timeout_s: int = 30) -> tuple[bool, str]:
     err = (proc.stderr or "").strip()
     if proc.returncode == 0:
         return True, out
-    return False, err or out or f"PowerShell exited with code {proc.returncode}."
+    return False, err or out or _("PowerShell exited with code {code}.").format(
+        code=proc.returncode
+    )
 
 
 def _create_shortcut(shortcut_path: str, target_path: str, arguments: str, working_dir: str, icon_path: str) -> tuple[bool, str]:
@@ -272,7 +274,7 @@ def _create_shortcut(shortcut_path: str, target_path: str, arguments: str, worki
     if not ok:
         return False, msg
     if not os.path.exists(shortcut_path):
-        return False, "Shortcut was not created."
+        return False, _("Shortcut was not created.")
     return True, "OK"
 
 
@@ -360,7 +362,7 @@ def create_shortcuts(
 ) -> dict[str, tuple[bool, str]]:
     results: dict[str, tuple[bool, str]] = {}
     if not is_windows():
-        msg = "Shortcuts are only supported on Windows."
+        msg = _("Shortcuts are only supported on Windows.")
         if desktop:
             results["desktop"] = (False, msg)
         if start_menu:
@@ -389,14 +391,17 @@ def create_shortcuts(
             if made_temp:
                 pinned, pin_msg = _pin_shortcut_to_taskbar(temp_lnk)
                 if pinned:
-                    results["taskbar"] = (True, "Pinned to taskbar.")
+                    results["taskbar"] = (True, _("Pinned to taskbar."))
                 else:
                     taskbar_lnk = os.path.join(_taskbar_dir(), lnk_name)
                     made_tb, msg_tb = _create_shortcut(taskbar_lnk, target, args, working_dir, icon_path)
                     if made_tb:
                         results["taskbar"] = (
                             True,
-                            "Created taskbar shortcut file (pin verb unavailable on this Windows build).",
+                            _(
+                                "Created taskbar shortcut file "
+                                "(pin verb unavailable on this Windows build)."
+                            ),
                         )
                     else:
                         results["taskbar"] = (False, pin_msg or msg_tb)

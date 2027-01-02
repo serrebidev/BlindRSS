@@ -295,7 +295,7 @@ def _fetch_latest_release() -> Tuple[Optional[dict], Optional[str]]:
 
     if resp.status_code == 403 and resp.headers.get("X-RateLimit-Remaining") == "0":
         reset = resp.headers.get("X-RateLimit-Reset", "")
-        msg = "Forgejo API rate limit reached. Try again later."
+        msg = _("Forgejo API rate limit reached. Try again later.")
         if reset:
             msg = _("{msg} Reset time (epoch): {reset}").format(msg=msg, reset=reset)
         return None, msg
@@ -662,7 +662,9 @@ def _verify_authenticode_signature(exe_path: str, allowed_thumbprints: Iterable[
             # binary signed by any certificate chaining to a trusted root would be
             # accepted. With no allowlist configured, accept the valid signature.
             if allowed and thumbprint not in allowed:
-                suffix = f" (thumbprint {thumbprint})." if thumbprint else "."
+                suffix = (
+                    _(" (thumbprint {thumbprint})").format(thumbprint=thumbprint) if thumbprint else ""
+                ) + "."
                 return False, _("Update is signed but not by a trusted certificate{suffix}").format(suffix=suffix)
             return True, ""
         # Status is not 'Valid' (e.g. an untrusted root for a self-signed cert):
@@ -671,9 +673,11 @@ def _verify_authenticode_signature(exe_path: str, allowed_thumbprints: Iterable[
         # reports its original signer, so a pin alone must not accept it.
         if thumbprint and thumbprint in allowed and status.lower() in _PINNABLE_SIGNATURE_STATUSES:
             return True, ""
-        message = f"Signature check failed: {status} {status_msg}".strip()
+        message = _("Signature check failed: {status}").format(
+            status=f"{status} {status_msg}".strip()
+        )
         if thumbprint:
-            message = f"{message} (thumbprint {thumbprint})"
+            message += _(" (thumbprint {thumbprint})").format(thumbprint=thumbprint)
         return False, message
 
     if last_error:
@@ -1114,7 +1118,7 @@ def _apply_windows(info, install_dir, temp_root, extract_dir, debug_mode, report
             pass
         return False, msg
 
-    return True, "Update prepared. The app will restart after it exits."
+    return True, _("Update prepared. The app will restart after it exits.")
 
 
 def _apply_windows_installer(
@@ -1168,7 +1172,7 @@ def _apply_windows_installer(
         except OSError:
             pass
         return False, msg
-    return True, "Installer update prepared. The app will restart after it exits."
+    return True, _("Installer update prepared. The app will restart after it exits.")
 
 
 def _verify_macos_codesign(app_path: str) -> Tuple[bool, str]:
@@ -1291,6 +1295,6 @@ def _launch_posix_helper(
             close_fds=True,
             start_new_session=True,
         )
-        return True, "Update prepared. The app will restart after it exits."
+        return True, _("Update prepared. The app will restart after it exits.")
     except Exception as e:
         return False, _("Failed to start update helper: {error}").format(error=e)

@@ -14,6 +14,7 @@ from .hosted_podcast_archive import HostedPodcastArchiveMixin
 from core.models import Feed, Article
 from core.categories import UNCATEGORIZED
 from core import utils
+from core.i18n import _
 
 log = logging.getLogger(__name__)
 
@@ -260,7 +261,7 @@ class TheOldReaderProvider(HostedPodcastArchiveMixin, HostedArticleMediaMixin, R
                             "unread_count": 0,
                             "status": "error",
                             "new_items": None,
-                            "error": "Feed not found after refresh.",
+                            "error": _("Feed not found after refresh."),
                         },
                     )
                     ok = False

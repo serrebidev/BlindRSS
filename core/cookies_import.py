@@ -23,6 +23,8 @@ import shutil
 import threading
 import time
 
+from core.i18n import _
+
 log = logging.getLogger(__name__)
 
 # Cookie jars are tiny; cap reads so a mis-detected huge .txt can't be slurped.
@@ -114,15 +116,15 @@ def cookie_jar_has_youtube(text: str) -> bool:
 def validate_cookie_file(path: str) -> tuple[bool, str]:
     """Return (ok, message). ok means the file is a usable YouTube cookie jar."""
     if not path or not os.path.isfile(path):
-        return False, "File not found."
+        return False, _("File not found.")
     text = _read_text(path)
     if text is None:
-        return False, "Could not read the file (too large or unreadable)."
+        return False, _("Could not read the file (too large or unreadable).")
     if not is_netscape_cookie_jar(text):
-        return False, "This does not look like a Netscape cookies.txt export."
+        return False, _("This does not look like a Netscape cookies.txt export.")
     if not cookie_jar_has_youtube(text):
-        return False, "No YouTube/Google login cookies found in this file."
-    return True, "Looks like a valid YouTube cookie export."
+        return False, _("No YouTube/Google login cookies found in this file.")
+    return True, _("Looks like a valid YouTube cookie export.")
 
 
 def _is_importable_export(path: str) -> bool:
