@@ -28,6 +28,7 @@ from __future__ import annotations
 import html as _html
 import re
 import time
+import unicodedata
 from typing import Optional
 from urllib.parse import quote, urljoin, urlsplit
 
@@ -168,9 +169,21 @@ def _text_len(node) -> int:
         return 0
 
 
+# Chinese, Japanese and Thai do not put spaces between words, so a space there
+# only marks an inline tag boundary and must not break text matching.
+_UNSPACED = "\u0e00-\u0e7f\u3005-\u3007\u3040-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff"
+_UNSPACED_GAP_RE = re.compile(f"(?<=[{_UNSPACED}]) | (?=[{_UNSPACED}])")
+
+
 def _norm(text: str) -> str:
-    """Lowercase, collapse to alphanumerics — for robust text-overlap matching."""
-    return re.sub(r"[^a-z0-9]+", " ", str(text or "").lower()).strip()
+    """Lowercase, collapse to letters and digits — for robust text-overlap matching.
+
+    Letters of every script count. Keeping only a-z made a paragraph written
+    entirely in Cyrillic, Greek, Arabic or CJK look empty, so the reader dropped
+    it as a stray bullet.
+    """
+    folded = unicodedata.normalize("NFC", str(text or "")).lower()
+    return _UNSPACED_GAP_RE.sub("", re.sub(r"[\W_]+", " ", folded).strip())
 
 
 def _has_content_image(tag) -> bool:

@@ -152,6 +152,7 @@ Casting is Caster's code (github.com/serrebidev/Caster), not a re-implementation
     repository root -- so it used to resolve to the repo's own tracked
     `locale/`, and one launch from source ran the version-change `rmtree` over
     every catalog in the working tree. Guard: `tests/test_translation_updates.py`.
+  - `article_html._norm` decides which blocks are empty or outside the article. It must keep letters of every script: an ASCII-only version silently removed Cyrillic, Greek, Arabic, Hindi and CJK paragraphs from Rich View. Guard: `tests/test_article_html_scripts.py`.
   - `user_agents.py`: the browser identity every outbound request presents — installed-browser detection, built-in Chrome/Edge/Firefox presets, custom strings, and the `sec-ch-ua*` hints that must travel with each. Owns `utils.HEADERS["User-Agent"]`; see "Browser identity" under Full Text & Discovery.
   - `db.py`: SQLite schema setup/migrations, WAL/busy timeout pragmas, connection helpers, retention cleanup.
     - Includes tables: `feeds`, `articles`, `chapters`, `chapter_cache`, `chapter_sources`, `categories`, `playback_state`.
